@@ -1,0 +1,23 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Connexion - VetCare{% endblock %}
+
+{% block body %}
+    <h1>Connexion à VetCare</h1>
+
+    <form method="POST" action="/login">
+        <div>
+           
+<input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+ <label for="email">Adresse email</label>
+            <input type="email" id="email" name="email" required>
+        </div>
+
+        <div>
+            <label for="mot_de_passe">Mot de passe</label>
+            <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+        </div>
+
+        <button type="submit">Se connecter</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Liste des propriétaires{% endblock %}
+
+{% block body %}
+    <h1>Liste des propriétaires</h1>
+
+    {% if proprietaires is empty %}
+        <p>Aucun propriétaire enregistré.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>Téléphone</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for proprietaire in proprietaires %}
+                    <tr>
+                        <td>{{ proprietaire.nom }}</td>
+                        <td>{{ proprietaire.prenom }}</td>
+                        <td>{{ proprietaire.telephone }}</td>
+                        <td>{{ proprietaire.email }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
+
