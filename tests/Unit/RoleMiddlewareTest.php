@@ -23,9 +23,7 @@ class RoleMiddlewareTest extends TestCase
 
         $middleware = new RoleMiddleware($app, $session);
 
-        $result = $middleware->before([
-            'roles' => ['admin', 'veterinaire'],
-        ]);
+        $result = $middleware->authorize(['admin', 'veterinaire']);
 
         $this->assertTrue($result);
     }
@@ -42,9 +40,7 @@ class RoleMiddlewareTest extends TestCase
 
         $middleware = new RoleMiddleware($app, $session);
 
-        $result = $middleware->before([
-            'roles' => ['admin'],
-        ]);
+        $result = $middleware->authorize(['admin']);
 
         $this->assertFalse($result);
     }

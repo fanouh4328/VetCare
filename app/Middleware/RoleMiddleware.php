@@ -18,7 +18,8 @@ class RoleMiddleware
         $this->session = $session;
     }
 
-    public function before(array $params): bool
+    /** @param list<string> $rolesAutorises */
+    public function authorize(array $rolesAutorises): bool
     {
         $utilisateur = $this->session->get('utilisateur');
 
@@ -27,13 +28,25 @@ class RoleMiddleware
             return false;
         }
 
-        $rolesAutorises = $params['roles'] ?? [];
-        $role = $utilisateur['role'] ?? '';
+        $role = $this->normalizeRole($utilisateur['role'] ?? '');
 
-        if (!in_array($role, $rolesAutorises, true)) {
-            return false;
-        }
+        $rolesAutorises = array_map(
+            fn ($roleAutorise) => $this->normalizeRole($roleAutorise),
+            $rolesAutorises
+        );
 
-        return true;
+        return in_array($role, $rolesAutorises, true);
+    }
+
+    private function normalizeRole(string $role): string
+    {
+        $role = strtolower(trim($role));
+
+        $correspondances = [
+            'veterinaire' => 'gestionnaire',
+            'admin' => 'administrateur',
+        ];
+
+        return $correspondances[$role] ?? $role;
     }
 }

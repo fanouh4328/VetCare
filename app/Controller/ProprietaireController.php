@@ -12,9 +12,9 @@ use flight\Session;
 
 class ProprietaireController
 {
-    private $app;
-    private $db;
-    private $session;
+    private Engine $app;
+    private SimplePdo $db;
+    private Session $session;
 
     public function __construct(
         Engine $app,
@@ -125,6 +125,7 @@ class ProprietaireController
 
     public function show(string $id): void
 {
+    /** @var Proprietaire $proprietaire */
     $proprietaire = (new Proprietaire($this->db))->find($id);
 
     if (!$proprietaire->isHydrated()) {
@@ -139,6 +140,7 @@ class ProprietaireController
 
     public function edit(string $id): void
 {
+    /** @var Proprietaire $proprietaire */
     $proprietaire = (new Proprietaire($this->db))->find($id);
 
     if (!$proprietaire->isHydrated()) {
@@ -223,6 +225,7 @@ class ProprietaireController
     }
 
     // Recherche du propriétaire
+    /** @var Proprietaire $proprietaire */
     $proprietaire = (new Proprietaire($this->db))->find($id);
 
     if (!$proprietaire || !$proprietaire->isHydrated()) {
@@ -268,6 +271,7 @@ public function delete(string $id): void
     }
 
     // Recherche du propriétaire
+    /** @var Proprietaire $proprietaire */
     $proprietaire = (new Proprietaire($this->db))->find($id);
 
     if (!$proprietaire->isHydrated()) {

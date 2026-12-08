@@ -9,6 +9,7 @@ use flight\Engine;
 use flight\net\Request;
 use flight\Session;
 use flight\util\Collection;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\VetCareDatabase;
 
@@ -386,6 +387,10 @@ class ProprietaireControllerTest extends TestCase
         $controller->store();
     }
 
+    /**
+     * @param array<string, mixed> $query
+     * @return Engine&MockObject
+     */
     private function createAppWithQuery(array $query): Engine
     {
         $request = new Request();
@@ -401,6 +406,9 @@ class ProprietaireControllerTest extends TestCase
         return $app;
     }
 
+    /**
+     * @return Session&MockObject
+     */
     private function mockSession(): Session
     {
         $session = $this->getMockBuilder(Session::class)

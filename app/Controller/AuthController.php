@@ -10,9 +10,9 @@ use flight\Session;
 
 class AuthController
 {
-    private $app;
-    private $db;
-    private $session;
+    private Engine $app;
+    private SimplePdo $db;
+    private Session $session;
 
     public function __construct(
         Engine $app,
@@ -39,7 +39,8 @@ public function login(): void
 {
     $request = $this->app->request();
 
-    $csrfToken = $request->data->csrf_token;
+    $formData = $request->data->getData();
+    $csrfToken = $formData['csrf_token'] ?? null;
     $sessionToken = $this->session->get('csrf_token');
 
     if (!$csrfToken || !$sessionToken || !hash_equals($sessionToken, $csrfToken)) {
@@ -47,15 +48,17 @@ public function login(): void
         return;
     }
 
-    $email = trim($request->data->email ?? '');
-    $motDePasse = $request->data->mot_de_passe ?? '';
+    $email = trim((string) ($formData['email'] ?? ''));
+    $motDePasse = (string) ($formData['mot_de_passe'] ?? '');
 
     $utilisateur = $this->db->fetchRow(
         'SELECT * FROM utilisateurs WHERE email = ?',
         [$email]
     );
 
-    if (!$utilisateur || !password_verify($motDePasse, $utilisateur->mot_de_passe)) {
+    $donneesUtilisateur = $utilisateur?->getData() ?? [];
+
+    if (!$utilisateur || !password_verify($motDePasse, (string) ($donneesUtilisateur['mot_de_passe'] ?? ''))) {
         $this->app->render('auth/login', [
             'csrfToken' => $sessionToken,
             'error' => 'Email ou mot de passe incorrect.',
@@ -66,10 +69,10 @@ public function login(): void
     $this->session->regenerate();
 
     $this->session->set('utilisateur', [
-        'id' => $utilisateur->id,
-        'nom' => $utilisateur->nom,
-        'prenom' => $utilisateur->prenom,
-        'role' => $utilisateur->role,
+        'id' => $donneesUtilisateur['id'],
+        'nom' => $donneesUtilisateur['nom'],
+        'prenom' => $donneesUtilisateur['prenom'],
+        'role' => $donneesUtilisateur['role'],
     ]);
 
    $this->session->set('csrf_token', bin2hex(random_bytes(32)));
@@ -81,7 +84,8 @@ public function logout(): void
 {
     $request = $this->app->request();
 
-    $csrfToken = $request->data->csrf_token;
+    $formData = $request->data->getData();
+    $csrfToken = $formData['csrf_token'] ?? null;
     $sessionToken = $this->session->get('csrf_token');
 
     if (!$csrfToken || !$sessionToken || !hash_equals($sessionToken, $csrfToken)) {

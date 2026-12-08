@@ -9,8 +9,8 @@ use flight\Session;
 
 class AuthMiddleware
 {
-    private $app;
-    private $session;
+    private Engine $app;
+    private Session $session;
 
     public function __construct(Engine $app, Session $session)
     {
@@ -18,6 +18,7 @@ class AuthMiddleware
         $this->session = $session;
     }
 
+    /** @param array<string, mixed> $params */
     public function before(array $params): void
     {
         $utilisateur = $this->session->get('utilisateur');
