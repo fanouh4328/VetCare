@@ -40,8 +40,9 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/proprietaires/create', [ProprietaireController::class, 'create']);
             $router->post('/proprietaires', [ProprietaireController::class, 'store']);
             $router->post('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'update']);
+$router->post('/proprietaires/@id:[0-9]+/delete', [ProprietaireController::class, 'delete']);
 
-        }, [AuthMiddleware::class]);
+}, [AuthMiddleware::class]);
 
         // API
         $router->group('/api', function (Router $router) {

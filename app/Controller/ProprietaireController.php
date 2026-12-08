@@ -32,8 +32,12 @@ class ProprietaireController
             ->orderByColumn('id', 'DESC')
             ->findAll();
 
+                $csrfToken = bin2hex(random_bytes(32));
+        $this->session->set('csrf_token', $csrfToken);
+
         $this->app->render('proprietaires/index', [
             'proprietaires' => $proprietaires,
+            'csrfToken' => $csrfToken,
         ]);
     }
 
@@ -159,6 +163,55 @@ class ProprietaireController
 
     // Enregistrement
     $proprietaire->save();
+
+    $this->app->redirect('/proprietaires');
+}
+
+public function delete(string $id): void
+{
+    $request = $this->app->request();
+    $data = $request->data;
+
+    // Vérification CSRF
+    $csrfToken = $data->csrf_token ?? null;
+    $sessionToken = $this->session->get('csrf_token');
+
+    if (
+        !$csrfToken ||
+        !$sessionToken ||
+        !hash_equals($sessionToken, $csrfToken)
+    ) {
+        $this->app->halt(403, 'Requête invalide.');
+        return;
+    }
+
+    // Recherche du propriétaire
+    $proprietaire = (new Proprietaire($this->db))->find($id);
+
+    if (!$proprietaire->isHydrated()) {
+        $this->app->halt(404, 'Propriétaire introuvable.');
+        return;
+    }
+
+    // Vérification des animaux associés
+    $animaux = $this->db->fetchAll(
+        'SELECT id FROM animaux WHERE proprietaire_id = ?',
+        [$id]
+    );
+
+    if (count($animaux) > 0) {
+        $this->app->halt(
+            409,
+            'Impossible de supprimer ce propriétaire : des animaux lui sont associés.'
+        );
+        return;
+    }
+
+    // Suppression
+    if (!$proprietaire->delete()) {
+        $this->app->halt(500, 'Erreur lors de la suppression.');
+        return;
+    }
 
     $this->app->redirect('/proprietaires');
 }

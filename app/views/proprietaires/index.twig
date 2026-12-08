@@ -28,19 +28,32 @@
                         <td>{{ proprietaire.prenom }}</td>
                         <td>{{ proprietaire.telephone }}</td>
                         <td>{{ proprietaire.email }}</td>
-                       
-                                        <td>
-                    <a href="/proprietaires/{{ proprietaire.id }}">
-                        Détails
-                    </a>
 
-                    |
+                        <td>
+                            <a href="/proprietaires/{{ proprietaire.id }}">
+                                Détails
+                            </a>
 
-                    <a href="/proprietaires/{{ proprietaire.id }}/edit">
-                        Modifier
-                    </a>
-                </td>
-                        
+                            |
+
+                            <a href="/proprietaires/{{ proprietaire.id }}/edit">
+                                Modifier
+                            </a>
+
+                            |
+
+                            <form method="POST"
+                                  action="/proprietaires/{{ proprietaire.id }}/delete"
+                                  style="display:inline;"
+                                  onsubmit="return confirm('Voulez-vous vraiment supprimer ce propriétaire ?');">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrfToken }}">
+
+                                <button type="submit">Supprimer</button>
+                            </form>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
