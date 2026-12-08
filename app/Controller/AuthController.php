@@ -72,9 +72,28 @@ public function login(): void
         'role' => $utilisateur->role,
     ]);
 
-    $this->session->delete('csrf_token');
+   $this->session->set('csrf_token', bin2hex(random_bytes(32)));
 
     $this->app->redirect('/');
+}
+
+public function logout(): void
+{
+    $request = $this->app->request();
+
+    $csrfToken = $request->data->csrf_token;
+    $sessionToken = $this->session->get('csrf_token');
+
+    if (!$csrfToken || !$sessionToken || !hash_equals($sessionToken, $csrfToken)) {
+        $this->app->halt(403, 'Requête invalide.');
+        return;
+    }
+
+    $this->session->clear();
+    $this->session->regenerate();
+    $this->session->commit();
+
+    $this->app->redirect('/login');
 }
 }
 

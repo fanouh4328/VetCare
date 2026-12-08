@@ -34,6 +34,7 @@ if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
 // Tracy
 // ---------------------------------------------------------------------------
 $logDir = $projectRoot . $ds . 'app' . $ds . 'log';
+
 if (!is_dir($logDir)) {
     mkdir($logDir, 0775, true);
 }
@@ -43,6 +44,7 @@ if ($config->isDebug()) {
 } else {
     Debugger::enable(Debugger::Production);
 }
+
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
 
@@ -54,9 +56,10 @@ if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExten
 // Database (SimplePdo) — optional if driver is empty
 // ---------------------------------------------------------------------------
 $db = null;
+
 if (DatabaseFactory::isEnabled($config)) {
     $db = DatabaseFactory::create($config);
-    // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
+
     $app->map('db', function () use ($db) {
         return $db;
     });
@@ -67,11 +70,13 @@ if (DatabaseFactory::isEnabled($config)) {
 // ---------------------------------------------------------------------------
 $viewsPath = $projectRoot . $ds . 'app' . $ds . 'views';
 $twigCache = $projectRoot . $ds . 'app' . $ds . 'cache' . $ds . 'twig';
+
 if (!is_dir($twigCache)) {
     mkdir($twigCache, 0775, true);
 }
 
 $loader = new FilesystemLoader($viewsPath);
+
 $twig = new Environment($loader, [
     'cache' => $config->isDebug() ? false : $twigCache,
     'debug' => $config->isDebug(),
@@ -80,17 +85,7 @@ $twig = new Environment($loader, [
 
 $twig->addGlobal('csp_nonce', $nonce);
 $twig->addGlobal('app_env', $config->env());
-// Always trailing slash so {{ base_url }}posts joins correctly under subpaths
 $twig->addGlobal('base_url', $config->baseUrl());
-
-// Map Flight render → Twig (single documented view path)
-$app->map('render', function (string $template, array $data = []) use ($app, $twig) {
-    // Allow "welcome" or "welcome.twig"
-    if (substr($template, -5) !== '.twig') {
-        $template .= '.twig';
-    }
-    $app->response()->write($twig->render($template, $data));
-});
 
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
@@ -99,15 +94,34 @@ $sessionOptions = [
     'prefix' => (string) $config->get('session.prefix', 'flight_sess_'),
     'auto_commit' => true,
 ];
+
 $savePath = $config->get('session.save_path');
+
 if ($savePath !== null && $savePath !== '') {
     $sessionOptions['save_path'] = (string) $savePath;
 }
+
 // Defer session start on CLI
 if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
+
 $session = new Session($sessionOptions);
+
+// ---------------------------------------------------------------------------
+// Map Flight render → Twig
+// ---------------------------------------------------------------------------
+$app->map('render', function (string $template, array $data = []) use ($app, $twig, $session) {
+
+    if (substr($template, -5) !== '.twig') {
+        $template .= '.twig';
+    }
+
+    $data['session_user'] = $session->get('utilisateur');
+    $data['csrfToken'] = $session->get('csrf_token');
+
+    $app->response()->write($twig->render($template, $data));
+});
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
@@ -130,10 +144,11 @@ $container = $container->addRule('*', [
     'substitutions' => $substitutions,
 ]);
 
-// Shared rules for classes resolved by name (belt + suspenders)
+// Shared rules for classes resolved by name
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
 }
@@ -142,7 +157,7 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
     return $container->create($class, $params);
 });
 
-// Helper for non-route code: $app->make(SomeClass::class)
+// Helper for non-route code
 $app->map('make', function ($class, $params = []) use ($container) {
     return $container->create($class, $params);
 });

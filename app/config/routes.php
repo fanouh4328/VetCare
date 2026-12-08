@@ -24,6 +24,7 @@ $router->group('', function (Router $router) use ($config) {
         // Routes publiques
         $router->get('/login', [AuthController::class, 'index']);
         $router->post('/login', [AuthController::class, 'login']);
+        $router->post('/logout', [AuthController::class, 'logout']);
 
         // Routes protégées
         $router->group('', function (Router $router) {
