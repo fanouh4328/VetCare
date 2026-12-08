@@ -7,8 +7,28 @@
 
     <a href="/proprietaires/create">Ajouter un propriétaire</a>
 
+    <form method="GET" action="/proprietaires">
+        <label for="recherche">Rechercher un propriétaire :</label>
+        <input
+            type="search"
+            id="recherche"
+            name="recherche"
+            value="{{ recherche }}"
+            placeholder=""
+        >
+        <button type="submit">Rechercher</button>
+
+        {% if recherche %}
+            <a href="/proprietaires">Réinitialiser</a>
+        {% endif %}
+    </form>
+
     {% if proprietaires is empty %}
-        <p>Aucun propriétaire enregistré.</p>
+        {% if recherche %}
+            <p>Aucun propriétaire trouvé pour "{{ recherche }}".</p>
+        {% else %}
+            <p>Aucun propriétaire enregistré.</p>
+        {% endif %}
     {% else %}
         <table>
             <thead>
@@ -28,29 +48,16 @@
                         <td>{{ proprietaire.prenom }}</td>
                         <td>{{ proprietaire.telephone }}</td>
                         <td>{{ proprietaire.email }}</td>
-
                         <td>
-                            <a href="/proprietaires/{{ proprietaire.id }}">
-                                Détails
-                            </a>
-
+                            <a href="/proprietaires/{{ proprietaire.id }}">Détails</a>
                             |
-
-                            <a href="/proprietaires/{{ proprietaire.id }}/edit">
-                                Modifier
-                            </a>
-
+                            <a href="/proprietaires/{{ proprietaire.id }}/edit">Modifier</a>
                             |
-
                             <form method="POST"
                                   action="/proprietaires/{{ proprietaire.id }}/delete"
                                   style="display:inline;"
-                                  onsubmit="return confirm('Voulez-vous vraiment supprimer ce propriétaire ?');">
-
-                                <input type="hidden"
-                                       name="csrf_token"
-                                       value="{{ csrfToken }}">
-
+                                  onsubmit="return confirm('Voulez-vous vraiment supprimer ce propriétaire?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                 <button type="submit">Supprimer</button>
                             </form>
                         </td>
@@ -58,20 +65,23 @@
                 {% endfor %}
             </tbody>
         </table>
-           {% endif %}
+    {% endif %}
 
-        {% if totalPages > 1 %}
-            <nav>
-                {% if page > 1 %}
-                    <a href="/proprietaires?page={{ page - 1 }}">Précédent</a>
-                {% endif %}
+    {% if totalPages > 1 %}
+        <nav>
+            {% if page > 1 %}
+                <a href="/proprietaires?recherche={{ recherche|url_encode }}&page={{ page - 1 }}">
+                    Précédent
+                </a>
+            {% endif %}
 
-                <span>Page {{ page }} / {{ totalPages }}</span>
+            <span>Page {{ page }} / {{ totalPages }}</span>
 
-                {% if page < totalPages %}
-                    <a href="/proprietaires?page={{ page + 1 }}">Suivant</a>
-                {% endif %}
-            </nav>
-        {% endif %}
-    {% endblock %}
-
+            {% if page < totalPages %}
+                <a href="/proprietaires?recherche={{ recherche|url_encode }}&page={{ page + 1 }}">
+                    Suivant
+                </a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

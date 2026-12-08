@@ -9,6 +9,7 @@ use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 
+
 class ProprietaireController
 {
     private $app;
@@ -26,57 +27,56 @@ class ProprietaireController
     }
 
 
-        public function index(): void
-        {
-            $request = $this->app->request();
+    public function index(): void
+    {
+        $request = $this->app->request();
 
-            // Nombre de propriétaires par page
-            $parPage = 5;
+        $parPage = 5;
+        $page = max(1, (int) ($request->query->page ?? 1));
+        $recherche = trim((string) ($request->query->recherche ?? ''));
 
-            // Récupération du numéro de page
-            $page = (int) ($request->query->page ?? 1);
+        $where = '';
+        $parametres = [];
 
-            if ($page < 1) {
-                $page = 1;
-            }
-
-            // Nombre total de propriétaires
-            $resultat = $this->db->fetchRow(
-                'SELECT COUNT(*) AS total FROM proprietaires'
-            );
-
-            $total = (int) ($resultat['total'] ?? 0);
-
-            // Nombre total de pages
-            $totalPages = (int) ceil($total / $parPage);
-
-            // Éviter une page supérieure au nombre de pages
-            if ($totalPages > 0 && $page > $totalPages) {
-                $page = $totalPages;
-            }
-
-            // Calcul du début des résultats
-            $debut = ($page - 1) * $parPage;
-
-            // Récupération des propriétaires de la page
-            $proprietaires = $this->db->fetchAll(
-                'SELECT * FROM proprietaires
-                ORDER BY id DESC
-                LIMIT ? OFFSET ?',
-                [$parPage, $debut]
-            );
-
-            // Token CSRF
-            $csrfToken = bin2hex(random_bytes(32));
-            $this->session->set('csrf_token', $csrfToken);
-
-            $this->app->render('proprietaires/index', [
-                'proprietaires' => $proprietaires,
-                'csrfToken' => $csrfToken,
-                'page' => $page,
-                'totalPages' => $totalPages,
-            ]);
+        if ($recherche !== '') {
+            $where = ' WHERE nom LIKE ? OR prenom LIKE ? OR telephone LIKE ? OR email LIKE ?';
+            $motCle = '%' . $recherche . '%';
+            $parametres = [$motCle, $motCle, $motCle, $motCle];
         }
+
+        $resultat = $this->db->fetchRow(
+            'SELECT COUNT(*) AS total FROM proprietaires' . $where,
+            $parametres
+        );
+
+        $total = (int) ($resultat['total'] ?? 0);
+        $totalPages = (int) ceil($total / $parPage);
+
+        if ($totalPages > 0 && $page > $totalPages) {
+            $page = $totalPages;
+        }
+
+        $debut = ($page - 1) * $parPage;
+
+        $proprietaires = $this->db->fetchAll(
+            'SELECT * FROM proprietaires' . $where . '
+            ORDER BY id DESC
+            LIMIT ? OFFSET ?',
+            array_merge($parametres, [$parPage, $debut])
+        );
+
+        $csrfToken = bin2hex(random_bytes(32));
+        $this->session->set('csrf_token', $csrfToken);
+
+        $this->app->render('proprietaires/index', [
+            'proprietaires' => $proprietaires,
+            'csrfToken' => $csrfToken,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'recherche' => $recherche,
+        ]);
+    }
+
 
 
     public function show(string $id): void
