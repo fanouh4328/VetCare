@@ -37,6 +37,20 @@ class ProprietaireController
         ]);
     }
 
+    public function show(string $id): void
+{
+    $proprietaire = (new Proprietaire($this->db))->find($id);
+
+    if (!$proprietaire->isHydrated()) {
+        $this->app->halt(404, 'Propriétaire introuvable.');
+        return;
+    }
+
+    $this->app->render('proprietaires/show', [
+        'proprietaire' => $proprietaire,
+    ]);
+}
+
     public function edit(string $id): void
 {
     $proprietaire = (new Proprietaire($this->db))->find($id);

@@ -35,6 +35,7 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 
             $router->get('/proprietaires', [ProprietaireController::class, 'index']);
+            $router->get('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'show']);
             $router->get('/proprietaires/@id:[0-9]+/edit', [ProprietaireController::class, 'edit']);
             $router->get('/proprietaires/create', [ProprietaireController::class, 'create']);
             $router->post('/proprietaires', [ProprietaireController::class, 'store']);

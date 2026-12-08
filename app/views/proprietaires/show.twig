@@ -1,0 +1,23 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Détails du propriétaire{% endblock %}
+
+{% block body %}
+
+    <h1>Détails du propriétaire</h1>
+
+    <p><strong>Nom :</strong> {{ proprietaire.nom }}</p>
+
+    <p><strong>Prénom :</strong> {{ proprietaire.prenom }}</p>
+
+    <p><strong>Téléphone :</strong> {{ proprietaire.telephone ?? 'Non renseigné' }}</p>
+
+    <p><strong>Email :</strong> {{ proprietaire.email ?? 'Non renseigné' }}</p>
+
+    <p><strong>Adresse :</strong> {{ proprietaire.adresse ?? 'Non renseignée' }}</p>
+
+    <p><strong>Date de création :</strong> {{ proprietaire.date_creation }}</p>
+
+    <a href="/proprietaires">Retour à la liste</a>
+
+{% endblock %}

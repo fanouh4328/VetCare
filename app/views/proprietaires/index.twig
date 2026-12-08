@@ -28,11 +28,19 @@
                         <td>{{ proprietaire.prenom }}</td>
                         <td>{{ proprietaire.telephone }}</td>
                         <td>{{ proprietaire.email }}</td>
-                        <td>
-                            <a href="/proprietaires/{{ proprietaire.id }}/edit">
-                                Modifier
-                            </a>
-                        </td>
+                       
+                                        <td>
+                    <a href="/proprietaires/{{ proprietaire.id }}">
+                        Détails
+                    </a>
+
+                    |
+
+                    <a href="/proprietaires/{{ proprietaire.id }}/edit">
+                        Modifier
+                    </a>
+                </td>
+                        
                     </tr>
                 {% endfor %}
             </tbody>
