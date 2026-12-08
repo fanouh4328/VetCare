@@ -1,0 +1,39 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un propriétaire - VetCare{% endblock %}
+
+{% block body %}
+    <h1>Ajouter un propriétaire</h1>
+
+    <form method="POST" action="/proprietaires">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" required>
+        </div>
+
+        <div>
+            <label for="prenom">Prénom</label>
+            <input type="text" id="prenom" name="prenom" required>
+        </div>
+
+        <div>
+            <label for="telephone">Téléphone</label>
+            <input type="text" id="telephone" name="telephone">
+        </div>
+
+        <div>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email">
+        </div>
+
+        <div>
+            <label for="adresse">Adresse</label>
+            <textarea id="adresse" name="adresse"></textarea>
+        </div>
+
+        <button type="submit">Enregistrer</button>
+    </form>
+{% endblock %}
+

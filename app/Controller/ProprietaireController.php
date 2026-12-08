@@ -7,26 +7,83 @@ namespace App\Controller;
 use App\Model\Proprietaire;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 
 class ProprietaireController
 {
     private $app;
     private $db;
+    private $session;
 
-    public function __construct(Engine $app, SimplePdo $db)
-    {
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session
+    ) {
         $this->app = $app;
         $this->db = $db;
+        $this->session = $session;
     }
 
     public function index(): void
     {
         $proprietaire = new Proprietaire($this->db);
-        $proprietaires = $proprietaire->orderByColumn('id', 'DESC')->findAll();
+        $proprietaires = $proprietaire
+            ->orderByColumn('id', 'DESC')
+            ->findAll();
 
         $this->app->render('proprietaires/index', [
             'proprietaires' => $proprietaires,
         ]);
     }
-}
 
+    public function create(): void
+    {
+        $csrfToken = bin2hex(random_bytes(32));
+
+        $this->session->set('csrf_token', $csrfToken);
+
+        $this->app->render('proprietaires/create', [
+            'csrfToken' => $csrfToken,
+        ]);
+    }
+
+    public function store(): void
+    {
+        $request = $this->app->request();
+        $data = $request->data;
+
+        // Vérification CSRF
+        $csrfToken = $data->csrf_token ?? null;
+        $sessionToken = $this->session->get('csrf_token');
+
+        if (
+            !$csrfToken ||
+            !$sessionToken ||
+            !hash_equals($sessionToken, $csrfToken)
+        ) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        // Création du propriétaire
+        $proprietaire = new Proprietaire($this->db);
+
+        $proprietaire->nom = trim($data->nom ?? '');
+        $proprietaire->prenom = trim($data->prenom ?? '');
+        $proprietaire->telephone = trim($data->telephone ?? '') ?: null;
+        $proprietaire->email = trim($data->email ?? '') ?: null;
+        $proprietaire->adresse = trim($data->adresse ?? '') ?: null;
+
+        // Vérification des champs obligatoires
+        if ($proprietaire->nom === '' || $proprietaire->prenom === '') {
+            $this->app->halt(400, 'Nom et prénom obligatoires.');
+            return;
+        }
+
+        // Enregistrement
+        $proprietaire->save();
+
+        $this->app->redirect('/proprietaires');
+    }
+}
