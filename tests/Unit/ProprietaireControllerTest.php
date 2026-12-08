@@ -103,6 +103,79 @@ class ProprietaireControllerTest extends TestCase
         $controller->index();
     }
 
+
+    public function testIndexSortsOwnersByNameAscending(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom) VALUES (?, ?)',
+            ['Andry', 'Jean']
+        );
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom) VALUES (?, ?)',
+            ['Zafy', 'Paul']
+        );
+
+        $app = $this->createAppWithQuery(['tri' => 'nom_asc']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    $noms = array_column($data['proprietaires'], 'nom');
+
+                    return $noms === ['Andry', 'Rakoto', 'Zafy']
+                        && $data['tri'] === 'nom_asc';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->index();
+    }
+
+    public function testIndexSortsOwnersByNameDescending(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom) VALUES (?, ?)',
+            ['Andry', 'Jean']
+        );
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom) VALUES (?, ?)',
+            ['Zafy', 'Paul']
+        );
+
+        $app = $this->createAppWithQuery(['tri' => 'nom_desc']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    $noms = array_column($data['proprietaires'], 'nom');
+
+                    return $noms === ['Zafy', 'Rakoto', 'Andry']
+                        && $data['tri'] === 'nom_desc';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->index();
+    }
+
     public function testShowDisplaysExistingOwner(): void
     {
         $db = $this->createVetCareDatabase();

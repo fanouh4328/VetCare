@@ -34,15 +34,57 @@ class ProprietaireController
         $parPage = 5;
         $page = max(1, (int) ($request->query->page ?? 1));
         $recherche = trim((string) ($request->query->recherche ?? ''));
+        $tri = (string) ($request->query->tri ?? 'recent');
 
-        $where = '';
+        $ordres = [
+            'nom_asc' => 'nom ASC, prenom ASC',
+            'nom_desc' => 'nom DESC, prenom DESC',
+            'recent' => 'date_creation DESC, id DESC',
+            'ancien' => 'date_creation ASC, id ASC',
+        ];
+
+        if (!array_key_exists($tri, $ordres)) {
+            $tri = 'recent';
+        }
+
+        $ordreSql = $ordres[$tri];
+
+        $filtre = (string) ($request->query->filtre ?? 'tous');
+
+        $filtresAutorises = [
+            'tous',
+            'avec_telephone',
+            'sans_telephone',
+            'avec_email',
+            'sans_email',
+        ];
+
+        if (!in_array($filtre, $filtresAutorises, true)) {
+            $filtre = 'tous';
+        }
+
+        $conditions = [];
         $parametres = [];
 
         if ($recherche !== '') {
-            $where = ' WHERE nom LIKE ? OR prenom LIKE ? OR telephone LIKE ? OR email LIKE ?';
+            $conditions[] = '(nom LIKE ? OR prenom LIKE ? OR telephone LIKE ? OR email LIKE ?)';
             $motCle = '%' . $recherche . '%';
             $parametres = [$motCle, $motCle, $motCle, $motCle];
         }
+
+        if ($filtre === 'avec_telephone') {
+            $conditions[] = "telephone IS NOT NULL AND TRIM(telephone) != ''";
+        } elseif ($filtre === 'sans_telephone') {
+            $conditions[] = "(telephone IS NULL OR TRIM(telephone) = '')";
+        } elseif ($filtre === 'avec_email') {
+            $conditions[] = "email IS NOT NULL AND TRIM(email) != ''";
+        } elseif ($filtre === 'sans_email') {
+            $conditions[] = "(email IS NULL OR TRIM(email) = '')";
+        }
+
+        $where = $conditions
+            ? ' WHERE ' . implode(' AND ', $conditions)
+            : '';
 
         $resultat = $this->db->fetchRow(
             'SELECT COUNT(*) AS total FROM proprietaires' . $where,
@@ -60,7 +102,7 @@ class ProprietaireController
 
         $proprietaires = $this->db->fetchAll(
             'SELECT * FROM proprietaires' . $where . '
-            ORDER BY id DESC
+            ORDER BY ' . $ordreSql . '
             LIMIT ? OFFSET ?',
             array_merge($parametres, [$parPage, $debut])
         );
@@ -74,6 +116,8 @@ class ProprietaireController
             'page' => $page,
             'totalPages' => $totalPages,
             'recherche' => $recherche,
+            'tri' => $tri,
+            'filtre' => $filtre,
         ]);
     }
 

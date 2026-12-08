@@ -16,9 +16,44 @@
             value="{{ recherche }}"
             placeholder=""
         >
-        <button type="submit">Rechercher</button>
+        <label for="tri">Trier par :</label>
+        <select id="tri" name="tri">
+            <option value="recent" {% if tri == 'recent' %}selected{% endif %}>
+                Plus récents
+            </option>
+            <option value="ancien" {% if tri == 'ancien' %}selected{% endif %}>
+                Plus anciens
+            </option>
+            <option value="nom_asc" {% if tri == 'nom_asc' %}selected{% endif %}>
+                Nom A → Z
+            </option>
+            <option value="nom_desc" {% if tri == 'nom_desc' %}selected{% endif %}>
+                Nom Z → A
+            </option>
+        </select>
 
-        {% if recherche %}
+        <label for="filtre">Filtrer par :</label>
+        <select id="filtre" name="filtre">
+            <option value="tous" {% if filtre == 'tous' %}selected{% endif %}>
+                Tous les propriétaires
+            </option>
+            <option value="avec_telephone" {% if filtre == 'avec_telephone' %}selected{% endif %}>
+                Avec téléphone
+            </option>
+            <option value="sans_telephone" {% if filtre == 'sans_telephone' %}selected{% endif %}>
+                Sans téléphone
+            </option>
+            <option value="avec_email" {% if filtre == 'avec_email' %}selected{% endif %}>
+                Avec email
+            </option>
+            <option value="sans_email" {% if filtre == 'sans_email' %}selected{% endif %}>
+                Sans email
+            </option>
+        </select>
+
+        <button type="submit">Appliquer</button>
+
+        {% if recherche or tri != 'recent' or filtre != 'tous' %}
             <a href="/proprietaires">Réinitialiser</a>
         {% endif %}
     </form>
@@ -70,7 +105,7 @@
     {% if totalPages > 1 %}
         <nav>
             {% if page > 1 %}
-                <a href="/proprietaires?recherche={{ recherche|url_encode }}&page={{ page - 1 }}">
+                <a href="/proprietaires?recherche={{ recherche|url_encode }}&tri={{ tri|url_encode }}&filtre={{ filtre|url_encode }}&page={{ page - 1 }}">
                     Précédent
                 </a>
             {% endif %}
@@ -78,7 +113,7 @@
             <span>Page {{ page }} / {{ totalPages }}</span>
 
             {% if page < totalPages %}
-                <a href="/proprietaires?recherche={{ recherche|url_encode }}&page={{ page + 1 }}">
+                <a href="/proprietaires?recherche={{ recherche|url_encode }}&tri={{ tri|url_encode }}&filtre={{ filtre|url_encode }}&page={{ page + 1 }}">
                     Suivant
                 </a>
             {% endif %}
