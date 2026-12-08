@@ -1,0 +1,103 @@
+{#
+    Styles complémentaires pour les pages VetCare (animaux / consultations).
+    Réutilise les variables de layout.twig et ne définit que ce qui y manque :
+    tableaux, formulaires, listes de définitions.
+
+    Tous les sélecteurs sont préfixés par "main" afin de ne jamais toucher
+    au header/nav du layout.twig partagé.
+
+    À inclure dans le {% block head %} des pages concernées.
+#}
+<style nonce="{{ csp_nonce }}">
+    main { max-width: 960px; }
+
+    main table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+    main th, main td {
+        padding: 0.65rem 0.75rem;
+        text-align: left;
+        vertical-align: top;
+    }
+    main thead th {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--border);
+    }
+    main tbody td { border-bottom: 1px solid var(--border); }
+    main tbody tr:last-child td { border-bottom: none; }
+    main tbody tr:hover { background: rgba(61, 139, 253, 0.07); }
+
+    main form div { margin-bottom: 0.9rem; }
+    main form div > label {
+        display: block;
+        margin-bottom: 0.3rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+    main input, main select, main textarea {
+        width: 100%;
+        max-width: 26rem;
+        padding: 0.5rem 0.7rem;
+        background: #0b1018;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font: inherit;
+    }
+    main input:focus, main select:focus, main textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(61, 139, 253, 0.35);
+    }
+    main textarea { min-height: 5rem; resize: vertical; }
+
+    main button {
+        padding: 0.5rem 1rem;
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        border-radius: 6px;
+        font: inherit;
+        cursor: pointer;
+    }
+    main button:hover { filter: brightness(1.12); }
+    main button.danger { background: #b5384a; }
+
+    main .page-actions {
+        display: flex;
+        gap: 1.25rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 1.5rem 0 0;
+    }
+    main .page-actions form { margin: 0; }
+
+    main dl {
+        display: grid;
+        grid-template-columns: 10rem 1fr;
+        gap: 0.5rem 1rem;
+        margin: 0 0 1.75rem;
+    }
+    main dt { color: var(--muted); }
+    main dd { margin: 0; }
+
+    main .error {
+        margin: 0.25rem 0 0;
+        color: #ff7b8a;
+        font-size: 0.88rem;
+    }
+    main .flash-error {
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+        border: 1px solid #b5384a;
+        border-radius: 8px;
+        background: rgba(181, 56, 74, 0.15);
+    }
+</style>

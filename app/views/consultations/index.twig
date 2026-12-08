@@ -1,0 +1,58 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Consultations — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Consultations</h1>
+
+    <p>
+        <a href="{{ base_url }}consultations/new">Ajouter une consultation</a>
+    </p>
+
+    {% if consultations is empty %}
+        <p>Aucune consultation enregistrée.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Vétérinaire</th>
+                    <th>Motif</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for consultation in consultations %}
+                    <tr>
+                        <td>
+                            {% if consultation.date_consultation %}
+                                {{ consultation.date_consultation|date('d/m/Y H:i') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ base_url }}animaux/{{ consultation.animal_id }}">{{ consultation.animal_nom }}</a>
+                            <span>({{ consultation.animal_espece }})</span>
+                        </td>
+                        <td>{{ consultation.proprietaire_nom }} {{ consultation.proprietaire_prenom }}</td>
+                        <td>
+                            {% if consultation.utilisateur_nom %}
+                                {{ consultation.utilisateur_nom }} {{ consultation.utilisateur_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ consultation.motif }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Fiche de {{ animal.nom }} — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ animal.nom }}</h1>
+
+    {% if error %}
+        <p class="flash-error"><strong>{{ error }}</strong></p>
+    {% endif %}
+
+    <h2>Informations</h2>
+
+    <dl>
+        <dt>Espèce</dt>
+        <dd>{{ animal.espece }}</dd>
+
+        <dt>Race</dt>
+        <dd>{{ animal.race ?: '—' }}</dd>
+
+        <dt>Sexe</dt>
+        <dd>{{ animal.sexe ?: '—' }}</dd>
+
+        <dt>Date de naissance</dt>
+        <dd>
+            {% if animal.date_naissance %}
+                {{ animal.date_naissance|date('d/m/Y') }}
+            {% else %}
+                —
+            {% endif %}
+        </dd>
+    </dl>
+
+    <h2>Propriétaire</h2>
+
+    <dl>
+        <dt>Nom</dt>
+        <dd>{{ animal.proprietaire_nom }} {{ animal.proprietaire_prenom }}</dd>
+
+        <dt>Téléphone</dt>
+        <dd>{{ animal.proprietaire_telephone ?: '—' }}</dd>
+
+        <dt>Email</dt>
+        <dd>{{ animal.proprietaire_email ?: '—' }}</dd>
+
+        <dt>Adresse</dt>
+        <dd>{{ animal.proprietaire_adresse ?: '—' }}</dd>
+    </dl>
+
+    <div class="page-actions">
+        <a href="{{ base_url }}animaux/{{ animal.id }}/edit">Modifier cet animal</a>
+        <a href="{{ base_url }}consultations">Liste des consultations</a>
+        <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit" class="danger">Supprimer cet animal</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
