@@ -1,0 +1,343 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\ProprietaireController;
+use flight\Engine;
+use flight\net\Request;
+use flight\Session;
+use flight\util\Collection;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\VetCareDatabase;
+
+class ProprietaireControllerTest extends TestCase
+{
+    use VetCareDatabase;
+
+    public function testIndexSearchesOwnersByName(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery(['recherche' => 'Paul']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    $owners = $data['proprietaires'];
+
+                    return count($owners) === 1
+                        && $owners[0]['nom'] === 'Rakoto'
+                        && $data['recherche'] === 'Paul';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->index();
+    }
+
+    public function testIndexReturnsNoOwnerWhenSearchDoesNotMatch(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery(['recherche' => 'Inexistant']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    return count($data['proprietaires']) === 0
+                        && $data['totalPages'] === 0
+                        && $data['recherche'] === 'Inexistant';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->index();
+    }
+
+    public function testIndexPaginatesSearchResults(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        for ($i = 1; $i <= 5; $i++) {
+            $db->runQuery(
+                'INSERT INTO proprietaires (nom, prenom, telephone, email, adresse)
+                 VALUES (?, ?, ?, ?, ?)',
+                ["Nom$i", "Paul$i", "03400000$i", "paul$i@test.com", 'Antananarivo']
+            );
+        }
+
+        $app = $this->createAppWithQuery([
+            'recherche' => 'Paul',
+            'page' => '2',
+        ]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    return count($data['proprietaires']) === 1
+                        && $data['page'] === 2
+                        && $data['totalPages'] === 2
+                        && $data['recherche'] === 'Paul';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->index();
+    }
+
+    public function testShowDisplaysExistingOwner(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/show', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['proprietaire'])
+                        && $data['proprietaire']->isHydrated();
+                }
+            ));
+
+        $app->expects($this->never())
+            ->method('halt');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->show('1');
+    }
+
+    public function testShowReturns404WhenOwnerDoesNotExist(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(404, 'Propriétaire introuvable.');
+
+        $app->expects($this->never())
+            ->method('render');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->show('999');
+    }
+
+    public function testEditDisplaysExistingOwnerAndStoresCsrfToken(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $session = $this->mockSession();
+
+        $session->expects($this->once())
+            ->method('set')
+            ->with('csrf_token', $this->callback(
+                static function (string $token): bool {
+                    return strlen($token) === 64;
+                }
+            ));
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/edit', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['proprietaire'])
+                        && $data['proprietaire']->isHydrated()
+                        && isset($data['csrfToken'])
+                        && strlen($data['csrfToken']) === 64;
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->edit('1');
+    }
+
+    public function testEditReturns404WhenOwnerDoesNotExist(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(404, 'Propriétaire introuvable.');
+
+        $app->expects($this->never())
+            ->method('render');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->edit('999');
+    }
+
+    public function testCreateDisplaysFormAndStoresCsrfToken(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $session = $this->mockSession();
+
+        $session->expects($this->once())
+            ->method('set')
+            ->with('csrf_token', $this->callback(
+                static function (string $token): bool {
+                    return strlen($token) === 64;
+                }
+            ));
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/create', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['csrfToken'])
+                        && strlen($data['csrfToken']) === 64;
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->create();
+    }
+
+    public function testStoreReturns403WhenCsrfTokenIsInvalid(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'faux-token',
+            'nom' => 'Rakoto',
+            'prenom' => 'Paul',
+        ]);
+
+        $app->method('request')->willReturn($request);
+
+        $session = $this->mockSession();
+        $session->method('get')->willReturn('token-valide');
+
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, 'Requête invalide.');
+
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->store();
+    }
+
+    public function testStoreReturns400WhenNameIsMissing(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'token-valide',
+            'nom' => '',
+            'prenom' => 'Paul',
+        ]);
+
+        $app->method('request')->willReturn($request);
+
+        $session = $this->mockSession();
+        $session->method('get')->willReturn('token-valide');
+
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(400, 'Nom et prénom obligatoires.');
+
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->store();
+    }
+
+    private function createAppWithQuery(array $query): Engine
+    {
+        $request = new Request();
+        $request->query = new Collection($query);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+
+        return $app;
+    }
+
+    private function mockSession(): Session
+    {
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['set', 'get'])
+            ->getMock();
+
+        $session->method('set')->willReturnSelf();
+        $session->method('get')->willReturn('token-valide');
+
+        return $session;
+    }
+}
