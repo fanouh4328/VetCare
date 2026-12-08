@@ -8,6 +8,8 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AnimalController;
+use App\Controller\ConsultationController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\ProprietaireController;
@@ -42,7 +44,20 @@ $router->group('', function (Router $router) use ($config) {
             $router->post('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'update']);
 $router->post('/proprietaires/@id:[0-9]+/delete', [ProprietaireController::class, 'delete']);
 
-}, [AuthMiddleware::class]);
+
+            // Animaux (détail, modification, suppression)
+            $router->get('/animaux/@id:[0-9]+', [AnimalController::class, 'show']);
+            $router->get('/animaux/@id:[0-9]+/edit', [AnimalController::class, 'edit']);
+            $router->post('/animaux/@id:[0-9]+/delete', [AnimalController::class, 'destroy']);
+            $router->post('/animaux/@id:[0-9]+', [AnimalController::class, 'update']);
+
+            // Consultations (liste, ajout)
+            $router->get('/consultations', [ConsultationController::class, 'index']);
+            $router->get('/consultations/new', [ConsultationController::class, 'create']);
+            $router->post('/consultations', [ConsultationController::class, 'store']);
+
+        }, [AuthMiddleware::class]);
+
 
         // API
         $router->group('/api', function (Router $router) {
