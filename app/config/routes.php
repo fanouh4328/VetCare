@@ -14,8 +14,10 @@ use App\Controller\ProprietaireController;
 use App\Controller\AuthController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
+
 
 $router->group('', function (Router $router) use ($config) {
 

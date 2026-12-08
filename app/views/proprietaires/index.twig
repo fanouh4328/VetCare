@@ -58,5 +58,20 @@
                 {% endfor %}
             </tbody>
         </table>
-    {% endif %}
-{% endblock %}
+           {% endif %}
+
+        {% if totalPages > 1 %}
+            <nav>
+                {% if page > 1 %}
+                    <a href="/proprietaires?page={{ page - 1 }}">Précédent</a>
+                {% endif %}
+
+                <span>Page {{ page }} / {{ totalPages }}</span>
+
+                {% if page < totalPages %}
+                    <a href="/proprietaires?page={{ page + 1 }}">Suivant</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endblock %}
+

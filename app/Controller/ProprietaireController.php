@@ -25,21 +25,59 @@ class ProprietaireController
         $this->session = $session;
     }
 
-    public function index(): void
-    {
-        $proprietaire = new Proprietaire($this->db);
-        $proprietaires = $proprietaire
-            ->orderByColumn('id', 'DESC')
-            ->findAll();
 
-                $csrfToken = bin2hex(random_bytes(32));
-        $this->session->set('csrf_token', $csrfToken);
+        public function index(): void
+        {
+            $request = $this->app->request();
 
-        $this->app->render('proprietaires/index', [
-            'proprietaires' => $proprietaires,
-            'csrfToken' => $csrfToken,
-        ]);
-    }
+            // Nombre de propriétaires par page
+            $parPage = 5;
+
+            // Récupération du numéro de page
+            $page = (int) ($request->query->page ?? 1);
+
+            if ($page < 1) {
+                $page = 1;
+            }
+
+            // Nombre total de propriétaires
+            $resultat = $this->db->fetchRow(
+                'SELECT COUNT(*) AS total FROM proprietaires'
+            );
+
+            $total = (int) ($resultat['total'] ?? 0);
+
+            // Nombre total de pages
+            $totalPages = (int) ceil($total / $parPage);
+
+            // Éviter une page supérieure au nombre de pages
+            if ($totalPages > 0 && $page > $totalPages) {
+                $page = $totalPages;
+            }
+
+            // Calcul du début des résultats
+            $debut = ($page - 1) * $parPage;
+
+            // Récupération des propriétaires de la page
+            $proprietaires = $this->db->fetchAll(
+                'SELECT * FROM proprietaires
+                ORDER BY id DESC
+                LIMIT ? OFFSET ?',
+                [$parPage, $debut]
+            );
+
+            // Token CSRF
+            $csrfToken = bin2hex(random_bytes(32));
+            $this->session->set('csrf_token', $csrfToken);
+
+            $this->app->render('proprietaires/index', [
+                'proprietaires' => $proprietaires,
+                'csrfToken' => $csrfToken,
+                'page' => $page,
+                'totalPages' => $totalPages,
+            ]);
+        }
+
 
     public function show(string $id): void
 {
