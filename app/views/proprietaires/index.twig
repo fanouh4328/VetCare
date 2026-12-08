@@ -5,6 +5,8 @@
 {% block body %}
     <h1>Liste des propriétaires</h1>
 
+    <a href="/proprietaires/create">Ajouter un propriétaire</a>
+
     {% if proprietaires is empty %}
         <p>Aucun propriétaire enregistré.</p>
     {% else %}
@@ -15,6 +17,7 @@
                     <th>Prénom</th>
                     <th>Téléphone</th>
                     <th>Email</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -25,10 +28,14 @@
                         <td>{{ proprietaire.prenom }}</td>
                         <td>{{ proprietaire.telephone }}</td>
                         <td>{{ proprietaire.email }}</td>
+                        <td>
+                            <a href="/proprietaires/{{ proprietaire.id }}/edit">
+                                Modifier
+                            </a>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     {% endif %}
 {% endblock %}
-
