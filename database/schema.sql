@@ -1,0 +1,96 @@
+-- ==========================================
+-- VETCARE : STRUCTURE DE LA BASE DE DONNEES
+-- SQLite
+-- ==========================================
+
+PRAGMA foreign_keys = ON;
+
+-- Table de suivi des migrations
+CREATE TABLE _migrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    applied_at TEXT NOT NULL
+);
+
+-- Posts FlightPHP
+CREATE TABLE posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT,
+    created_at TEXT,
+    updated_at TEXT
+);
+
+-- Utilisateurs
+CREATE TABLE utilisateurs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    prenom TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    mot_de_passe TEXT NOT NULL,
+    role TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Proprietaires
+CREATE TABLE proprietaires (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    prenom TEXT NOT NULL,
+    telephone TEXT,
+    email TEXT,
+    adresse TEXT,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Animaux
+CREATE TABLE animaux (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    proprietaire_id INTEGER NOT NULL,
+    nom TEXT NOT NULL,
+    espece TEXT NOT NULL,
+    race TEXT,
+    sexe TEXT,
+    date_naissance TEXT,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (proprietaire_id)
+        REFERENCES proprietaires(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+-- Consultations
+CREATE TABLE consultations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    animal_id INTEGER NOT NULL,
+    utilisateur_id INTEGER NOT NULL,
+    date_consultation TEXT NOT NULL,
+    motif TEXT NOT NULL,
+    diagnostic TEXT,
+    traitement TEXT,
+    notes TEXT,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (animal_id)
+        REFERENCES animaux(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (utilisateur_id)
+        REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+-- Index
+CREATE INDEX idx_animaux_proprietaire
+    ON animaux(proprietaire_id);
+
+CREATE INDEX idx_consultations_animal
+    ON consultations(animal_id);
+
+CREATE INDEX idx_consultations_utilisateur
+    ON consultations(utilisateur_id);
+
+-- Migrations deja integrees dans ce schema
+INSERT INTO _migrations (name, applied_at) VALUES
+('20240803000000_create_posts.sql', CURRENT_TIMESTAMP),
+('20261207220000_creation_tables_vetcare.sql', CURRENT_TIMESTAMP);
