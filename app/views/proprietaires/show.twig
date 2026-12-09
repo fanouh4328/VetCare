@@ -5,20 +5,27 @@
 {% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': '/'},
+        {'libelle': 'Propriétaires', 'url': '/proprietaires'},
+        {'libelle': 'Détails', 'url': null}
+    ]} %}
 
     <h1>Détails du propriétaire</h1>
 
-    <p><strong>Nom :</strong> {{ proprietaire.nom }}</p>
+    {% include 'vetcare/_flash.twig' %}
 
-    <p><strong>Prénom :</strong> {{ proprietaire.prenom }}</p>
+    <p><strong>Nom :</strong> {{ values.nom }}</p>
 
-    <p><strong>Téléphone :</strong> {{ proprietaire.telephone ?? 'Non renseigné' }}</p>
+    <p><strong>Prénom :</strong> {{ values.prenom }}</p>
 
-    <p><strong>Email :</strong> {{ proprietaire.email ?? 'Non renseigné' }}</p>
+    <p><strong>Téléphone :</strong> {{ values.telephone ?: 'Non renseigné' }}</p>
 
-    <p><strong>Adresse :</strong> {{ proprietaire.adresse ?? 'Non renseignée' }}</p>
+    <p><strong>Email :</strong> {{ values.email ?: 'Non renseigné' }}</p>
 
-    <p><strong>Date de création :</strong> {{ proprietaire.date_creation }}</p>
+    <p><strong>Adresse :</strong> {{ values.adresse ?: 'Non renseignée' }}</p>
+
+    <p><strong>Date de création :</strong> {{ values.date_creation }}</p>
 
     <h2>Animaux de ce propriétaire</h2>
 
@@ -48,6 +55,23 @@
         </table>
     {% endif %}
 
-    <a href="/proprietaires">Retour à la liste</a>
+    <h2>Supprimer ce propriétaire</h2>
+
+    {% if animaux is empty %}
+        <form method="POST"
+              action="/proprietaires/{{ id }}/delete"
+              onsubmit="return confirm('Voulez-vous vraiment supprimer ce propriétaire ? Cette action est définitive.');">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit" class="danger">Supprimer ce propriétaire</button>
+        </form>
+    {% else %}
+        {% set nbAnimaux = animaux|length %}
+        <p class="muted">
+            Suppression impossible : ce propriétaire a
+            {% if nbAnimaux > 1 %}{{ nbAnimaux }} animaux associés{% else %}{{ nbAnimaux }} animal associé{% endif %}.
+        </p>
+    {% endif %}
+
+    <a class="back-link" href="/proprietaires">Retour à la liste</a>
 
 {% endblock %}

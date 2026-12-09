@@ -3,10 +3,19 @@
 {% block title %}Modifier un propriétaire{% endblock %}
 
 {% block body %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': '/'},
+        {'libelle': 'Propriétaires', 'url': '/proprietaires'},
+        {'libelle': 'Détails', 'url': '/proprietaires/' ~ proprietaire.id},
+        {'libelle': 'Modifier', 'url': null}
+    ]} %}
+
     <h1>Modifier un propriétaire</h1>
 
+    {% include 'vetcare/_flash.twig' %}
+
     {% if errors is not empty %}
-        <p class="flash-error">Veuillez corriger les champs indiqués.</p>
+        <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
     {% endif %}
 
     <form method="POST" action="/proprietaires/{{ proprietaire.id }}">
@@ -43,6 +52,6 @@
         </div>
 
         <button type="submit">Enregistrer les modifications</button>
-        <a href="/proprietaires">Annuler</a>
+        <a class="back-link" href="/proprietaires">Retour à la liste</a>
     </form>
 {% endblock %}
