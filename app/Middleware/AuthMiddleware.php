@@ -19,13 +19,15 @@ class AuthMiddleware
     }
 
     /** @param array<string, mixed> $params */
-    public function before(array $params): void
+    public function before(array $params): bool
     {
         $utilisateur = $this->session->get('utilisateur');
 
         if (!$utilisateur) {
             $this->app->redirect('/login');
-            return;
+            return false;
         }
+
+        return true;
     }
 }

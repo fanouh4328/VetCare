@@ -4,6 +4,9 @@
 
 {% block body %}
     <h1>Connexion à VetCare</h1>
+    {% if error %}
+    <p class="error">{{ error }}</p>
+{% endif %}
 
     <form method="POST" action="/login">
         <div>

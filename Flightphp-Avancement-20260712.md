@@ -25,8 +25,8 @@
 |---|---|---|---|
 | 1 | Organisation du binôme | Terminé | 07/12/2026 |
 | 2 | Environnement installé | Terminé | 07/12/2026 |
-| 3 | Premier « Hello » avec Flight | À faire | … |
-| 4 | Cahier des charges lu et note de recherche commencée | EN cours |  |
+| 3 | Premier « Hello » avec Flight | fait | 08/12/2026|
+| 4 | Cahier des charges lu et note de recherche commencée | en cours | fait |
 | 5 | Modèle de données et base SQLite | En cours | … |
 | 6 | Première entité de bout en bout (clients) | En cours | … |
 | 7 | Authentification et rôles | A faire | … |
