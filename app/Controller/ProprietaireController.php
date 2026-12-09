@@ -119,6 +119,8 @@ class ProprietaireController
             'recherche' => $recherche,
             'tri' => $tri,
             'filtre' => $filtre,
+            'total' => $total,
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -142,9 +144,16 @@ class ProprietaireController
         [$id]
     );
 
+    $csrfToken = bin2hex(random_bytes(32));
+    $this->session->set('csrf_token', $csrfToken);
+
     $this->app->render('proprietaires/show', [
         'proprietaire' => $proprietaire,
+        'id' => $id,
+        'values' => $this->valuesFromProprietaire($proprietaire),
         'animaux' => $animaux,
+        'csrfToken' => $csrfToken,
+        'flash' => $this->consumeFlash(),
     ]);
 }
 
@@ -166,6 +175,7 @@ class ProprietaireController
         'values' => $this->valuesFromProprietaire($proprietaire),
         'errors' => [],
         'csrfToken' => $csrfToken,
+        'flash' => $this->consumeFlash(),
     ]);
 }
     public function create(): void
@@ -175,7 +185,16 @@ class ProprietaireController
         $this->session->set('csrf_token', $csrfToken);
 
         $this->app->render('proprietaires/create', [
+            'values' => [
+                'nom' => '',
+                'prenom' => '',
+                'telephone' => '',
+                'email' => '',
+                'adresse' => '',
+            ],
+            'errors' => [],
             'csrfToken' => $csrfToken,
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -217,6 +236,8 @@ class ProprietaireController
 
         // Enregistrement
         $proprietaire->save();
+
+        $this->setFlash('success', 'Propriétaire ajouté avec succès.');
 
         $this->app->redirect('/proprietaires');
     }
@@ -266,6 +287,8 @@ class ProprietaireController
 
     // Enregistrement
     $proprietaire->save();
+
+    $this->setFlash('success', 'Propriétaire modifié avec succès.');
 
     $this->app->redirect('/proprietaires');
 }
@@ -322,12 +345,21 @@ private function valuesFromRequest(Collection $data): array
  */
 private function valuesFromProprietaire(Proprietaire $proprietaire): array
 {
+    $donnees = $proprietaire->getData();
+
+    $texte = static function (array $donnees, string $cle): string {
+        $valeur = $donnees[$cle] ?? '';
+
+        return is_scalar($valeur) ? trim((string) $valeur) : '';
+    };
+
     return [
-        'nom' => (string) $proprietaire->nom,
-        'prenom' => (string) $proprietaire->prenom,
-        'telephone' => (string) $proprietaire->telephone,
-        'email' => (string) $proprietaire->email,
-        'adresse' => (string) $proprietaire->adresse,
+        'nom' => $texte($donnees, 'nom'),
+        'prenom' => $texte($donnees, 'prenom'),
+        'telephone' => $texte($donnees, 'telephone'),
+        'email' => $texte($donnees, 'email'),
+        'adresse' => $texte($donnees, 'adresse'),
+        'date_creation' => $texte($donnees, 'date_creation'),
     ];
 }
 
@@ -355,6 +387,34 @@ private function renderForm(
     }
 
     $this->app->render($view, $data);
+}
+
+/**
+ * @return array{type: string, message: string}|null
+ */
+private function consumeFlash(): ?array
+{
+    $message = $this->session->get('flash_message');
+
+    if (!is_string($message) || $message === '') {
+        return null;
+    }
+
+    $type = $this->session->get('flash_type');
+
+    $this->session->delete('flash_message');
+    $this->session->delete('flash_type');
+
+    return [
+        'type' => is_string($type) && $type !== '' ? $type : 'success',
+        'message' => $message,
+    ];
+}
+
+private function setFlash(string $type, string $message): void
+{
+    $this->session->set('flash_type', $type);
+    $this->session->set('flash_message', $message);
 }
 
 public function delete(string $id): void
@@ -403,6 +463,8 @@ public function delete(string $id): void
         $this->app->halt(500, 'Erreur lors de la suppression.');
         return;
     }
+
+    $this->setFlash('success', 'Propriétaire supprimé avec succès.');
 
     $this->app->redirect('/proprietaires');
 }

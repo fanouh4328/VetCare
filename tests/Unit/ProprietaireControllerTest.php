@@ -17,6 +17,9 @@ class ProprietaireControllerTest extends TestCase
 {
     use VetCareDatabase;
 
+    /** @var array<string, mixed> */
+    private array $sessionStore = [];
+
     public function testIndexSearchesOwnersByName(): void
     {
         $db = $this->createVetCareDatabase();
@@ -557,6 +560,173 @@ class ProprietaireControllerTest extends TestCase
         $this->assertSame('paul@test.com', $email);
     }
 
+    public function testIndexDisplaysTotalCountAndFlash(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $this->sessionStore = [
+            'flash_type' => 'success',
+            'flash_message' => 'Propriétaire ajouté avec succès.',
+        ];
+
+        $session = $this->recordingSession();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    return $data['total'] === 1
+                        && $data['flash']['type'] === 'success'
+                        && $data['flash']['message'] === 'Propriétaire ajouté avec succès.';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->index();
+
+        $this->assertArrayNotHasKey('flash_message', $this->sessionStore);
+    }
+
+    public function testShowPassesValuesAndDeleteCsrfToken(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/show', $this->callback(
+                static function (array $data): bool {
+                    return $data['values']['nom'] === 'Rakoto'
+                        && $data['values']['telephone'] === '0340000001'
+                        && $data['animaux'] === []
+                        && strlen($data['csrfToken']) === 64;
+                }
+            ));
+
+        $db->runQuery('DELETE FROM animaux');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->show('1');
+    }
+
+    public function testStoreSetsSuccessFlashAndRedirects(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Zafy',
+            'prenom' => 'Andry',
+            'telephone' => '0340000002',
+        ]);
+
+        $session = $this->recordingSession();
+
+        $app->expects($this->never())
+            ->method('halt');
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/proprietaires');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->store();
+
+        $this->assertSame('success', $this->sessionStore['flash_type'] ?? null);
+        $this->assertSame('Propriétaire ajouté avec succès.', $this->sessionStore['flash_message'] ?? null);
+    }
+
+    public function testUpdateSetsSuccessFlashAndRedirects(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Rakoto',
+            'prenom' => 'Paulo',
+        ]);
+
+        $session = $this->recordingSession();
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/proprietaires');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->update('1');
+
+        $this->assertSame('Propriétaire modifié avec succès.', $this->sessionStore['flash_message'] ?? null);
+        $this->assertSame('Paulo', $db->fetchField('SELECT prenom FROM proprietaires WHERE id = 1'));
+    }
+
+    public function testDeleteSetsSuccessFlashAndRedirects(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery('INSERT INTO proprietaires (nom, prenom) VALUES (?, ?)', ['Zafy', 'Andry']);
+
+        $app = $this->createAppWithForm(['csrf_token' => 'token-valide']);
+
+        $session = $this->recordingSession();
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/proprietaires');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $session
+        );
+
+        $controller->delete('2');
+
+        $this->assertSame('Propriétaire supprimé avec succès.', $this->sessionStore['flash_message'] ?? null);
+    }
+
+    public function testDeleteRefusesOwnerWithAnimals(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm(['csrf_token' => 'token-valide']);
+
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(409, 'Impossible de supprimer ce propriétaire : des animaux lui sont associés.');
+
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->delete('1');
+    }
+
     /**
      * @param array<string, mixed> $query
      * @return Engine&MockObject
@@ -600,13 +770,46 @@ class ProprietaireControllerTest extends TestCase
      */
     private function mockSession(): Session
     {
+        $this->sessionStore = [];
+
+        return $this->recordingSession();
+    }
+
+    /**
+     * @return Session&MockObject
+     */
+    private function recordingSession(): Session
+    {
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['set', 'get'])
+            ->onlyMethods(['set', 'get', 'delete'])
             ->getMock();
 
-        $session->method('set')->willReturnSelf();
-        $session->method('get')->willReturn('token-valide');
+        $session->method('set')->willReturnCallback(
+            function (string $key, mixed $value) use ($session): Session {
+                $this->sessionStore[$key] = $value;
+
+                return $session;
+            }
+        );
+
+        $session->method('get')->willReturnCallback(
+            function (string $key, mixed $default = null): mixed {
+                if (array_key_exists($key, $this->sessionStore)) {
+                    return $this->sessionStore[$key];
+                }
+
+                return $key === 'csrf_token' ? 'token-valide' : $default;
+            }
+        );
+
+        $session->method('delete')->willReturnCallback(
+            function (string $key) use ($session): Session {
+                unset($this->sessionStore[$key]);
+
+                return $session;
+            }
+        );
 
         return $session;
     }
