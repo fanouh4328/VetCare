@@ -120,3 +120,6 @@ Après avoir effectué des modifications :
 
 ---
 
+juste pour ne pas oublier , 
+User : jean.veto@vetcare.test / password123
+MDP : password123
