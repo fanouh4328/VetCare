@@ -6,6 +6,11 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Consultations', 'url': null}
+    ]} %}
+
     <h1>Consultations</h1>
 
     <p>
@@ -68,5 +73,7 @@
             </tbody>
         </table>
     {% endif %}
+
+    <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>
 </div>
 {% endblock %}
