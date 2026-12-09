@@ -52,6 +52,7 @@
 
     <div class="page-actions">
         <a href="{{ base_url }}animaux/{{ animal.id }}/edit">Modifier cet animal</a>
+        <a href="{{ base_url }}animaux">Liste des animaux</a>
         <a href="{{ base_url }}consultations">Liste des consultations</a>
         <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}/delete">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">

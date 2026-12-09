@@ -89,6 +89,24 @@ trait VetCareDatabase
         return $db;
     }
 
+    private function addAnimal(
+        SimplePdo $db,
+        int $proprietaireId = 1,
+        string $nom = 'Luna',
+        string $espece = 'Chat',
+        string $race = 'Persan',
+        string $sexe = 'Femelle',
+        string $dateNaissance = '2023-06-20'
+    ): int {
+        $db->runQuery(
+            'INSERT INTO animaux (proprietaire_id, nom, espece, race, sexe, date_naissance)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [$proprietaireId, $nom, $espece, $race, $sexe, $dateNaissance]
+        );
+
+        return (int) $db->lastInsertId();
+    }
+
     private function addConsultation(
         SimplePdo $db,
         int $animalId = 1,

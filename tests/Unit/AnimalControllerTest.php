@@ -216,13 +216,260 @@ class AnimalControllerTest extends TestCase
         $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
         $app->expects($this->once())
             ->method('redirect')
-            ->with('/consultations');
+            ->with('/animaux');
 
         $controller = new AnimalController($app, $db, $this->mockSession('token'));
         $controller->destroy('1');
 
         $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux WHERE id = 1');
         $this->assertSame(0, $count);
+    }
+
+    public function testIndexListsAnimalsWithTheirOwner(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery(['q' => '']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                if (!is_array($data['animaux']) || count($data['animaux']) !== 1) {
+                    return false;
+                }
+
+                $first = $data['animaux'][0];
+
+                if (!($first instanceof Collection)) {
+                    return false;
+                }
+
+                $animal = $first->getData();
+
+                return $animal['nom'] === 'Milo'
+                    && $animal['proprietaire_nom'] === 'Rakoto'
+                    && $data['search'] === ''
+                    && is_string($data['csrfToken']);
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
+    public function testIndexFiltersAnimalsWithTheSearchTerm(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addAnimal($db);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery(['q' => 'chat']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                if (!is_array($data['animaux']) || count($data['animaux']) !== 1) {
+                    return false;
+                }
+
+                $first = $data['animaux'][0];
+
+                return $first instanceof Collection
+                    && $first->getData()['nom'] === 'Luna'
+                    && $data['search'] === 'chat';
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
+    public function testIndexSearchesByOwnerName(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery(['q' => 'Paul']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                return count($data['animaux']) === 1;
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
+    public function testIndexReturnsNoAnimalWhenTheSearchMatchesNothing(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery(['q' => '%']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                return $data['animaux'] === [];
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
+    public function testCreateRendersTheFormWithOwners(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/create', $this->callback(static function (array $data): bool {
+                if (!is_array($data['proprietaires']) || count($data['proprietaires']) !== 1) {
+                    return false;
+                }
+
+                return $data['values']['nom'] === ''
+                    && $data['values']['proprietaire_id'] === ''
+                    && $data['errors'] === []
+                    && is_string($data['csrfToken']);
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->create();
+    }
+
+    public function testStoreCreatesTheAnimal(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'token',
+            'proprietaire_id' => '1',
+            'nom' => 'Luna',
+            'espece' => 'Chat',
+            'race' => '',
+            'sexe' => 'Femelle',
+            'date_naissance' => '2023-06-20',
+        ]));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/animaux/2');
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->store();
+
+        $row = $db->fetchRow('SELECT nom, espece, race, sexe FROM animaux WHERE id = 2');
+        $this->assertInstanceOf(Collection::class, $row);
+
+        $animal = $row->getData();
+        $this->assertSame('Luna', $animal['nom']);
+        $this->assertSame('Chat', $animal['espece']);
+        $this->assertNull($animal['race']);
+        $this->assertSame('Femelle', $animal['sexe']);
+    }
+
+    public function testStoreRendersErrorsWhenRequiredFieldsAreMissing(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'token',
+            'proprietaire_id' => '1',
+            'nom' => '',
+            'espece' => '',
+        ]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/create', $this->callback(static function (array $data): bool {
+                return isset($data['errors']['nom'], $data['errors']['espece']);
+            }));
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->store();
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux');
+        $this->assertSame(1, $count);
+    }
+
+    public function testStoreRejectsAnUnknownOwner(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'token',
+            'proprietaire_id' => '999',
+            'nom' => 'Luna',
+            'espece' => 'Chat',
+        ]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/create', $this->callback(static function (array $data): bool {
+                return isset($data['errors']['proprietaire_id']);
+            }));
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->store();
+    }
+
+    public function testStoreRejectsAnInvalidCsrfToken(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'mauvais-token',
+            'proprietaire_id' => '1',
+            'nom' => 'Luna',
+            'espece' => 'Chat',
+        ]));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->store();
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux');
+        $this->assertSame(1, $count);
     }
 
     private function mockSession(string $csrfToken): Session
@@ -249,6 +496,17 @@ class AnimalControllerTest extends TestCase
     {
         $request = new Request();
         $request->data = new Collection($data);
+
+        return $request;
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     */
+    private function requestWithQuery(array $query): Request
+    {
+        $request = new Request();
+        $request->query = new Collection($query);
 
         return $request;
     }

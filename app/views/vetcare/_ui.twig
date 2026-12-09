@@ -9,7 +9,7 @@
     À inclure dans le {% block head %} des pages concernées.
 #}
 <style nonce="{{ csp_nonce }}">
-    main { max-width: 960px; }
+    main { max-width: 1080px; }
 
     main table {
         width: 100%;
@@ -17,7 +17,7 @@
         font-size: 0.95rem;
     }
     main th, main td {
-        padding: 0.65rem 0.75rem;
+        padding: 0.6rem 0.6rem;
         text-align: left;
         vertical-align: top;
     }
@@ -79,6 +79,30 @@
     }
     main .page-actions form { margin: 0; }
 
+    main .row-actions {
+        display: flex;
+        gap: 0.5rem 0.7rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    main .row-actions a { white-space: nowrap; }
+    main .row-actions form { margin: 0; }
+    main .row-actions button {
+        padding: 0.25rem 0.55rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+
+    main .search-form {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 0 0 1.25rem;
+    }
+    main .search-form input[type="search"] { max-width: 20rem; }
+    main .search-form button { white-space: nowrap; }
+
     main dl {
         display: grid;
         grid-template-columns: 10rem 1fr;
@@ -86,7 +110,10 @@
         margin: 0 0 1.75rem;
     }
     main dt { color: var(--muted); }
-    main dd { margin: 0; }
+    main dd {
+        margin: 0;
+        white-space: pre-line;
+    }
 
     main .error {
         margin: 0.25rem 0 0;

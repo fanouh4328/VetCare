@@ -1,0 +1,73 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Consultation du {{ consultation.date_consultation|date('d/m/Y') }} — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Consultation du {{ consultation.date_consultation|date('d/m/Y H:i') }}</h1>
+
+    <h2>Animal</h2>
+
+    <dl>
+        <dt>Nom</dt>
+        <dd>
+            <a href="{{ base_url }}animaux/{{ consultation.animal_id }}">{{ consultation.animal_nom }}</a>
+        </dd>
+
+        <dt>Espèce</dt>
+        <dd>{{ consultation.animal_espece }}</dd>
+
+        <dt>Race</dt>
+        <dd>{{ consultation.animal_race ?: '—' }}</dd>
+    </dl>
+
+    <h2>Propriétaire</h2>
+
+    <dl>
+        <dt>Nom</dt>
+        <dd>{{ consultation.proprietaire_nom }} {{ consultation.proprietaire_prenom }}</dd>
+
+        <dt>Téléphone</dt>
+        <dd>{{ consultation.proprietaire_telephone ?: '—' }}</dd>
+
+        <dt>Email</dt>
+        <dd>{{ consultation.proprietaire_email ?: '—' }}</dd>
+    </dl>
+
+    <h2>Consultation</h2>
+
+    <dl>
+        <dt>Vétérinaire</dt>
+        <dd>
+            {% if consultation.utilisateur_nom %}
+                {{ consultation.utilisateur_nom }} {{ consultation.utilisateur_prenom }}
+            {% else %}
+                —
+            {% endif %}
+        </dd>
+
+        <dt>Motif</dt>
+        <dd>{{ consultation.motif }}</dd>
+
+        <dt>Diagnostic</dt>
+        <dd>{{ consultation.diagnostic ?: '—' }}</dd>
+
+        <dt>Traitement</dt>
+        <dd>{{ consultation.traitement ?: '—' }}</dd>
+
+        <dt>Notes</dt>
+        <dd>{{ consultation.notes ?: '—' }}</dd>
+    </dl>
+
+    <div class="page-actions">
+        <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier cette consultation</a>
+        <a href="{{ base_url }}consultations">Liste des consultations</a>
+        <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit" class="danger">Supprimer cette consultation</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

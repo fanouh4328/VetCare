@@ -9,11 +9,10 @@ use DateTime;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use flight\util\Collection;
 
 /**
- * Consultations : liste et ajout.
- *
- * Le détail et la modification d'une consultation relèvent d'autres tâches du TODO.
+ * Consultations : liste, détail, ajout, modification et suppression.
  */
 class ConsultationController
 {
@@ -52,6 +51,27 @@ class ConsultationController
 
         $this->app->render('consultations/index', [
             'consultations' => $consultations,
+            'csrfToken' => $this->newCsrfToken(),
+        ]);
+    }
+
+    /**
+     * Détail d'une consultation.
+     *
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $consultation = $this->findConsultation((int) $id);
+
+        if ($consultation === null) {
+            $this->app->halt(404, 'Consultation introuvable.');
+            return;
+        }
+
+        $this->app->render('consultations/show', [
+            'consultation' => $consultation,
+            'csrfToken' => $this->newCsrfToken(),
         ]);
     }
 
@@ -60,7 +80,7 @@ class ConsultationController
      */
     public function create(): void
     {
-        $this->renderForm([
+        $this->renderForm('consultations/create', [
             'animal_id' => '',
             'date_consultation' => date('Y-m-d\TH:i'),
             'motif' => '',
@@ -90,19 +110,12 @@ class ConsultationController
             return;
         }
 
-        $values = [
-            'animal_id' => trim((string) ($data->animal_id ?? '')),
-            'date_consultation' => trim((string) ($data->date_consultation ?? '')),
-            'motif' => trim((string) ($data->motif ?? '')),
-            'diagnostic' => trim((string) ($data->diagnostic ?? '')),
-            'traitement' => trim((string) ($data->traitement ?? '')),
-            'notes' => trim((string) ($data->notes ?? '')),
-        ];
+        $values = $this->valuesFromRequest($data->getData());
 
         $errors = $this->validate($values);
 
         if ($errors !== []) {
-            $this->renderForm($values, $errors);
+            $this->renderForm('consultations/create', $values, $errors);
             return;
         }
 
@@ -116,16 +129,134 @@ class ConsultationController
         $consultation->notes = $values['notes'] !== '' ? $values['notes'] : null;
         $consultation->save();
 
+        $this->app->redirect('/consultations/' . $consultation->id);
+    }
+
+    /**
+     * Formulaire de modification d'une consultation.
+     *
+     * @param string|int $id
+     */
+    public function edit($id): void
+    {
+        $consultation = new Consultation($this->db);
+        $consultation->find((int) $id);
+
+        if (!$consultation->isHydrated()) {
+            $this->app->halt(404, 'Consultation introuvable.');
+            return;
+        }
+
+        $this->renderForm(
+            'consultations/edit',
+            [
+                'animal_id' => (string) $consultation->animal_id,
+                'date_consultation' => $this->formatForInput((string) $consultation->date_consultation),
+                'motif' => (string) $consultation->motif,
+                'diagnostic' => (string) $consultation->diagnostic,
+                'traitement' => (string) $consultation->traitement,
+                'notes' => (string) $consultation->notes,
+            ],
+            [],
+            (int) $id
+        );
+    }
+
+    /**
+     * Enregistre la modification d'une consultation.
+     *
+     * @param string|int $id
+     */
+    public function update($id): void
+    {
+        $consultationId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $consultation = new Consultation($this->db);
+        $consultation->find($consultationId);
+
+        if (!$consultation->isHydrated()) {
+            $this->app->halt(404, 'Consultation introuvable.');
+            return;
+        }
+
+        $values = $this->valuesFromRequest($data->getData());
+
+        $errors = $this->validate($values);
+
+        if ($errors !== []) {
+            $this->renderForm('consultations/edit', $values, $errors, $consultationId);
+            return;
+        }
+
+        $consultation->animal_id = (int) $values['animal_id'];
+        $consultation->date_consultation = $this->normalizeDate($values['date_consultation']);
+        $consultation->motif = $values['motif'];
+        $consultation->diagnostic = $values['diagnostic'] !== '' ? $values['diagnostic'] : null;
+        $consultation->traitement = $values['traitement'] !== '' ? $values['traitement'] : null;
+        $consultation->notes = $values['notes'] !== '' ? $values['notes'] : null;
+        $consultation->save();
+
+        $this->app->redirect('/consultations/' . $consultationId);
+    }
+
+    /**
+     * Supprime une consultation.
+     *
+     * @param string|int $id
+     */
+    public function destroy($id): void
+    {
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $consultation = new Consultation($this->db);
+        $consultation->find((int) $id);
+
+        if (!$consultation->isHydrated()) {
+            $this->app->halt(404, 'Consultation introuvable.');
+            return;
+        }
+
+        $consultation->delete();
+
         $this->app->redirect('/consultations');
+    }
+
+    private function findConsultation(int $consultationId): ?Collection
+    {
+        return $this->db->fetchRow(
+            'SELECT c.*,'
+            . ' a.nom AS animal_nom, a.espece AS animal_espece, a.race AS animal_race,'
+            . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom,'
+            . ' p.telephone AS proprietaire_telephone, p.email AS proprietaire_email,'
+            . ' u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
+            . ' FROM consultations c'
+            . ' INNER JOIN animaux a ON a.id = c.animal_id'
+            . ' INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
+            . ' LEFT JOIN utilisateurs u ON u.id = c.utilisateur_id'
+            . ' WHERE c.id = ?',
+            [$consultationId]
+        );
     }
 
     /**
      * @param array<string, string> $values
      * @param array<string, string> $errors
      */
-    private function renderForm(array $values, array $errors): void
+    private function renderForm(string $template, array $values, array $errors, ?int $consultationId = null): void
     {
-        $this->app->render('consultations/create', [
+        $this->app->render($template, [
+            'consultationId' => $consultationId,
             'animaux' => $this->db->fetchAll(
                 'SELECT a.id, a.nom, a.espece, p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
                 . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
@@ -135,6 +266,23 @@ class ConsultationController
             'errors' => $errors,
             'csrfToken' => $this->newCsrfToken(),
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, string>
+     */
+    private function valuesFromRequest(array $data): array
+    {
+        return [
+            'animal_id' => trim((string) ($data['animal_id'] ?? '')),
+            'date_consultation' => trim((string) ($data['date_consultation'] ?? '')),
+            'motif' => trim((string) ($data['motif'] ?? '')),
+            'diagnostic' => trim((string) ($data['diagnostic'] ?? '')),
+            'traitement' => trim((string) ($data['traitement'] ?? '')),
+            'notes' => trim((string) ($data['notes'] ?? '')),
+        ];
     }
 
     /**
@@ -173,6 +321,16 @@ class ConsultationController
         );
 
         return $count > 0;
+    }
+
+    /**
+     * Convertit une date stockée en valeur pour un champ datetime-local.
+     */
+    private function formatForInput(string $value): string
+    {
+        $date = $this->parseDate($value);
+
+        return $date === null ? str_replace(' ', 'T', $value) : $date->format('Y-m-d\TH:i');
     }
 
     private function normalizeDate(string $value): string

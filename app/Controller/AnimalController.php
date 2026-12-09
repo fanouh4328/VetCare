@@ -11,9 +11,7 @@ use flight\Engine;
 use flight\Session;
 
 /**
- * Animaux : fiche détail, modification et suppression.
- *
- * La liste et l'ajout d'un animal relèvent d'autres tâches du TODO.
+ * Animaux : liste, recherche, ajout, fiche détail, modification et suppression.
  */
 class AnimalController
 {
@@ -31,6 +29,95 @@ class AnimalController
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+    }
+
+    /**
+     * Liste des animaux, filtrable par recherche (nom, espèce, race, propriétaire).
+     */
+    public function index(): void
+    {
+        $search = $this->searchTerm();
+
+        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance,'
+            . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
+            . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id';
+
+        $params = [];
+
+        if ($search !== '') {
+            $pattern = '%' . $this->escapeLike($search) . '%';
+
+            $sql .= " WHERE a.nom LIKE ? ESCAPE '\\'"
+                . " OR a.espece LIKE ? ESCAPE '\\'"
+                . " OR a.race LIKE ? ESCAPE '\\'"
+                . " OR p.nom LIKE ? ESCAPE '\\'"
+                . " OR p.prenom LIKE ? ESCAPE '\\'";
+
+            $params = [$pattern, $pattern, $pattern, $pattern, $pattern];
+        }
+
+        $sql .= ' ORDER BY a.nom, a.id';
+
+        $this->app->render('animals/index', [
+            'animaux' => $this->db->fetchAll($sql, $params),
+            'search' => $search,
+            'csrfToken' => $this->newCsrfToken(),
+        ]);
+    }
+
+    /**
+     * Formulaire d'ajout d'un animal.
+     */
+    public function create(): void
+    {
+        $this->renderForm('animals/create', [
+            'proprietaire_id' => '',
+            'nom' => '',
+            'espece' => '',
+            'race' => '',
+            'sexe' => '',
+            'date_naissance' => '',
+        ], []);
+    }
+
+    /**
+     * Enregistre un nouvel animal.
+     */
+    public function store(): void
+    {
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $values = [
+            'proprietaire_id' => (int) ($data->proprietaire_id ?? 0),
+            'nom' => trim((string) ($data->nom ?? '')),
+            'espece' => trim((string) ($data->espece ?? '')),
+            'race' => trim((string) ($data->race ?? '')),
+            'sexe' => trim((string) ($data->sexe ?? '')),
+            'date_naissance' => trim((string) ($data->date_naissance ?? '')),
+        ];
+
+        $errors = $this->validate($values);
+
+        if ($errors !== []) {
+            $this->renderForm('animals/create', $values, $errors);
+            return;
+        }
+
+        $animal = new Animal($this->db);
+        $animal->proprietaire_id = $values['proprietaire_id'];
+        $animal->nom = $values['nom'];
+        $animal->espece = $values['espece'];
+        $animal->race = $values['race'] !== '' ? $values['race'] : null;
+        $animal->sexe = $values['sexe'] !== '' ? $values['sexe'] : null;
+        $animal->date_naissance = $values['date_naissance'] !== '' ? $values['date_naissance'] : null;
+        $animal->save();
+
+        $this->app->redirect('/animaux/' . $animal->id);
     }
 
     /**
@@ -58,15 +145,7 @@ class AnimalController
             return;
         }
 
-        $this->app->render('animals/edit', [
-            'animal' => $animal,
-            'proprietaires' => $this->db->fetchAll(
-                'SELECT id, nom, prenom FROM proprietaires ORDER BY nom, prenom'
-            ),
-            'values' => $this->valuesFromAnimal($animal),
-            'errors' => [],
-            'csrfToken' => $this->newCsrfToken(),
-        ]);
+        $this->renderForm('animals/edit', $this->valuesFromAnimal($animal), [], $animal);
     }
 
     /**
@@ -104,15 +183,7 @@ class AnimalController
         $errors = $this->validate($values);
 
         if ($errors !== []) {
-            $this->app->render('animals/edit', [
-                'animal' => $animal,
-                'proprietaires' => $this->db->fetchAll(
-                    'SELECT id, nom, prenom FROM proprietaires ORDER BY nom, prenom'
-                ),
-                'values' => $values,
-                'errors' => $errors,
-                'csrfToken' => $this->newCsrfToken(),
-            ]);
+            $this->renderForm('animals/edit', $values, $errors, $animal);
             return;
         }
 
@@ -167,7 +238,7 @@ class AnimalController
 
         $animal->delete();
 
-        $this->app->redirect('/consultations');
+        $this->app->redirect('/animaux');
     }
 
     private function renderShow(int $animalId, ?string $error): void
@@ -194,6 +265,23 @@ class AnimalController
     }
 
     /**
+     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string} $values
+     * @param array<string, string>                                                                                            $errors
+     */
+    private function renderForm(string $template, array $values, array $errors, ?Animal $animal = null): void
+    {
+        $this->app->render($template, [
+            'animal' => $animal,
+            'proprietaires' => $this->db->fetchAll(
+                'SELECT id, nom, prenom FROM proprietaires ORDER BY nom, prenom'
+            ),
+            'values' => $values,
+            'errors' => $errors,
+            'csrfToken' => $this->newCsrfToken(),
+        ]);
+    }
+
+    /**
      * @return array{proprietaire_id: int, nom: string, espece: string, race: string, sexe: string, date_naissance: string}
      */
     private function valuesFromAnimal(Animal $animal): array
@@ -209,7 +297,30 @@ class AnimalController
     }
 
     /**
-     * @param array{proprietaire_id: int, nom: string, espece: string, race: string, sexe: string, date_naissance: string} $values
+     * Terme de recherche saisi par l'utilisateur (borné, jamais interpolé en SQL).
+     */
+    private function searchTerm(): string
+    {
+        $query = $this->app->request()->query->getData();
+        $search = trim((string) ($query['q'] ?? ''));
+
+        if (strlen($search) > 100) {
+            $search = substr($search, 0, 100);
+        }
+
+        return $search;
+    }
+
+    /**
+     * Neutralise les jokers LIKE pour qu'ils soient cherchés littéralement.
+     */
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /**
+     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string} $values
      *
      * @return array<string, string>
      */
@@ -225,7 +336,9 @@ class AnimalController
             $errors['espece'] = "L'espèce est obligatoire.";
         }
 
-        if ($values['proprietaire_id'] <= 0 || $this->proprietaireExists($values['proprietaire_id']) === false) {
+        $proprietaireId = (int) $values['proprietaire_id'];
+
+        if ($proprietaireId <= 0 || $this->proprietaireExists($proprietaireId) === false) {
             $errors['proprietaire_id'] = 'Choisissez un propriétaire existant.';
         }
 

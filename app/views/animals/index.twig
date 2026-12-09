@@ -1,0 +1,88 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Animaux — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Animaux</h1>
+
+    <p>
+        <a href="{{ base_url }}animaux/create">Ajouter un animal</a>
+        ·
+        <a href="{{ base_url }}consultations">Voir les consultations</a>
+    </p>
+
+    <form class="search-form" method="GET" action="{{ base_url }}animaux">
+        <input
+            type="search"
+            name="q"
+            value="{{ search }}"
+            placeholder="Nom, espèce, race ou propriétaire"
+            aria-label="Rechercher un animal"
+        >
+        <button type="submit">Rechercher</button>
+        {% if search %}
+            <a href="{{ base_url }}animaux">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    {% if search %}
+        <p class="muted">{{ animaux|length }} résultat(s) pour « {{ search }} ».</p>
+    {% endif %}
+
+    {% if animaux is empty %}
+        {% if search %}
+            <p>Aucun animal ne correspond à cette recherche.</p>
+        {% else %}
+            <p>Aucun animal enregistré.</p>
+        {% endif %}
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Espèce</th>
+                    <th>Race</th>
+                    <th>Sexe</th>
+                    <th>Naissance</th>
+                    <th>Propriétaire</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for animal in animaux %}
+                    <tr>
+                        <td>
+                            <a href="{{ base_url }}animaux/{{ animal.id }}">{{ animal.nom }}</a>
+                        </td>
+                        <td>{{ animal.espece }}</td>
+                        <td>{{ animal.race ?: '—' }}</td>
+                        <td>{{ animal.sexe ?: '—' }}</td>
+                        <td>
+                            {% if animal.date_naissance %}
+                                {{ animal.date_naissance|date('d/m/Y') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ animal.proprietaire_nom }} {{ animal.proprietaire_prenom }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}animaux/{{ animal.id }}/edit">Modifier</a>
+
+                                <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}/delete">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button type="submit" class="danger">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

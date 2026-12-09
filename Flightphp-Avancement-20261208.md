@@ -8,6 +8,7 @@
 
 | Champ | Valeur |
 |---|---|
+<<<<<<< Updated upstream
 | Membre 1 (user git) |  mihantsa10 na mihantsa20 |
 | ETU 1 (numéro étudiant du membre 1) | 4252|
 | Membre 2 (user git) | fanouh4328 |
@@ -15,6 +16,15 @@
 | Contexte choisi (gargote, papeterie, autre) | Clinique Vétérinaire |
 | Nom du projet | VetCare |
 | Adresse du dépôt Git |https://github.com/fanouh4328/VetCare.git  |
+=======
+| Membre 1 (user git) | Mihantsa20 |
+| ETU 1 (numéro étudiant du membre 1) | 4252 |
+| Membre 2 (user git) | fanouh4328 |
+| ETU 2 (numéro étudiant du membre 2) | 4328 |
+| Contexte choisi (gargote, papeterie, autre) | Clinique Veterinaire |
+| Nom du projet | VetCare |
+| Adresse du dépôt Git | https://github.com/fanouh4328/VetCare.git |
+>>>>>>> Stashed changes
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 

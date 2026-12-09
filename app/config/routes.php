@@ -1,3 +1,4 @@
+
 <?php
 
 /**
@@ -33,12 +34,14 @@ $router->group('', function (Router $router) use ($config) {
         // Routes accessibles à tout utilisateur connecté
         $router->group('', function (Router $router) {
 
+            // Accueil
             $router->get('/', [HomeController::class, 'index']);
 
             // Profil de l'utilisateur connecté
             $router->get('/profil', [ProfilController::class, 'index']);
             $router->post('/profil', [ProfilController::class, 'update']);
 
+            // Posts
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 
@@ -54,22 +57,29 @@ $router->group('', function (Router $router) use ($config) {
                 $router->post('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'update']);
                 $router->post('/proprietaires/@id:[0-9]+/delete', [ProprietaireController::class, 'delete']);
 
-                // Animaux
+                // Animaux : liste, ajout, détail, modification, suppression
+                $router->get('/animaux', [AnimalController::class, 'index']);
+                $router->get('/animaux/create', [AnimalController::class, 'create']);
+                $router->post('/animaux', [AnimalController::class, 'store']);
                 $router->get('/animaux/@id:[0-9]+', [AnimalController::class, 'show']);
                 $router->get('/animaux/@id:[0-9]+/edit', [AnimalController::class, 'edit']);
                 $router->post('/animaux/@id:[0-9]+/delete', [AnimalController::class, 'destroy']);
                 $router->post('/animaux/@id:[0-9]+', [AnimalController::class, 'update']);
 
-                // Consultations
+                // Consultations : liste, détail, ajout, modification, suppression
                 $router->get('/consultations', [ConsultationController::class, 'index']);
                 $router->get('/consultations/new', [ConsultationController::class, 'create']);
                 $router->post('/consultations', [ConsultationController::class, 'store']);
+                $router->get('/consultations/@id:[0-9]+', [ConsultationController::class, 'show']);
+                $router->get('/consultations/@id:[0-9]+/edit', [ConsultationController::class, 'edit']);
+                $router->post('/consultations/@id:[0-9]+/delete', [ConsultationController::class, 'destroy']);
+                $router->post('/consultations/@id:[0-9]+', [ConsultationController::class, 'update']);
 
             }, [GestionnaireMiddleware::class]);
 
         }, [AuthMiddleware::class]);
 
-        // API publique
+        // API
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);

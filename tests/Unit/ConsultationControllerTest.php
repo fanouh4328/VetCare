@@ -105,7 +105,7 @@ class ConsultationControllerTest extends TestCase
         ]));
         $app->expects($this->once())
             ->method('redirect')
-            ->with('/consultations');
+            ->with('/consultations/1');
 
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
         $controller->store();
@@ -205,6 +205,276 @@ class ConsultationControllerTest extends TestCase
 
         $count = (int) $db->fetchField('SELECT COUNT(*) FROM consultations');
         $this->assertSame(0, $count);
+    }
+
+    public function testIndexPassesACsrfTokenForTheRowActions(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/index', $this->callback(static function (array $data): bool {
+                return is_string($data['csrfToken']) && $data['csrfToken'] !== '';
+            }));
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->index();
+    }
+
+    public function testShowRendersTheConsultationWithItsRelations(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/show', $this->callback(static function (array $data): bool {
+                if (!($data['consultation'] instanceof Collection)) {
+                    return false;
+                }
+
+                $consultation = $data['consultation']->getData();
+
+                return $consultation['motif'] === 'Vaccination'
+                    && $consultation['animal_nom'] === 'Milo'
+                    && $consultation['animal_espece'] === 'Chien'
+                    && $consultation['proprietaire_nom'] === 'Rakoto'
+                    && $consultation['proprietaire_prenom'] === 'Paul'
+                    && $consultation['utilisateur_prenom'] === 'Jean'
+                    && is_string($data['csrfToken']);
+            }));
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->show('1');
+    }
+
+    public function testShowHaltsWith404WhenTheConsultationDoesNotExist(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->never())->method('render');
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(404, $this->anything());
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->show('999');
+    }
+
+    public function testEditRendersThePrefilledForm(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/edit', $this->callback(static function (array $data): bool {
+                return $data['consultationId'] === 1
+                    && $data['values']['animal_id'] === '1'
+                    && $data['values']['date_consultation'] === '2026-12-01T09:00'
+                    && $data['values']['motif'] === 'Vaccination'
+                    && $data['errors'] === []
+                    && is_array($data['animaux']);
+            }));
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->edit('1');
+    }
+
+    public function testEditHaltsWith404WhenTheConsultationDoesNotExist(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->never())->method('render');
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(404, $this->anything());
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->edit('999');
+    }
+
+    public function testUpdateSavesTheConsultation(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'token',
+            'animal_id' => '1',
+            'date_consultation' => '2026-12-02T10:15',
+            'motif' => 'Contrôle',
+            'diagnostic' => 'RAS',
+            'traitement' => '',
+            'notes' => '',
+        ]));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/consultations/1');
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->update('1');
+
+        $row = $db->fetchRow('SELECT motif, date_consultation, diagnostic, traitement FROM consultations WHERE id = 1');
+        $this->assertInstanceOf(Collection::class, $row);
+
+        $consultation = $row->getData();
+        $this->assertSame('Contrôle', $consultation['motif']);
+        $this->assertSame('2026-12-02 10:15:00', $consultation['date_consultation']);
+        $this->assertSame('RAS', $consultation['diagnostic']);
+        $this->assertNull($consultation['traitement']);
+    }
+
+    public function testUpdateRendersErrorsWhenTheMotifIsEmpty(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'token',
+            'animal_id' => '1',
+            'date_consultation' => '2026-12-02T10:15',
+            'motif' => '   ',
+        ]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/edit', $this->callback(static function (array $data): bool {
+                return isset($data['errors']['motif']) && $data['consultationId'] === 1;
+            }));
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->update('1');
+
+        $motif = (string) $db->fetchField('SELECT motif FROM consultations WHERE id = 1');
+        $this->assertSame('Vaccination', $motif);
+    }
+
+    public function testUpdateRejectsAnInvalidCsrfToken(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'mauvais-token',
+            'animal_id' => '1',
+            'date_consultation' => '2026-12-02T10:15',
+            'motif' => 'Pirate',
+        ]));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->update('1');
+
+        $motif = (string) $db->fetchField('SELECT motif FROM consultations WHERE id = 1');
+        $this->assertSame('Vaccination', $motif);
+    }
+
+    public function testDestroyDeletesTheConsultation(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/consultations');
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->destroy('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM consultations');
+        $this->assertSame(0, $count);
+    }
+
+    public function testDestroyRejectsAnInvalidCsrfToken(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'mauvais-token']));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->destroy('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM consultations');
+        $this->assertSame(1, $count);
+    }
+
+    public function testDestroyHaltsWith404WhenTheConsultationDoesNotExist(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(404, $this->anything());
+
+        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
+        $controller->destroy('999');
     }
 
     private function mockSession(string $csrfToken, ?int $utilisateurId = null): Session

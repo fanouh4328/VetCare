@@ -1,0 +1,66 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Modifier la consultation — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Modifier la consultation</h1>
+
+    <form method="POST" action="{{ base_url }}consultations/{{ consultationId }}">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="animal_id">Animal</label>
+            <select id="animal_id" name="animal_id" required>
+                <option value="">— Choisir un animal —</option>
+                {% for animal in animaux %}
+                    <option value="{{ animal.id }}" {% if values.animal_id == animal.id %}selected{% endif %}>
+                        {{ animal.nom }} ({{ animal.espece }}) — {{ animal.proprietaire_nom }} {{ animal.proprietaire_prenom }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.animal_id %}<p class="error">{{ errors.animal_id }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="date_consultation">Date et heure</label>
+            <input
+                type="datetime-local"
+                id="date_consultation"
+                name="date_consultation"
+                value="{{ values.date_consultation }}"
+                required
+            >
+            {% if errors.date_consultation %}<p class="error">{{ errors.date_consultation }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="motif">Motif</label>
+            <input type="text" id="motif" name="motif" value="{{ values.motif }}" required>
+            {% if errors.motif %}<p class="error">{{ errors.motif }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="diagnostic">Diagnostic</label>
+            <textarea id="diagnostic" name="diagnostic">{{ values.diagnostic }}</textarea>
+        </div>
+
+        <div>
+            <label for="traitement">Traitement</label>
+            <textarea id="traitement" name="traitement">{{ values.traitement }}</textarea>
+        </div>
+
+        <div>
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes">{{ values.notes }}</textarea>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer</button>
+            <a href="{{ base_url }}consultations/{{ consultationId }}">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

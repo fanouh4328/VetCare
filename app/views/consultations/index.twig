@@ -10,6 +10,8 @@
 
     <p>
         <a href="{{ base_url }}consultations/new">Ajouter une consultation</a>
+        ·
+        <a href="{{ base_url }}animaux">Voir les animaux</a>
     </p>
 
     {% if consultations is empty %}
@@ -23,6 +25,7 @@
                     <th>Propriétaire</th>
                     <th>Vétérinaire</th>
                     <th>Motif</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -49,6 +52,17 @@
                             {% endif %}
                         </td>
                         <td>{{ consultation.motif }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}consultations/{{ consultation.id }}">Détails</a>
+                                <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier</a>
+
+                                <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/delete">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button type="submit" class="danger">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
