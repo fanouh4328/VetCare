@@ -2,6 +2,8 @@
 
 {% block title %}Détails du propriétaire{% endblock %}
 
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
 {% block body %}
 
     <h1>Détails du propriétaire</h1>
@@ -17,6 +19,34 @@
     <p><strong>Adresse :</strong> {{ proprietaire.adresse ?? 'Non renseignée' }}</p>
 
     <p><strong>Date de création :</strong> {{ proprietaire.date_creation }}</p>
+
+    <h2>Animaux de ce propriétaire</h2>
+
+    {% if animaux is empty %}
+        <p class="muted">Aucun animal enregistré pour ce propriétaire.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Espèce</th>
+                    <th>Race</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for animal in animaux %}
+                    <tr>
+                        <td>
+                            <a href="/animaux/{{ animal.id }}">{{ animal.nom }}</a>
+                        </td>
+                        <td>{{ animal.espece }}</td>
+                        <td>{{ animal.race ?? '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 
     <a href="/proprietaires">Retour à la liste</a>
 

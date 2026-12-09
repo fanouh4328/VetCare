@@ -203,6 +203,65 @@ class ProprietaireControllerTest extends TestCase
         $controller->show('1');
     }
 
+    public function testShowDisplaysOwnersAnimals(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO animaux (proprietaire_id, nom, espece, race) VALUES (?, ?, ?, ?)',
+            [1, 'Luna', 'Chat', 'Persan']
+        );
+
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/show', $this->callback(
+                static function (array $data): bool {
+                    return count($data['animaux']) === 2
+                        && $data['animaux'][0]['nom'] === 'Luna'
+                        && $data['animaux'][1]['nom'] === 'Milo';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->show('1');
+    }
+
+    public function testShowDisplaysEmptyStateWithoutAnimals(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom) VALUES (?, ?)',
+            ['Zafy', 'Andry']
+        );
+
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/show', $this->callback(
+                static function (array $data): bool {
+                    return $data['animaux'] === []
+                        && $data['proprietaire']->isHydrated();
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->show('2');
+    }
+
     public function testShowReturns404WhenOwnerDoesNotExist(): void
     {
         $db = $this->createVetCareDatabase();

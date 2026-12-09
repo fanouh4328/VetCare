@@ -133,8 +133,17 @@ class ProprietaireController
         return;
     }
 
+    $animaux = $this->db->fetchAll(
+        'SELECT id, nom, espece, race
+         FROM animaux
+         WHERE proprietaire_id = ?
+         ORDER BY nom ASC, id ASC',
+        [$id]
+    );
+
     $this->app->render('proprietaires/show', [
         'proprietaire' => $proprietaire,
+        'animaux' => $animaux,
     ]);
 }
 
