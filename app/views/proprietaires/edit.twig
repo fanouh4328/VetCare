@@ -1,12 +1,14 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Modifier un propriétaire{% endblock %}
+{% block title %}Modifier un propriétaire — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+<div class="card">
     {% include 'vetcare/_ariane.twig' with {'fil': [
-        {'libelle': 'Accueil', 'url': '/'},
-        {'libelle': 'Propriétaires', 'url': '/proprietaires'},
-        {'libelle': 'Détails', 'url': '/proprietaires/' ~ proprietaire.id},
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Propriétaires', 'url': base_url ~ 'proprietaires'},
         {'libelle': 'Modifier', 'url': null}
     ]} %}
 
@@ -18,7 +20,7 @@
         <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
     {% endif %}
 
-    <form method="POST" action="/proprietaires/{{ proprietaire.id }}">
+    <form method="POST" action="{{ base_url }}proprietaires/{{ proprietaire.id }}">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
         <div>
@@ -51,7 +53,10 @@
             {% if errors.adresse %}<p class="error">{{ errors.adresse }}</p>{% endif %}
         </div>
 
-        <button type="submit">Enregistrer les modifications</button>
-        <a class="back-link" href="/proprietaires">Retour à la liste</a>
+        <div class="page-actions">
+            <button type="submit">Enregistrer les modifications</button>
+            <a href="{{ base_url }}proprietaires/{{ proprietaire.id }}">Annuler</a>
+        </div>
     </form>
+</div>
 {% endblock %}

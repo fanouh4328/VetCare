@@ -1,11 +1,14 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Ajouter un propriétaire - VetCare{% endblock %}
+{% block title %}Ajouter un propriétaire — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+<div class="card">
     {% include 'vetcare/_ariane.twig' with {'fil': [
-        {'libelle': 'Accueil', 'url': '/'},
-        {'libelle': 'Propriétaires', 'url': '/proprietaires'},
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Propriétaires', 'url': base_url ~ 'proprietaires'},
         {'libelle': 'Ajouter', 'url': null}
     ]} %}
 
@@ -17,7 +20,7 @@
         <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
     {% endif %}
 
-    <form method="POST" action="/proprietaires">
+    <form method="POST" action="{{ base_url }}proprietaires">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
         <div>
@@ -50,7 +53,10 @@
             {% if errors.adresse %}<p class="error">{{ errors.adresse }}</p>{% endif %}
         </div>
 
-        <button type="submit">Enregistrer</button>
-        <a class="back-link" href="/proprietaires">Retour à la liste</a>
+        <div class="page-actions">
+            <button type="submit">Enregistrer</button>
+            <a href="{{ base_url }}proprietaires">Annuler</a>
+        </div>
     </form>
+</div>
 {% endblock %}

@@ -1,13 +1,14 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Détails du propriétaire{% endblock %}
+{% block title %}Détails du propriétaire — VetCare{% endblock %}
 
 {% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+<div class="card">
     {% include 'vetcare/_ariane.twig' with {'fil': [
-        {'libelle': 'Accueil', 'url': '/'},
-        {'libelle': 'Propriétaires', 'url': '/proprietaires'},
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Propriétaires', 'url': base_url ~ 'proprietaires'},
         {'libelle': 'Détails', 'url': null}
     ]} %}
 
@@ -15,17 +16,25 @@
 
     {% include 'vetcare/_flash.twig' %}
 
-    <p><strong>Nom :</strong> {{ values.nom }}</p>
+    <dl>
+        <dt>Nom</dt>
+        <dd>{{ values.nom }}</dd>
 
-    <p><strong>Prénom :</strong> {{ values.prenom }}</p>
+        <dt>Prénom</dt>
+        <dd>{{ values.prenom }}</dd>
 
-    <p><strong>Téléphone :</strong> {{ values.telephone ?: 'Non renseigné' }}</p>
+        <dt>Téléphone</dt>
+        <dd>{{ values.telephone ?: 'Non renseigné' }}</dd>
 
-    <p><strong>Email :</strong> {{ values.email ?: 'Non renseigné' }}</p>
+        <dt>Email</dt>
+        <dd>{{ values.email ?: 'Non renseigné' }}</dd>
 
-    <p><strong>Adresse :</strong> {{ values.adresse ?: 'Non renseignée' }}</p>
+        <dt>Adresse</dt>
+        <dd>{{ values.adresse ?: 'Non renseignée' }}</dd>
 
-    <p><strong>Date de création :</strong> {{ values.date_creation }}</p>
+        <dt>Date de création</dt>
+        <dd>{{ values.date_creation }}</dd>
+    </dl>
 
     <h2>Animaux de ce propriétaire</h2>
 
@@ -45,7 +54,7 @@
                 {% for animal in animaux %}
                     <tr>
                         <td>
-                            <a href="/animaux/{{ animal.id }}">{{ animal.nom }}</a>
+                            <a href="{{ base_url }}animaux/{{ animal.id }}">{{ animal.nom }}</a>
                         </td>
                         <td>{{ animal.espece }}</td>
                         <td>{{ animal.race ?? '—' }}</td>
@@ -59,7 +68,7 @@
 
     {% if animaux is empty %}
         <form method="POST"
-              action="/proprietaires/{{ id }}/delete"
+              action="{{ base_url }}proprietaires/{{ id }}/delete"
               onsubmit="return confirm('Voulez-vous vraiment supprimer ce propriétaire ? Cette action est définitive.');">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
             <button type="submit" class="danger">Supprimer ce propriétaire</button>
@@ -72,6 +81,9 @@
         </p>
     {% endif %}
 
-    <a class="back-link" href="/proprietaires">Retour à la liste</a>
-
+    <div class="page-actions">
+        <a href="{{ base_url }}proprietaires/{{ id }}/edit">Modifier</a>
+        <a href="{{ base_url }}proprietaires">Liste des propriétaires</a>
+    </div>
+</div>
 {% endblock %}
