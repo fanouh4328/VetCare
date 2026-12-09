@@ -1,0 +1,10 @@
+<nav class="ariane" aria-label="Fil d'Ariane">
+    {% for item in fil %}
+        {% if item.url %}
+            <a href="{{ item.url }}">{{ item.libelle }}</a>
+        {% else %}
+            <span>{{ item.libelle }}</span>
+        {% endif %}
+        {% if not loop.last %}<span class="ariane-sep">/</span>{% endif %}
+    {% endfor %}
+</nav>

@@ -3,7 +3,22 @@
 {% block title %}Liste des propriétaires{% endblock %}
 
 {% block body %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': '/'},
+        {'libelle': 'Propriétaires', 'url': null}
+    ]} %}
+
     <h1>Liste des propriétaires</h1>
+
+    {% include 'vetcare/_flash.twig' %}
+
+    <p class="result-count">
+        {% if total is defined and total > 0 %}
+            {{ total }} propriétaire{% if total > 1 %}s{% endif %} trouvé{% if total > 1 %}s{% endif %}
+        {% else %}
+            Aucun propriétaire trouvé
+        {% endif %}
+    </p>
 
     <a href="/proprietaires/create">Ajouter un propriétaire</a>
 
