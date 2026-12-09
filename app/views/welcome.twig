@@ -2,25 +2,189 @@
 
 {% block title %}Accueil — VetCare{% endblock %}
 
-{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    main { max-width: 1080px; }
+
+    .home-hero {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2.5rem;
+        align-items: center;
+        padding: 1.5rem 0 2.5rem;
+    }
+    .home-hero .eyebrow {
+        color: var(--accent);
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 0 0 0.75rem;
+    }
+    .home-hero h1 {
+        margin: 0 0 0.6rem;
+        font-size: 2.6rem;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+    }
+    .home-hero .lead {
+        color: var(--muted);
+        font-size: 1.05rem;
+        margin: 0 0 1.25rem;
+        max-width: 34rem;
+    }
+    .home-hero .greeting {
+        color: var(--text);
+        font-size: 0.95rem;
+        margin: 0 0 1.5rem;
+    }
+    .home-hero .greeting span { color: var(--accent); font-weight: 600; }
+    .home-hero .media img {
+        width: 100%;
+        height: 100%;
+        min-height: 260px;
+        object-fit: cover;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        display: block;
+    }
+
+    .home-actions {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .home-actions a {
+        display: inline-block;
+        padding: 0.6rem 1.1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .home-actions a:hover { border-color: var(--accent); text-decoration: none; }
+    .home-actions a.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+    }
+    .home-actions a.primary:hover { filter: brightness(1.1); }
+
+    .home-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 1rem;
+        margin-top: 0.5rem;
+    }
+    .home-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.4rem 1.3rem;
+        text-decoration: none;
+        color: var(--text);
+        transition: border-color 0.15s ease, transform 0.15s ease;
+        display: block;
+    }
+    .home-card:hover {
+        border-color: var(--accent);
+        text-decoration: none;
+        transform: translateY(-2px);
+    }
+    .home-card .icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: rgba(61, 139, 253, 0.12);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        margin-bottom: 0.9rem;
+    }
+    .home-card h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+    .home-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.45;
+    }
+
+    .home-section-title {
+        font-size: 0.85rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 0 0 1rem;
+        font-weight: 600;
+    }
+
+    @media (max-width: 720px) {
+        .home-hero { grid-template-columns: 1fr; gap: 1.5rem; }
+        .home-hero h1 { font-size: 2rem; }
+        .home-hero .media img { min-height: 200px; }
+    }
+</style>
+{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>VetCare</h1>
-    <p class="muted">Clinique vétérinaire — gestion des propriétaires, animaux et consultations.</p>
-
-    {% if session_user %}
-        <p>
-            Bonjour {{ session_user.prenom }} {{ session_user.nom }}
-            ({{ session_user.role }}).
+<section class="home-hero">
+    <div>
+        <p class="eyebrow">VetCare</p>
+        <h1>Gestion clinique vétérinaire</h1>
+        <p class="lead">
+            Propriétaires, animaux et consultations — tout au même endroit,
+            simplement.
         </p>
-    {% endif %}
 
-    <div class="page-actions">
-        <a href="{{ base_url }}proprietaires">Propriétaires</a>
-        <a href="{{ base_url }}animaux">Animaux</a>
-        <a href="{{ base_url }}consultations">Consultations</a>
-        <a href="{{ base_url }}profil">Mon profil</a>
+        {% if session_user %}
+            <p class="greeting">
+                Bonjour <span>{{ session_user.prenom }} {{ session_user.nom }}</span>
+                ({{ session_user.role }}).
+            </p>
+        {% endif %}
+
+        <div class="home-actions">
+            <a class="primary" href="{{ base_url }}proprietaires">Ouvrir les propriétaires</a>
+            <a href="{{ base_url }}consultations">Consultations</a>
+            <a href="{{ base_url }}profil">Mon profil</a>
+        </div>
     </div>
+
+    <div class="media">
+        <img src="{{ base_url }}img/3.png" alt="VetCare">
+    </div>
+</section>
+
+<p class="home-section-title">Modules</p>
+<div class="home-grid">
+    <a class="home-card" href="{{ base_url }}proprietaires">
+        <div class="icon">👤</div>
+        <h2>Propriétaires</h2>
+        <p>Fiches et coordonnées des propriétaires.</p>
+    </a>
+    <a class="home-card" href="{{ base_url }}animaux">
+        <div class="icon">🐾</div>
+        <h2>Animaux</h2>
+        <p>Suivi des animaux et de leurs informations.</p>
+    </a>
+    <a class="home-card" href="{{ base_url }}consultations">
+        <div class="icon">📋</div>
+        <h2>Consultations</h2>
+        <p>Historique et suivi des consultations.</p>
+    </a>
+    <a class="home-card" href="{{ base_url }}profil">
+        <div class="icon">⚙️</div>
+        <h2>Mon profil</h2>
+        <p>Gérer votre compte et vos préférences.</p>
+    </a>
 </div>
 {% endblock %}
