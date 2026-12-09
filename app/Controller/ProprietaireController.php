@@ -8,6 +8,7 @@ use App\Model\Proprietaire;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use flight\util\Collection;
 
 
 class ProprietaireController
@@ -162,6 +163,8 @@ class ProprietaireController
 
     $this->app->render('proprietaires/edit', [
         'proprietaire' => $proprietaire,
+        'values' => $this->valuesFromProprietaire($proprietaire),
+        'errors' => [],
         'csrfToken' => $csrfToken,
     ]);
 }
@@ -194,20 +197,23 @@ class ProprietaireController
             return;
         }
 
+        // Validation des champs
+        $values = $this->valuesFromRequest($data);
+        $errors = $this->validate($values);
+
+        if ($errors !== []) {
+            $this->renderForm('proprietaires/create', $values, $errors);
+            return;
+        }
+
         // Création du propriétaire
         $proprietaire = new Proprietaire($this->db);
 
-        $proprietaire->nom = trim($data->nom ?? '');
-        $proprietaire->prenom = trim($data->prenom ?? '');
-        $proprietaire->telephone = trim($data->telephone ?? '') ?: null;
-        $proprietaire->email = trim($data->email ?? '') ?: null;
-        $proprietaire->adresse = trim($data->adresse ?? '') ?: null;
-
-        // Vérification des champs obligatoires
-        if ($proprietaire->nom === '' || $proprietaire->prenom === '') {
-            $this->app->halt(400, 'Nom et prénom obligatoires.');
-            return;
-        }
+        $proprietaire->nom = $values['nom'];
+        $proprietaire->prenom = $values['prenom'];
+        $proprietaire->telephone = $values['telephone'] !== '' ? $values['telephone'] : null;
+        $proprietaire->email = $values['email'] !== '' ? $values['email'] : null;
+        $proprietaire->adresse = $values['adresse'] !== '' ? $values['adresse'] : null;
 
         // Enregistrement
         $proprietaire->save();
@@ -242,23 +248,113 @@ class ProprietaireController
         return;
     }
 
-    // Modification des informations
-    $proprietaire->nom = trim($data->nom ?? '');
-    $proprietaire->prenom = trim($data->prenom ?? '');
-    $proprietaire->telephone = trim($data->telephone ?? '') ?: null;
-    $proprietaire->email = trim($data->email ?? '') ?: null;
-    $proprietaire->adresse = trim($data->adresse ?? '') ?: null;
+    // Validation des champs
+    $values = $this->valuesFromRequest($data);
+    $errors = $this->validate($values);
 
-    // Vérification des champs obligatoires
-    if ($proprietaire->nom === '' || $proprietaire->prenom === '') {
-        $this->app->halt(400, 'Nom et prénom obligatoires.');
+    if ($errors !== []) {
+        $this->renderForm('proprietaires/edit', $values, $errors, $proprietaire);
         return;
     }
+
+    // Modification des informations
+    $proprietaire->nom = $values['nom'];
+    $proprietaire->prenom = $values['prenom'];
+    $proprietaire->telephone = $values['telephone'] !== '' ? $values['telephone'] : null;
+    $proprietaire->email = $values['email'] !== '' ? $values['email'] : null;
+    $proprietaire->adresse = $values['adresse'] !== '' ? $values['adresse'] : null;
 
     // Enregistrement
     $proprietaire->save();
 
     $this->app->redirect('/proprietaires');
+}
+
+/**
+ * @param array{nom: string, prenom: string, telephone: string, email: string, adresse: string} $values
+ * @return array<string, string>
+ */
+private function validate(array $values): array
+{
+    $errors = [];
+
+    if ($values['nom'] === '') {
+        $errors['nom'] = 'Le nom est obligatoire.';
+    }
+
+    if ($values['prenom'] === '') {
+        $errors['prenom'] = 'Le prénom est obligatoire.';
+    }
+
+    if (
+        $values['email'] !== ''
+        && filter_var($values['email'], FILTER_VALIDATE_EMAIL) === false
+    ) {
+        $errors['email'] = 'Adresse email invalide.';
+    }
+
+    if (
+        $values['telephone'] !== ''
+        && preg_match('/^\+?[0-9 .()\-]{6,20}$/', $values['telephone']) !== 1
+    ) {
+        $errors['telephone'] = 'Numéro de téléphone invalide.';
+    }
+
+    return $errors;
+}
+
+/**
+ * @return array{nom: string, prenom: string, telephone: string, email: string, adresse: string}
+ */
+private function valuesFromRequest(Collection $data): array
+{
+    return [
+        'nom' => trim((string) ($data->nom ?? '')),
+        'prenom' => trim((string) ($data->prenom ?? '')),
+        'telephone' => trim((string) ($data->telephone ?? '')),
+        'email' => trim((string) ($data->email ?? '')),
+        'adresse' => trim((string) ($data->adresse ?? '')),
+    ];
+}
+
+/**
+ * @return array{nom: string, prenom: string, telephone: string, email: string, adresse: string}
+ */
+private function valuesFromProprietaire(Proprietaire $proprietaire): array
+{
+    return [
+        'nom' => (string) $proprietaire->nom,
+        'prenom' => (string) $proprietaire->prenom,
+        'telephone' => (string) $proprietaire->telephone,
+        'email' => (string) $proprietaire->email,
+        'adresse' => (string) $proprietaire->adresse,
+    ];
+}
+
+/**
+ * @param array{nom: string, prenom: string, telephone: string, email: string, adresse: string} $values
+ * @param array<string, string> $errors
+ */
+private function renderForm(
+    string $view,
+    array $values,
+    array $errors,
+    ?Proprietaire $proprietaire = null
+): void {
+    $csrfToken = bin2hex(random_bytes(32));
+    $this->session->set('csrf_token', $csrfToken);
+
+    $data = [
+        'values' => $values,
+        'errors' => $errors,
+        'csrfToken' => $csrfToken,
+    ];
+
+    if ($proprietaire !== null) {
+        $data['proprietaire'] = $proprietaire;
+    }
+
+    $this->app->render($view, $data);
 }
 
 public function delete(string $id): void

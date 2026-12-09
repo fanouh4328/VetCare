@@ -5,35 +5,44 @@
 {% block body %}
     <h1>Ajouter un propriétaire</h1>
 
+    {% if errors is not empty %}
+        <p class="flash-error">Veuillez corriger les champs indiqués.</p>
+    {% endif %}
+
     <form method="POST" action="/proprietaires">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
         <div>
             <label for="nom">Nom</label>
-            <input type="text" id="nom" name="nom" required>
+            <input type="text" id="nom" name="nom" value="{{ values.nom }}" required>
+            {% if errors.nom %}<p class="error">{{ errors.nom }}</p>{% endif %}
         </div>
 
         <div>
             <label for="prenom">Prénom</label>
-            <input type="text" id="prenom" name="prenom" required>
+            <input type="text" id="prenom" name="prenom" value="{{ values.prenom }}" required>
+            {% if errors.prenom %}<p class="error">{{ errors.prenom }}</p>{% endif %}
         </div>
 
         <div>
             <label for="telephone">Téléphone</label>
-            <input type="text" id="telephone" name="telephone">
+            <input type="text" id="telephone" name="telephone" value="{{ values.telephone }}">
+            {% if errors.telephone %}<p class="error">{{ errors.telephone }}</p>{% endif %}
         </div>
 
         <div>
             <label for="email">Email</label>
-            <input type="email" id="email" name="email">
+            <input type="email" id="email" name="email" value="{{ values.email }}">
+            {% if errors.email %}<p class="error">{{ errors.email }}</p>{% endif %}
         </div>
 
         <div>
             <label for="adresse">Adresse</label>
-            <textarea id="adresse" name="adresse"></textarea>
+            <textarea id="adresse" name="adresse">{{ values.adresse }}</textarea>
+            {% if errors.adresse %}<p class="error">{{ errors.adresse }}</p>{% endif %}
         </div>
 
         <button type="submit">Enregistrer</button>
+        <a href="/proprietaires">Retour à la liste</a>
     </form>
 {% endblock %}
-

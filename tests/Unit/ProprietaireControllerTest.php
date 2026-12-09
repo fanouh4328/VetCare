@@ -409,7 +409,7 @@ class ProprietaireControllerTest extends TestCase
         $controller->store();
     }
 
-    public function testStoreReturns400WhenNameIsMissing(): void
+    public function testStoreRendersErrorsWhenNameIsMissing(): void
     {
         $db = $this->createVetCareDatabase();
 
@@ -430,12 +430,21 @@ class ProprietaireControllerTest extends TestCase
         $session = $this->mockSession();
         $session->method('get')->willReturn('token-valide');
 
-        $app->expects($this->once())
-            ->method('halt')
-            ->with(400, 'Nom et prénom obligatoires.');
-
         $app->expects($this->never())
             ->method('redirect');
+
+        $app->expects($this->never())
+            ->method('halt');
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/create', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['errors']['nom'])
+                        && $data['values']['nom'] === ''
+                        && $data['values']['prenom'] === 'Paul';
+                }
+            ));
 
         $controller = new ProprietaireController(
             $app,
@@ -446,6 +455,108 @@ class ProprietaireControllerTest extends TestCase
         $controller->store();
     }
 
+    public function testStoreRejectsAnInvalidEmail(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Rakoto',
+            'prenom' => 'Paul',
+            'email' => 'pas-un-email',
+        ]);
+
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/create', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['errors']['email'])
+                        && $data['values']['email'] === 'pas-un-email';
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->store();
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM proprietaires');
+        $this->assertSame(1, $count);
+    }
+
+    public function testStoreRejectsAnInvalidPhone(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Rakoto',
+            'prenom' => 'Paul',
+            'telephone' => 'abc',
+        ]);
+
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/create', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['errors']['telephone']);
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->store();
+    }
+
+    public function testUpdateRendersErrorsForInvalidEmailAndKeepsValues(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Rakoto',
+            'prenom' => 'Paul',
+            'email' => 'pas-un-email',
+        ]);
+
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/edit', $this->callback(
+                static function (array $data): bool {
+                    return isset($data['errors']['email'])
+                        && $data['values']['email'] === 'pas-un-email'
+                        && $data['proprietaire']->isHydrated();
+                }
+            ));
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->update('1');
+
+        $email = $db->fetchField('SELECT email FROM proprietaires WHERE id = 1');
+        $this->assertSame('paul@test.com', $email);
+    }
+
     /**
      * @param array<string, mixed> $query
      * @return Engine&MockObject
@@ -454,6 +565,25 @@ class ProprietaireControllerTest extends TestCase
     {
         $request = new Request();
         $request->query = new Collection($query);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+
+        return $app;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return Engine&MockObject
+     */
+    private function createAppWithForm(array $data): Engine
+    {
+        $request = new Request();
+        $request->data = new Collection($data);
 
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
