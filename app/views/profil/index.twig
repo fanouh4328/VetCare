@@ -1,0 +1,69 @@
+{% extends "layout.twig" %}
+
+{% block title %}Mon profil - VetCare{% endblock %}
+
+{% block body %}
+    <h1>Mon profil</h1>
+    <p class="muted">Consultez et modifiez vos informations personnelles.</p>
+
+    <section class="card">
+        <h2>Informations personnelles</h2>
+
+        <form method="POST" action="{{ base_url }}profil">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+            <p>
+                <label for="nom">Nom</label><br>
+                <input type="text" id="nom" name="nom"
+                       value="{{ utilisateur.nom }}" required>
+            </p>
+
+            <p>
+                <label for="prenom">Prénom</label><br>
+                <input type="text" id="prenom" name="prenom"
+                       value="{{ utilisateur.prenom }}" required>
+            </p>
+
+            <p>
+                <label for="email">Adresse email</label><br>
+                <input type="email" id="email" name="email"
+                       value="{{ utilisateur.email }}" required>
+            </p>
+
+            <p>
+                <strong>Rôle :</strong> {{ utilisateur.role }}
+            </p>
+
+            <p>
+                <strong>Date de création :</strong> {{ utilisateur.date_creation }}
+            </p>
+
+            <hr>
+
+            <h2>Changer le mot de passe</h2>
+            <p class="muted">Laissez ces champs vides si vous ne souhaitez pas le modifier.</p>
+
+            <p>
+                <label for="ancien_mot_de_passe">Ancien mot de passe</label><br>
+                <input type="password" id="ancien_mot_de_passe"
+                       name="ancien_mot_de_passe" autocomplete="current-password">
+            </p>
+
+            <p>
+                <label for="nouveau_mot_de_passe">Nouveau mot de passe</label><br>
+                <input type="password" id="nouveau_mot_de_passe"
+                       name="nouveau_mot_de_passe" minlength="8"
+                       autocomplete="new-password">
+            </p>
+
+            <p>
+                <label for="confirmation_mot_de_passe">Confirmer le nouveau mot de passe</label><br>
+                <input type="password" id="confirmation_mot_de_passe"
+                       name="confirmation_mot_de_passe"
+                       autocomplete="new-password">
+            </p>
+
+            <button type="submit">Enregistrer les modifications</button>
+        </form>
+    </section>
+{% endblock %}

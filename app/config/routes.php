@@ -13,6 +13,7 @@ use App\Controller\AuthController;
 use App\Controller\ConsultationController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\ProfilController;
 use App\Controller\ProprietaireController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionnaireMiddleware;
@@ -33,6 +34,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('', function (Router $router) {
 
             $router->get('/', [HomeController::class, 'index']);
+
+            // Profil de l'utilisateur connecté
+            $router->get('/profil', [ProfilController::class, 'index']);
+            $router->post('/profil', [ProfilController::class, 'update']);
 
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
