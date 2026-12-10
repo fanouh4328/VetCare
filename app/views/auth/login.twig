@@ -38,11 +38,11 @@
         padding: 1.5rem;
         color: #ffffff;
     }
-    .login-illustration-panel .overlay .brand {
-        font-family: Georgia, "Times New Roman", serif;
-        font-weight: 700;
-        font-size: 1.6rem;
-        letter-spacing: 0.01em;
+    .login-illustration-panel .overlay .brand img {
+        display: block;
+        width: 150px;
+        height: auto;
+        border-radius: 10px;
     }
 
     .login-form-panel {
@@ -54,14 +54,14 @@
     }
 
     .login-logo {
-        font-family: Georgia, "Times New Roman", serif;
-        font-weight: 700;
-        font-size: 2rem;
-        color: #5a3e2b;
-        margin: 0 0 0.15rem;
-        letter-spacing: 0.01em;
+        margin: 0 0 0.35rem;
     }
-    .login-logo span { color: #5a3e2b; }
+    .login-logo img {
+        display: block;
+        width: 180px;
+        height: auto;
+        border-radius: 12px;
+    }
 
     .login-sub {
         color: #7a7a7a;
@@ -160,12 +160,12 @@
     <div class="login-illustration-panel">
         <img src="{{ base_url }}img/2.png" alt="VetCare">
         <div class="overlay">
-            <div class="brand">VetCare.</div>
+            <div class="brand"><img src="{{ base_url }}img/logo.png" alt="VetCare"></div>
         </div>
     </div>
 
     <div class="login-form-panel">
-        <div class="login-logo">VetCare<span>.</span></div>
+        <div class="login-logo"><img src="{{ base_url }}img/logo.png" alt="VetCare"></div>
         <div class="login-sub">Connexion à VetCare</div>
 
         {% if error %}
