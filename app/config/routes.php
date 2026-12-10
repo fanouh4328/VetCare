@@ -5,9 +5,9 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine $app
- * @var \App\Utils\Config $config
  */
+/** @var \flight\Engine $app */
+/** @var \App\Utils\Config $config */
 
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
@@ -22,7 +22,7 @@ use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config) {
+$router->group('', function (Router $router) use ($config, $app) {
 
     if (DatabaseFactory::isEnabled($config)) {
 
@@ -83,6 +83,12 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+        });
+
+        // Page 404 : route de secours, toujours en dernier
+        $router->map('/*', function () use ($app) {
+            $app->response()->status(404);
+            $app->render('errors/404');
         });
     }
 

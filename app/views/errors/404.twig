@@ -1,0 +1,46 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Page introuvable — VetCare{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    main { max-width: 720px; }
+    .error-code {
+        margin: 0;
+        font-size: 3rem;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--accent);
+    }
+    .error-actions {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-top: 1.5rem;
+    }
+    .error-actions a {
+        display: inline-block;
+        padding: 0.55rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+    }
+    .error-actions a:hover { border-color: var(--accent); text-decoration: none; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <p class="error-code">404</p>
+    <h1>Page introuvable</h1>
+    <p class="muted">La page demandée n'existe pas ou a été déplacée.</p>
+
+    <div class="error-actions">
+        <a href="{{ base_url }}">Retour à l'accueil</a>
+        {% if session_user %}
+            <a href="{{ base_url }}animaux">Voir les animaux</a>
+            <a href="{{ base_url }}consultations">Voir les consultations</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
