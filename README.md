@@ -1,6 +1,8 @@
 # VetCare
 
-Application web de gestion destinée à une clinique vétérinaire. VetCare vise à faciliter l'organisation quotidienne de la clinique et le suivi des clients, des animaux et des consultations.
+Application web de gestion destinée à une clinique vétérinaire. VetCare facilite
+l'organisation quotidienne de la clinique et le suivi des clients, des animaux et
+des consultations.
 
 ## Membres du binôme
 
@@ -11,40 +13,34 @@ Application web de gestion destinée à une clinique vétérinaire. VetCare vise
 
 - PHP
 - FlightPHP
+- Twig (vues)
 - Composer
 - SQLite
 
 ## Prérequis
 
-Avant d'installer le projet, les outils suivants doivent être installés :
-
 - PHP avec les extensions PDO et SQLite activées
 - Composer
 - Git
 
-## Installation du projet
+## Installation
 
 ### 1. Cloner le dépôt
 
 ```bash
 git clone https://github.com/fanouh4328/VetCare.git
-```
-
-### 2. Accéder au dossier du projet
-
-```bash
 cd VetCare
 ```
 
-### 3. Installer les dépendances PHP
+### 2. Installer les dépendances PHP
 
 ```bash
 composer install
 ```
 
-### 4. Préparer le fichier de configuration
+### 3. Préparer le fichier de configuration
 
-Créer le fichier `.env` à partir du fichier `.env.example`.
+Créer le fichier `.env` à partir de `.env.example`.
 
 **Sous Windows (CMD) :**
 
@@ -60,39 +56,79 @@ cp .env.example .env
 
 > Si le fichier `.env` existe déjà, ne pas le remplacer.
 
-## Lancement de l'application
+## Création de la base de données
 
-Depuis le dossier du projet, exécuter :
+VetCare utilise SQLite. Le fichier `database.sqlite` reste local et ne doit pas
+être envoyé sur Git.
 
-```bash
-composer start
-```
-
-Puis ouvrir l'application dans le navigateur :
-
-http://localhost:8000
-
-Pour arrêter le serveur, revenir dans le terminal et appuyer sur `Ctrl + C`.
-
-## Base de données
-
-VetCare utilise SQLite pour stocker les données.
-Le fichier de base de données local ne doit pas être envoyé sur Git.
-Pour exécuter les migrations :
+### 1. Créer les tables (migrations)
 
 ```bash
 php runway migrate
 ```
 
+### 2. Importer les données de test
+
+```bash
+sqlite3 database.sqlite < database/seed.sql
+```
+
+Autre fichier de données de test possible : `database/donnees_test.sql`.
+
+### 3. Tout recréer depuis zéro
+
+Supprimer `database.sqlite`, puis relancer les deux commandes ci-dessus.
+
+Structure de référence : `database/schema.sql`.
+
+## Lancement de l'application
+
+```bash
+composer start
+```
+
+Ouvrir ensuite : http://localhost:8000
+
+Pour arrêter le serveur, revenir dans le terminal et appuyer sur `Ctrl + C`.
+
+## Comptes de test
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Vétérinaire (gestionnaire) | `jean.veto@vetcare.test` | `password123` |
+| Administrateur | `marie.admin@vetcare.test` | `password123` |
+
+## Vérifications
+
+```bash
+composer test     # PHPUnit
+composer analyse  # PHPStan
+composer check    # les deux
+```
+
+## Organisation des dossiers
+
+| Dossier | Contenu |
+|---|---|
+| `app/Controller/` | contrôleurs |
+| `app/Model/` | modèles (Active Record) |
+| `app/views/` | vues Twig |
+| `app/config/` | configuration et routes |
+| `migrations/` | migrations SQL |
+| `database/` | schéma et données de test |
+| `tests/Unit/` | tests unitaires |
+
 ## Développement en binôme
 
-Avant de commencer à travailler, récupérer les dernières modifications :
+Avant de commencer une séance :
 
 ```bash
 git pull
 ```
 
-Après avoir effectué des modifications :
+Chacun travaille sur sa branche : `4252-mihantsa` ou `4328-fanouellah`.
+
+Après une modification :
 
 1. Vérifier les fichiers modifiés :
 
@@ -100,26 +136,22 @@ Après avoir effectué des modifications :
    git status
    ```
 
-2. Ajouter les fichiers à enregistrer :
+2. Ajouter **seulement ses propres fichiers** (jamais `git add .`) :
 
    ```bash
-   git add .
+   git add app/views/animals/
    ```
 
-3. Créer un commit :
+3. Créer un commit clair :
 
    ```bash
-   git commit -m "Description des modifications"
+   git commit -m "Ajout de l'historique des consultations"
    ```
 
-4. Envoyer les modifications sur GitHub :
+4. Envoyer la branche :
 
    ```bash
    git push
    ```
 
----
-
-juste pour ne pas oublier , 
-User : jean.veto@vetcare.test / password123
-MDP : password123
+Merger sur `main` seulement quand `composer test` passe.
