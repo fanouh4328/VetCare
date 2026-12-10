@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (user git) | mihantsa19 |
+| ETU 1 (numéro étudiant du membre 1) | 4252 |
+| Membre 2 (user git) | fanouh4328 |
+| ETU 2 (numéro étudiant du membre 2) | 4328 |
+| Contexte choisi (gargote, papeterie, autre) | Clinique Vétérinaire |
+| Nom du projet | VetCare |
+| Adresse du dépôt Git | https://github.com/fanouh4328/VetCare.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,13 +22,15 @@
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+VetCare n'a pas de produits ni de commandes : l'équivalent est « propriétaires, animaux et consultations ». Les cases sont adaptées à ce contexte.
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+- [x] Propriétaires, animaux et consultations fonctionnent (création, liste, détail, modification, suppression). Sans objet pour le « total recalculé » : VetCare n'a pas de prix ni de commandes.
+- [x] Tri, recherche et filtres fonctionnent côté serveur (paramètres dans l'adresse, tri par colonne, filtre, pagination).
+- [ ] La suppression logique (`deleted_at`) fonctionne — pas encore faite : le schéma ne contient pas de colonne `deleted_at` et la suppression est définitive.
+- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place — le profil est fait, mais il n'y a pas de tableau de bord, pas de fil d'Ariane et pas de message de succès après une action (seules les erreurs s'affichent).
+- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour — le `README` décrit l'installation, mais pas les comptes de démonstration ni l'envoi des e-mails ; `seed.sql` contient deux comptes dont l'empreinte ne correspond pas à `password123`.
+
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** les empreintes de `database/seed.sql` et `database/donnees_test.sql` ne correspondent pas au mot de passe annoncé (`password123`), donc la connexion de démonstration échoue avec ces scripts ; la suppression logique `deleted_at` n'existe pas ; il n'y a ni tableau de bord ni message de succès ; le menu partagé (`app/views/layout.twig`) affiche encore « FlightPHP » et n'a pas de lien vers Animaux et Consultations.
 
 ---
 
@@ -47,6 +49,8 @@
 
 ## Étape 1 : Mot de passe oublié
 
+Aucune ligne de cette étape n'existe dans le code. Vérification faite en cherchant `reset`, `token` et `password_reset` dans le dépôt : les seuls jetons trouvés sont les jetons CSRF des formulaires.
+
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Page de demande de réinitialisation | [ ] | … | … |
@@ -59,17 +63,19 @@
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : pas encore décidé (étape non commencée).
+- Jeton stocké en clair ou haché, avec la raison : pas encore décidé (étape non commencée).
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : pas encore décidé. VetCare n'a aucune configuration d'envoi d'e-mail pour le moment.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Un lien de réinitialisation traîne parfois dans une boîte e-mail pendant des semaines. S'il n'expire pas, une personne qui lit cette boîte plus tard peut encore prendre le compte. Il doit aussi ne servir qu'une fois, sinon le même lien reste utilisable pour changer le mot de passe plusieurs fois.
 
 ---
 
 ## Étape 2 : Vérification de l'adresse e-mail
+
+Aucun champ de suivi n'existe : la table `utilisateurs` contient seulement `nom`, `prenom`, `email`, `mot_de_passe`, `role` et `date_creation`. Il n'y a pas d'inscription dans l'application (les comptes viennent du `seed.sql`), donc aucun lien de vérification n'est envoyé.
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
@@ -82,11 +88,13 @@
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Pas encore décidée (étape non commencée). Le profil permet déjà de changer le nom, le prénom et l'e-mail sans aucune vérification : c'est le point à traiter en premier pour cette étape.
 
 ---
 
 ## Étape 3 : Journal des actions sensibles
+
+Il n'y a pas de table de journal et aucun écran `/admin/journal`. Vérification faite en cherchant `AuditLog`, `audit_log` et `journal` dans le dépôt : aucun résultat dans le code.
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
@@ -102,11 +110,16 @@
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Aucune action journalisée pour le moment | Le journal n'existe pas encore. |
+| Connexion échouée (prévue) | Voir les tentatives répétées sur un compte. |
+| Suppression d'un propriétaire, d'un animal ou d'une consultation (prévue) | Savoir qui a effacé une donnée et quand, car ces suppressions sont définitives. |
+| Changement de rôle (prévu) | Un rôle donne des droits : il faut garder la trace de qui l'a donné. |
 
 ---
 
 ## Étape 4 : Historique des changements de statut des commandes
+
+VetCare n'a ni commandes ni statuts : les tables sont `utilisateurs`, `proprietaires`, `animaux` et `consultations`. Cette étape est donc sans objet en l'état ; l'équivalent possible serait un historique du statut d'une consultation (par exemple « planifiée », « terminée », « annulée »), qui n'existe pas non plus.
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
@@ -119,57 +132,60 @@
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| Sans objet (pas de commande dans VetCare) | … | … |
 
 ---
 
 ## Étape 5 : Tests de sécurité de la partie 1
 
+Les six tests demandés portent sur des fonctions qui n'existent pas encore : ils ne peuvent donc pas être écrits.
+
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Non testable : pas de jeton de réinitialisation |
+| Jeton de réinitialisation déjà utilisé | Refusé | Non testable : pas de jeton de réinitialisation |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Non testable : pas de page de demande |
+| Plusieurs demandes rapprochées | Limite appliquée | Non testable : pas de page de demande |
+| Accès au journal avec un compte non administrateur | Refus (403) | Non testable : pas d'écran journal |
+| Changement de statut non autorisé par un utilisateur | Refus | Non testable : pas de statut |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** `composer test` passe avec 70 tests et 149 assertions (PHPUnit 9.6). Ils couvrent les contrôleurs Propriétaire, Animal, Consultation et Profil, les en-têtes de sécurité, la configuration, les commandes de migration, le refus d'un jeton CSRF invalide et le refus d'accès aux routes réservées au gestionnaire par un rôle non autorisé (`RoleMiddlewareTest`, `RoleAccessMiddlewareTest`).
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
 - [ ] `schema.sql` et `seed.sql` à jour
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** ea6dfeef642d1f33e89ed70b022f4103c2930771 (09/12/2026)
 
 ---
 
 ## Usage de l'IA
 
-Une ligne par usage significatif (génération de code, correction d'erreur, explication, idée de conception).
-
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Niveau 1–2 (CRUD) | Assistant de code | Aider à écrire les contrôleurs et les vues des propriétaires, des animaux et des consultations | `composer test` et `composer analyse` ; essai dans le navigateur sur chaque écran | Messages de validation réécrits en français simple ; jetons CSRF ajoutés aux formulaires que l'IA avait laissés sans jeton |
+| Niveau 2 (suivi) | Assistant de code | Aider à remplir le fichier d'avancement du niveau 2 | Relecture du code de chaque case avant de la cocher | Lignes « prix, total, statut, annulation » marquées « sans objet » car VetCare n'a pas de commandes |
+| Niveau 3 (partie 1) | Assistant de code | Savoir quelles fonctions de la partie 1 existent déjà dans le dépôt | Recherche de `reset`, `token`, `email_verified`, `AuditLog` dans tout le dépôt | Toutes les cases laissées décochées : le code ne contient encore aucune de ces fonctions |
+| Niveau 3 (partie 1) | Assistant de code | Proposer un découpage du travail entre les deux membres | Discussion entre les deux membres | Découpage réécrit pour suivre les fichiers déjà tenus par chacun |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+L'IA a proposé de cocher les cases des étapes 1 à 3 (« mot de passe oublié », « vérification e-mail », « journal ») parce que ces fonctions sont habituelles dans une application web. Nous l'avons repéré en cherchant les mots `reset`, `token`, `email_verified_at` et `AuditLog` dans le dépôt : aucune de ces fonctions n'est écrite. Un fichier de suivi doit décrire notre code, pas un code habituel. Les cases sont restées décochées.
 
 ---
 
 ## Journal de séance
 
-Une ligne par séance de travail.
-
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 07/12/2026 | … | Mise en place du projet FlightPHP, connexion et déconnexion avec mot de passe haché, rôles et routes protégées, début des propriétaires | CRUD animaux et consultations | Aucun |
+| 08/12/2026 | … | CRUD propriétaires, animaux et consultations ; tri, recherche et filtres côté serveur ; page de profil | Tableau de bord, messages de succès, `deleted_at` | Aucun |
+| 09/12/2026 | … | Jeu de tests PHPUnit (70 tests), relecture du niveau 2, début de la lecture du niveau 3 | Toute la partie 1 : mot de passe oublié, vérification e-mail, journal | Le `seed.sql` ne donne pas le mot de passe annoncé |
 
 ---
 
@@ -177,17 +193,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Niveau 2 : propriétaires, base de données, scripts SQL. Partie 1 : rien de commencé. Proposition à valider : table des jetons et mot de passe oublié. |
+| Membre 2 (ETU 2) | Niveau 2 : animaux, consultations, interface, profil. Partie 1 : rien de commencé. Proposition à valider : vérification de l'e-mail, journal des actions et écran `/admin/journal`. |
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** …
+**Points réussis :** le niveau 2 tient debout : les trois CRUD fonctionnent, la recherche, le tri et les filtres sont faits côté serveur, les formulaires portent un jeton CSRF, les routes sont protégées par le rôle, et 70 tests passent.
 
-**Difficultés principales :** …
+**Difficultés principales :** le temps. La partie 1 n'est pas commencée et demande trois fonctions complètes, dont une vérification d'e-mail qui oblige à choisir une méthode d'envoi. Le `seed.sql` avec une empreinte de mot de passe fausse nous a aussi fait perdre du temps au démarrage.
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** protéger une page ne suffit pas : il faut aussi vérifier chaque donnée reçue. Un utilisateur connecté peut envoyer n'importe quel formulaire, donc le serveur contrôle le jeton CSRF et le rôle à chaque envoi, et pas seulement à l'affichage de la page.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** le choix de la durée de vie d'un jeton de réinitialisation ; comment traiter l'étape 4 quand le projet n'a pas de commandes ; la méthode d'envoi d'e-mail attendue pour la démonstration.
