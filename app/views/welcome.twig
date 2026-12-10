@@ -4,187 +4,415 @@
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
-    main { max-width: 1080px; }
+    :root {
+        --bg: #f7f3ee;
+        --panel: #ffffff;
+        --text: #3b2a20;
+        --muted: #8a7565;
+        --accent: #8b5a3c;
+        --border: #ece3d8;
+    }
 
-    .home-hero {
+    body { background: #f7f3ee; color: #3b2a20; }
+    header { display: none; }
+    main { max-width: 1200px; margin: 0 auto; padding: 1.25rem; }
+
+    .shell {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 2.5rem;
-        align-items: center;
-        padding: 1.5rem 0 2.5rem;
-    }
-    .home-hero .eyebrow {
-        color: var(--accent);
-        font-size: 0.85rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        margin: 0 0 0.75rem;
-    }
-    .home-hero h1 {
-        margin: 0 0 0.6rem;
-        font-size: 2.6rem;
-        line-height: 1.15;
-        letter-spacing: -0.01em;
-    }
-    .home-hero .lead {
-        color: var(--muted);
-        font-size: 1.05rem;
-        margin: 0 0 1.25rem;
-        max-width: 34rem;
-    }
-    .home-hero .greeting {
-        color: var(--text);
-        font-size: 0.95rem;
-        margin: 0 0 1.5rem;
-    }
-    .home-hero .greeting span { color: var(--accent); font-weight: 600; }
-    .home-hero .media img {
-        width: 100%;
-        height: 100%;
-        min-height: 260px;
-        object-fit: cover;
-        border-radius: 16px;
-        border: 1px solid var(--border);
-        display: block;
+        grid-template-columns: 224px minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: stretch;
     }
 
-    .home-actions {
+    /* ---------- Sidebar ---------- */
+    .side {
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        border-radius: 22px;
+        padding: 1.15rem 0.9rem;
         display: flex;
-        gap: 0.75rem;
-        flex-wrap: wrap;
+        flex-direction: column;
+        gap: 0.2rem;
+        transition: padding 0.15s ease;
     }
-    .home-actions a {
-        display: inline-block;
-        padding: 0.6rem 1.1rem;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        color: var(--text);
-        text-decoration: none;
-        font-size: 0.9rem;
-        transition: border-color 0.15s ease, background 0.15s ease;
+    .nav-toggle {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
     }
-    .home-actions a:hover { border-color: var(--accent); text-decoration: none; }
-    .home-actions a.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #fff;
-        font-weight: 600;
+    .side-head {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.9rem;
     }
-    .home-actions a.primary:hover { filter: brightness(1.1); }
-
-    .home-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 1rem;
-        margin-top: 0.5rem;
+    .side-head .brand {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        min-width: 0;
     }
-    .home-card {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 1.4rem 1.3rem;
-        text-decoration: none;
-        color: var(--text);
-        transition: border-color 0.15s ease, transform 0.15s ease;
+    .side-head .brand img {
         display: block;
-    }
-    .home-card:hover {
-        border-color: var(--accent);
-        text-decoration: none;
-        transform: translateY(-2px);
-    }
-    .home-card .icon {
-        width: 36px;
-        height: 36px;
+        width: 112px;
+        height: auto;
         border-radius: 8px;
-        background: rgba(61, 139, 253, 0.12);
-        color: var(--accent);
+    }
+    .burger {
+        flex: 0 0 28px;
+        width: 28px;
+        height: 28px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.1rem;
-        margin-bottom: 0.9rem;
+        border-radius: 8px;
+        background: #f7f1ea;
+        color: #6b5646;
+        font-size: 0.95rem;
+        cursor: pointer;
+        user-select: none;
     }
-    .home-card h2 {
-        margin: 0 0 0.35rem;
-        font-size: 1.05rem;
+    .burger:hover { background: #efe5d9; color: #5a3e2b; }
+    .side a.item,
+    .side form button {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0.7rem;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: #6b5646;
+        font: inherit;
+        font-size: 0.9rem;
         font-weight: 600;
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+        width: 100%;
+        transition: background 0.15s ease, color 0.15s ease;
     }
-    .home-card p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 0.88rem;
-        line-height: 1.45;
+    .side a.item .ic,
+    .side form button .ic {
+        flex: 0 0 26px;
+        text-align: center;
+        font-size: 1rem;
+    }
+    .side a.item:hover,
+    .side form button:hover { background: #f7f1ea; color: #5a3e2b; text-decoration: none; }
+    .side a.item.active { background: #8b5a3c; color: #ffffff; }
+    .side .bottom { margin-top: auto; }
+    .side .sep { height: 1px; background: #f0e7dc; margin: 0.55rem 0.3rem; }
+    .side form { margin: 0; }
+
+    /* ---------- Menu replié ---------- */
+    #nav-toggle:checked ~ .shell { grid-template-columns: 96px minmax(0, 1fr); }
+    #nav-toggle:checked ~ .shell .side { padding: 1.15rem 0.6rem; }
+    #nav-toggle:checked ~ .shell .side-head { flex-direction: column-reverse; gap: 0.7rem; }
+    #nav-toggle:checked ~ .shell .side-head .brand img { width: 58px; }
+    #nav-toggle:checked ~ .shell .side .lbl { display: none; }
+    #nav-toggle:checked ~ .shell .side a.item,
+    #nav-toggle:checked ~ .shell .side form button {
+        justify-content: center;
+        padding: 0.6rem 0.35rem;
+    }
+    #nav-toggle:checked ~ .shell .side a.item .ic,
+    #nav-toggle:checked ~ .shell .side form button .ic { flex-basis: auto; }
+
+    /* ---------- Content ---------- */
+    .content { min-width: 0; display: flex; flex-direction: column; gap: 1.15rem; }
+
+    .topbar {
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        border-radius: 16px;
+        padding: 0.6rem 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+    }
+    .topbar form { flex: 1; margin: 0; display: flex; }
+    .topbar input {
+        width: 100%;
+        border: 0;
+        background: #f6f0e8;
+        border-radius: 10px;
+        padding: 0.6rem 0.9rem;
+        font: inherit;
+        font-size: 0.9rem;
+        color: #3b2a20;
+        outline: none;
+        transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .topbar input::placeholder { color: #a98b74; }
+    .topbar input:focus { background: #ffffff; box-shadow: 0 0 0 3px rgba(139, 90, 60, 0.18); }
+    .topbar .who {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #5a3e2b;
+        white-space: nowrap;
+    }
+    .avatar {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        border-radius: 50%;
+        background: #8b5a3c;
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-transform: uppercase;
+        overflow: hidden;
+    }
+    .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
     }
 
-    .home-section-title {
-        font-size: 0.85rem;
-        color: var(--muted);
+    /* ---------- Board : 4 blocs + image ---------- */
+    .board {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 14px 30px rgba(90, 62, 43, 0.08);
+    }
+
+    .modules {
+        padding: 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .card {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        border-radius: 16px;
+        padding: 1rem 1.1rem;
+        color: #ffffff;
+        text-decoration: none;
+        box-shadow: 0 8px 18px rgba(90, 62, 43, 0.12);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px rgba(90, 62, 43, 0.2);
+    }
+    .card.c1 { background: linear-gradient(135deg, #8b5a3c, #6f4a34); }
+    .card.c2 { background: linear-gradient(135deg, #a97c58, #8b5a3c); }
+    .card.c3 { background: linear-gradient(135deg, #5a3e2b, #3f2b1e); }
+    .card .icon {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+    }
+    .card .txt { flex: 1; min-width: 0; }
+    .card h2 { margin: 0 0 0.15rem; font-size: 1rem; color: #ffffff; }
+    .card p { margin: 0; font-size: 0.82rem; line-height: 1.4; color: rgba(255, 255, 255, 0.82); }
+    .card .arrow { font-size: 1.1rem; color: rgba(255, 255, 255, 0.75); }
+
+    .account {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        flex-wrap: wrap;
+        border: 1px solid #ece3d8;
+        border-radius: 16px;
+        padding: 1rem 1.1rem;
+        background: #fdfaf6;
+    }
+    .account .icon {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #f3ece4;
+        color: #8b5a3c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        overflow: hidden;
+    }
+    .account .icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+    }
+    .account .txt { flex: 1; min-width: 140px; }
+    .account h2 { margin: 0 0 0.15rem; font-size: 1rem; color: #3b2a20; }
+    .account .role {
+        margin: 0;
+        font-size: 0.72rem;
+        color: #a98b74;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        margin: 0 0 1rem;
-        font-weight: 600;
+        font-weight: 700;
+    }
+    .account .btn {
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        background: #8b5a3c;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.82rem;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: filter 0.15s ease;
+    }
+    .account .btn:hover { text-decoration: none; filter: brightness(1.08); }
+    .account .btn.ghost {
+        background: #ffffff;
+        border: 1px solid #e2d5c6;
+        color: #5a3e2b;
     }
 
-    @media (max-width: 720px) {
-        .home-hero { grid-template-columns: 1fr; gap: 1.5rem; }
-        .home-hero h1 { font-size: 2rem; }
-        .home-hero .media img { min-height: 200px; }
+    .visual {
+        position: relative;
+        background: #f7f1ea;
+        min-height: 320px;
+    }
+    .visual img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+    }
+
+    @media (max-width: 820px) {
+        .shell, #nav-toggle:checked ~ .shell { grid-template-columns: 1fr; }
+        .side {
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.75rem;
+        }
+        .side-head { margin: 0 0.4rem 0 0; }
+        .side-head .brand { justify-content: flex-start; }
+        .side-head .brand img, #nav-toggle:checked ~ .shell .side-head .brand img { width: 76px; }
+        #nav-toggle:checked ~ .shell .side-head { flex-direction: row; gap: 0.4rem; }
+        #nav-toggle:checked ~ .shell .side { padding: 0.75rem; }
+        .side .bottom { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+        .side .sep { display: none; }
+        .side a.item, .side form button { width: auto; padding: 0.45rem 0.6rem; font-size: 0.85rem; }
+        .side a.item .ic, .side form button .ic { flex-basis: auto; }
+        .board { grid-template-columns: 1fr; }
+        .visual { min-height: 230px; order: 2; }
+        .modules { order: 1; }
+        .topbar .who { display: none; }
+        .account { align-items: flex-start; }
     }
 </style>
 {% endblock %}
 
 {% block body %}
-<section class="home-hero">
-    <div>
-        <p class="eyebrow">VetCare</p>
-        <h1>Gestion clinique vétérinaire</h1>
-        <p class="lead">
-            Propriétaires, animaux et consultations — tout au même endroit,
-            simplement.
-        </p>
+<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Ouvrir ou fermer le menu">
+<div class="shell">
+    <aside class="side">
+        <div class="side-head">
+            <a class="brand" href="{{ base_url }}" aria-label="VetCare">
+                <img src="{{ base_url }}img/logo.png" alt="VetCare">
+            </a>
+            <label class="burger" for="nav-toggle" title="Ouvrir ou fermer le menu" aria-label="Ouvrir ou fermer le menu">☰</label>
+        </div>
+
+        <a class="item active" href="{{ base_url }}" title="Accueil"><span class="ic">⌂</span> <span class="lbl">Accueil</span></a>
+        <a class="item" href="{{ base_url }}proprietaires" title="Propriétaires"><span class="ic">👤</span> <span class="lbl">Propriétaires</span></a>
+        <a class="item" href="{{ base_url }}animaux" title="Animaux"><span class="ic">🐾</span> <span class="lbl">Animaux</span></a>
+        <a class="item" href="{{ base_url }}consultations" title="Consultations"><span class="ic">📋</span> <span class="lbl">Consultations</span></a>
 
         {% if session_user %}
-            <p class="greeting">
-                Bonjour <span>{{ session_user.prenom }} {{ session_user.nom }}</span>
-                ({{ session_user.role }}).
-            </p>
+            <div class="bottom">
+                <div class="sep"></div>
+                <a class="item" href="{{ base_url }}profil" title="Mon profil"><span class="ic">⚙</span> <span class="lbl">Mon profil</span></a>
+                <form method="POST" action="{{ base_url }}logout">
+                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                    <button type="submit" title="Déconnexion"><span class="ic">⎋</span> <span class="lbl">Déconnexion</span></button>
+                </form>
+            </div>
         {% endif %}
+    </aside>
 
-        <div class="home-actions">
-            <a class="primary" href="{{ base_url }}proprietaires">Ouvrir les propriétaires</a>
-            <a href="{{ base_url }}consultations">Consultations</a>
-            <a href="{{ base_url }}profil">Mon profil</a>
+    <div class="content">
+        <div class="topbar">
+            <form method="GET" action="{{ base_url }}proprietaires">
+                <input type="search" name="recherche" placeholder="Rechercher un propriétaire…" aria-label="Rechercher un propriétaire">
+            </form>
+            {% if session_user %}
+                <span class="who">{{ session_user.prenom }} {{ session_user.nom }}</span>
+                <span class="avatar" aria-hidden="true">
+                    <img src="{{ base_url }}img/koto.png" alt="">
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="board">
+            <div class="modules">
+                <a class="card c1" href="{{ base_url }}proprietaires">
+                    <span class="icon">👤</span>
+                    <span class="txt">
+                        <h2>Propriétaires</h2>
+                        <p>Fiches et coordonnées des propriétaires.</p>
+                    </span>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+                <a class="card c2" href="{{ base_url }}animaux">
+                    <span class="icon">🐾</span>
+                    <span class="txt">
+                        <h2>Animaux</h2>
+                        <p>Suivi des animaux et de leurs informations.</p>
+                    </span>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+                <a class="card c3" href="{{ base_url }}consultations">
+                    <span class="icon">📋</span>
+                    <span class="txt">
+                        <h2>Consultations</h2>
+                        <p>Historique et suivi des consultations.</p>
+                    </span>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+                <div class="account">
+                    <span class="icon"><img src="{{ base_url }}img/koto.png" alt="Photo de profil"></span>
+                    <span class="txt">
+                        <h2>Votre compte</h2>
+                        {% if session_user %}<p class="role">{{ session_user.role }}</p>{% endif %}
+                    </span>
+                    <a class="btn" href="{{ base_url }}profil">Mon profil</a>
+                    <a class="btn ghost" href="{{ base_url }}consultations">Mes consultations</a>
+                </div>
+            </div>
+
+            <div class="visual">
+                <img src="{{ base_url }}img/3.png" alt="Chien et chat suivis par VetCare">
+            </div>
         </div>
     </div>
-
-    <div class="media">
-        <img src="{{ base_url }}img/3.png" alt="VetCare">
-    </div>
-</section>
-
-<p class="home-section-title">Modules</p>
-<div class="home-grid">
-    <a class="home-card" href="{{ base_url }}proprietaires">
-        <div class="icon">👤</div>
-        <h2>Propriétaires</h2>
-        <p>Fiches et coordonnées des propriétaires.</p>
-    </a>
-    <a class="home-card" href="{{ base_url }}animaux">
-        <div class="icon">🐾</div>
-        <h2>Animaux</h2>
-        <p>Suivi des animaux et de leurs informations.</p>
-    </a>
-    <a class="home-card" href="{{ base_url }}consultations">
-        <div class="icon">📋</div>
-        <h2>Consultations</h2>
-        <p>Historique et suivi des consultations.</p>
-    </a>
-    <a class="home-card" href="{{ base_url }}profil">
-        <div class="icon">⚙️</div>
-        <h2>Mon profil</h2>
-        <p>Gérer votre compte et vos préférences.</p>
-    </a>
 </div>
 {% endblock %}
