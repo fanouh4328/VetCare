@@ -8,6 +8,12 @@
 <div class="card">
     <h1>{{ animal.nom }}</h1>
 
+    {% if animal.photo %}
+        <img class="photo-large" src="{{ base_url }}uploads/{{ animal.photo }}" alt="Photo de {{ animal.nom }}">
+    {% else %}
+        <div class="photo-large photo-large-placeholder" aria-hidden="true">🐾</div>
+    {% endif %}
+
     {% if error %}
         <p class="flash-error"><strong>{{ error }}</strong></p>
     {% endif %}

@@ -13,11 +13,10 @@
 
     <h1>Animaux</h1>
 
-    <p>
-        <a href="{{ base_url }}animaux/create">Ajouter un animal</a>
-        ·
-        <a href="{{ base_url }}consultations">Voir les consultations</a>
-    </p>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}animaux/create">Ajouter un animal</a>
+        <a class="btn" href="{{ base_url }}consultations">Voir les consultations</a>
+    </div>
 
     <form class="search-form" method="GET" action="{{ base_url }}animaux">
         <input
@@ -44,9 +43,11 @@
             <p>Aucun animal enregistré.</p>
         {% endif %}
     {% else %}
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
+                    <th>Photo</th>
                     <th>Nom</th>
                     <th>Espèce</th>
                     <th>Race</th>
@@ -60,6 +61,13 @@
             <tbody>
                 {% for animal in animaux %}
                     <tr>
+                        <td>
+                            {% if animal.photo %}
+                                <img class="thumb" src="{{ base_url }}uploads/{{ animal.photo }}" alt="Photo de {{ animal.nom }}">
+                            {% else %}
+                                <span class="thumb" title="Pas de photo">🐾</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <a href="{{ base_url }}animaux/{{ animal.id }}">{{ animal.nom }}</a>
                         </td>
@@ -88,6 +96,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
 
     <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>

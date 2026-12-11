@@ -13,15 +13,15 @@
 
     <h1>Consultations</h1>
 
-    <p>
-        <a href="{{ base_url }}consultations/new">Ajouter une consultation</a>
-        ·
-        <a href="{{ base_url }}animaux">Voir les animaux</a>
-    </p>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}consultations/new">Ajouter une consultation</a>
+        <a class="btn" href="{{ base_url }}animaux">Voir les animaux</a>
+    </div>
 
     {% if consultations is empty %}
         <p>Aucune consultation enregistrée.</p>
     {% else %}
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -72,6 +72,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
 
     <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>

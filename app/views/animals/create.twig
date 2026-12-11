@@ -8,8 +8,15 @@
 <div class="card">
     <h1>Ajouter un animal</h1>
 
-    <form method="POST" action="{{ base_url }}animaux">
+    <form method="POST" action="{{ base_url }}animaux" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="photo">Photo</label>
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+            <p class="muted">JPG, PNG, WEBP ou GIF · 2 Mo maximum.</p>
+            {% if errors.photo %}<p class="error">{{ errors.photo }}</p>{% endif %}
+        </div>
 
         <div>
             <label for="proprietaire_id">Propriétaire</label>

@@ -8,8 +8,20 @@
 <div class="card">
     <h1>Modifier {{ animal.nom }}</h1>
 
-    <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}">
+    <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="photo">Photo</label>
+            {% if values.photo %}
+                <div class="photo-preview">
+                    <img src="{{ base_url }}uploads/{{ values.photo }}" alt="Photo actuelle">
+                </div>
+            {% endif %}
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+            <p class="muted">Choisir une image remplace la photo actuelle. JPG, PNG, WEBP ou GIF · 2 Mo maximum.</p>
+            {% if errors.photo %}<p class="error">{{ errors.photo }}</p>{% endif %}
+        </div>
 
         <div>
             <label for="proprietaire_id">Propriétaire</label>

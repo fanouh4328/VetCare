@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Animal;
+use App\Utils\PhotoStorage;
 use DateTime;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\net\Request;
+use flight\net\UploadedFile;
 use flight\Session;
 
 /**
@@ -38,7 +41,7 @@ class AnimalController
     {
         $search = $this->searchTerm();
 
-        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance,'
+        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance, a.photo,'
             . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
             . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id';
 
@@ -77,6 +80,7 @@ class AnimalController
             'race' => '',
             'sexe' => '',
             'date_naissance' => '',
+            'photo' => '',
         ], []);
     }
 
@@ -99,11 +103,23 @@ class AnimalController
             'race' => trim((string) ($data->race ?? '')),
             'sexe' => trim((string) ($data->sexe ?? '')),
             'date_naissance' => trim((string) ($data->date_naissance ?? '')),
+            'photo' => '',
         ];
 
         $errors = $this->validate($values);
 
         if ($errors !== []) {
+            $this->renderForm('animals/create', $values, $errors);
+            return;
+        }
+
+        [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
+            $this->photoEnvoyee($this->app->request()),
+            'animaux'
+        );
+
+        if ($erreurPhoto !== null) {
+            $errors['photo'] = $erreurPhoto;
             $this->renderForm('animals/create', $values, $errors);
             return;
         }
@@ -115,6 +131,11 @@ class AnimalController
         $animal->race = $values['race'] !== '' ? $values['race'] : null;
         $animal->sexe = $values['sexe'] !== '' ? $values['sexe'] : null;
         $animal->date_naissance = $values['date_naissance'] !== '' ? $values['date_naissance'] : null;
+
+        if ($cheminPhoto !== null) {
+            $animal->photo = $cheminPhoto;
+        }
+
         $animal->save();
 
         $this->app->redirect('/animaux/' . $animal->id);
@@ -178,11 +199,23 @@ class AnimalController
             'race' => trim((string) ($data->race ?? '')),
             'sexe' => trim((string) ($data->sexe ?? '')),
             'date_naissance' => trim((string) ($data->date_naissance ?? '')),
+            'photo' => '',
         ];
 
         $errors = $this->validate($values);
 
         if ($errors !== []) {
+            $this->renderForm('animals/edit', $values, $errors, $animal);
+            return;
+        }
+
+        [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
+            $this->photoEnvoyee($this->app->request()),
+            'animaux'
+        );
+
+        if ($erreurPhoto !== null) {
+            $errors['photo'] = $erreurPhoto;
             $this->renderForm('animals/edit', $values, $errors, $animal);
             return;
         }
@@ -193,6 +226,17 @@ class AnimalController
         $animal->race = $values['race'] !== '' ? $values['race'] : null;
         $animal->sexe = $values['sexe'] !== '' ? $values['sexe'] : null;
         $animal->date_naissance = $values['date_naissance'] !== '' ? $values['date_naissance'] : null;
+
+        if ($cheminPhoto !== null) {
+            $anciennePhoto = $animal->photo;
+
+            if (is_string($anciennePhoto)) {
+                PhotoStorage::supprimer($anciennePhoto);
+            }
+
+            $animal->photo = $cheminPhoto;
+        }
+
         $animal->save();
 
         $this->app->redirect('/animaux/' . $animalId);
@@ -236,6 +280,12 @@ class AnimalController
             return;
         }
 
+        $anciennePhoto = $animal->photo;
+
+        if (is_string($anciennePhoto)) {
+            PhotoStorage::supprimer($anciennePhoto);
+        }
+
         $animal->delete();
 
         $this->app->redirect('/animaux');
@@ -265,7 +315,7 @@ class AnimalController
     }
 
     /**
-     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string} $values
+     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string, photo: string} $values
      * @param array<string, string>                                                                                            $errors
      */
     private function renderForm(string $template, array $values, array $errors, ?Animal $animal = null): void
@@ -282,7 +332,7 @@ class AnimalController
     }
 
     /**
-     * @return array{proprietaire_id: int, nom: string, espece: string, race: string, sexe: string, date_naissance: string}
+     * @return array{proprietaire_id: int, nom: string, espece: string, race: string, sexe: string, date_naissance: string, photo: string}
      */
     private function valuesFromAnimal(Animal $animal): array
     {
@@ -293,6 +343,7 @@ class AnimalController
             'race' => (string) $animal->race,
             'sexe' => (string) $animal->sexe,
             'date_naissance' => (string) $animal->date_naissance,
+            'photo' => (string) $animal->photo,
         ];
     }
 
@@ -320,7 +371,7 @@ class AnimalController
     }
 
     /**
-     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string} $values
+     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string, photo: string} $values
      *
      * @return array<string, string>
      */
@@ -391,5 +442,13 @@ class AnimalController
         $this->session->set('csrf_token', $token);
 
         return $token;
+    }
+
+    private function photoEnvoyee(Request $request): ?UploadedFile
+    {
+        $fichiers = $request->getUploadedFiles();
+        $fichier = $fichiers['photo'] ?? null;
+
+        return $fichier instanceof UploadedFile ? $fichier : null;
     }
 }
