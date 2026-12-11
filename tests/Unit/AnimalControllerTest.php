@@ -178,35 +178,10 @@ class AnimalControllerTest extends TestCase
         $controller->update('1');
     }
 
-    public function testDestroyRefusesToDeleteAnAnimalWithConsultations(): void
+    public function testDestroyMovesAnAnimalWithConsultationsToTheTrash(): void
     {
         $db = $this->createVetCareDatabase();
         $this->addConsultation($db);
-
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render', 'halt', 'request', 'redirect'])
-            ->getMock();
-
-        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
-        $app->expects($this->once())
-            ->method('render')
-            ->with('animals/show', $this->callback(static function (array $data): bool {
-                return is_string($data['error'])
-                    && strpos($data['error'], 'Suppression impossible') === 0;
-            }));
-        $app->expects($this->never())->method('redirect');
-
-        $controller = new AnimalController($app, $db, $this->mockSession('token'));
-        $controller->destroy('1');
-
-        $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux WHERE id = 1');
-        $this->assertSame(1, $count);
-    }
-
-    public function testDestroyDeletesAnAnimalWithoutConsultations(): void
-    {
-        $db = $this->createVetCareDatabase();
 
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
@@ -221,8 +196,155 @@ class AnimalControllerTest extends TestCase
         $controller = new AnimalController($app, $db, $this->mockSession('token'));
         $controller->destroy('1');
 
+        $this->assertNotNull($db->fetchField('SELECT deleted_at FROM animaux WHERE id = 1'));
+
+        $action = $db->fetchField('SELECT action FROM journal_actions WHERE entite = ?', ['animal']);
+        $this->assertSame('corbeille', $action);
+    }
+
+    public function testIndexHidesAnimalsInTheTrash(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE animaux SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery([]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                return $data['animaux'] === [];
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
+    public function testRestaurerRestoresTheAnimalAndLogsIt(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE animaux SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/corbeille?type=animaux');
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->restaurer('1');
+
+        $this->assertNull($db->fetchField('SELECT deleted_at FROM animaux WHERE id = 1'));
+
+        $action = $db->fetchField('SELECT action FROM journal_actions WHERE entite = ?', ['animal']);
+        $this->assertSame('restauration', $action);
+    }
+
+    public function testSupprimerDefinitivementIsRefusedForANonAdmin(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE animaux SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, "Action réservée à l'administrateur.");
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux WHERE id = 1');
+        $this->assertSame(1, $count);
+    }
+
+    public function testSupprimerDefinitivementIsRefusedWithConsultations(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db);
+
+        $db->runQuery(
+            'UPDATE animaux SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(409, $this->stringContains('Suppression définitive impossible'));
+
+        $controller = new AnimalController(
+            $app,
+            $db,
+            $this->mockSession('token', 'administrateur')
+        );
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux WHERE id = 1');
+        $this->assertSame(1, $count);
+    }
+
+    public function testSupprimerDefinitivementDeletesForTheAdminAndLogsIt(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE animaux SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/corbeille?type=animaux');
+
+        $controller = new AnimalController(
+            $app,
+            $db,
+            $this->mockSession('token', 'administrateur')
+        );
+        $controller->supprimerDefinitivement('1');
+
         $count = (int) $db->fetchField('SELECT COUNT(*) FROM animaux WHERE id = 1');
         $this->assertSame(0, $count);
+
+        $journal = $db->fetchRow('SELECT action, entite, entite_id, utilisateur_id FROM journal_actions');
+        $this->assertInstanceOf(Collection::class, $journal);
+        $this->assertSame('suppression_definitive', $journal->getData()['action']);
+        $this->assertSame(1, (int) $journal->getData()['entite_id']);
     }
 
     public function testIndexListsAnimalsWithTheirOwner(): void
@@ -472,7 +594,7 @@ class AnimalControllerTest extends TestCase
         $this->assertSame(1, $count);
     }
 
-    private function mockSession(string $csrfToken): Session
+    private function mockSession(string $csrfToken, string $role = 'veterinaire'): Session
     {
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
@@ -480,8 +602,16 @@ class AnimalControllerTest extends TestCase
             ->getMock();
 
         $session->method('get')->willReturnCallback(
-            static function (string $key) use ($csrfToken) {
-                return $key === 'csrf_token' ? $csrfToken : null;
+            static function (string $key) use ($csrfToken, $role) {
+                if ($key === 'csrf_token') {
+                    return $csrfToken;
+                }
+
+                if ($key === 'utilisateur') {
+                    return ['id' => 1, 'nom' => 'Rakoto', 'prenom' => 'Jean', 'role' => $role];
+                }
+
+                return null;
             }
         );
         $session->method('set')->willReturnSelf();

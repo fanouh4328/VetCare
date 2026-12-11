@@ -681,7 +681,7 @@ class ProprietaireControllerTest extends TestCase
         $this->assertSame('Paulo', $db->fetchField('SELECT prenom FROM proprietaires WHERE id = 1'));
     }
 
-    public function testDeleteSetsSuccessFlashAndRedirects(): void
+    public function testDeleteMovesTheOwnerToTheTrashAndLogsIt(): void
     {
         $db = $this->createVetCareDatabase();
 
@@ -703,7 +703,173 @@ class ProprietaireControllerTest extends TestCase
 
         $controller->delete('2');
 
-        $this->assertSame('Propriétaire supprimé avec succès.', $this->sessionStore['flash_message'] ?? null);
+        $this->assertSame('Propriétaire déplacé dans la corbeille.', $this->sessionStore['flash_message'] ?? null);
+
+        $deletedAt = $db->fetchField('SELECT deleted_at FROM proprietaires WHERE id = 2');
+        $this->assertNotNull($deletedAt);
+
+        $journal = $db->fetchRow(
+            'SELECT action, entite, entite_id, utilisateur_id FROM journal_actions'
+        );
+        $this->assertInstanceOf(Collection::class, $journal);
+        $this->assertSame('corbeille', $journal->getData()['action']);
+        $this->assertSame('proprietaire', $journal->getData()['entite']);
+        $this->assertSame(2, (int) $journal->getData()['entite_id']);
+    }
+
+    public function testIndexHidesOwnersInTheTrash(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom, deleted_at) VALUES (?, ?, ?)',
+            ['Zafy', 'Andry', '2026-12-17 10:00:00']
+        );
+
+        $app = $this->createAppWithQuery([]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('proprietaires/index', $this->callback(
+                static function (array $data): bool {
+                    return count($data['proprietaires']) === 1
+                        && $data['proprietaires'][0]['nom'] === 'Rakoto'
+                        && $data['total'] === 1;
+                }
+            ));
+
+        $controller = new ProprietaireController($app, $db, $this->mockSession());
+        $controller->index();
+    }
+
+    public function testRestaurerRestoresTheOwnerAndLogsIt(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE proprietaires SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createAppWithForm(['csrf_token' => 'token-valide']);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/corbeille?type=proprietaires');
+
+        $controller = new ProprietaireController($app, $db, $this->mockSession());
+        $controller->restaurer('1');
+
+        $deletedAt = $db->fetchField('SELECT deleted_at FROM proprietaires WHERE id = 1');
+        $this->assertNull($deletedAt);
+
+        $action = $db->fetchField('SELECT action FROM journal_actions WHERE entite = ?', ['proprietaire']);
+        $this->assertSame('restauration', $action);
+    }
+
+    public function testSupprimerDefinitivementIsRefusedForANonAdmin(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE proprietaires SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createAppWithForm(['csrf_token' => 'token-valide']);
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, "Action réservée à l'administrateur.");
+        $app->expects($this->never())
+            ->method('redirect');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSessionWithRole('veterinaire')
+        );
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM proprietaires WHERE id = 1');
+        $this->assertSame(1, $count);
+    }
+
+    public function testSupprimerDefinitivementDeletesForTheAdminAndLogsIt(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery('DELETE FROM animaux');
+        $db->runQuery(
+            'UPDATE proprietaires SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createAppWithForm(['csrf_token' => 'token-valide']);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/corbeille?type=proprietaires');
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSessionWithRole('administrateur')
+        );
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM proprietaires WHERE id = 1');
+        $this->assertSame(0, $count);
+
+        $journal = $db->fetchRow('SELECT action, entite, entite_id, utilisateur_id FROM journal_actions');
+        $this->assertInstanceOf(Collection::class, $journal);
+        $this->assertSame('suppression_definitive', $journal->getData()['action']);
+        $this->assertSame(1, (int) $journal->getData()['entite_id']);
+        $this->assertSame(1, (int) $journal->getData()['utilisateur_id']);
+    }
+
+    public function testShowReturns404ForAnOwnerInTheTrash(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE proprietaires SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createAppWithQuery([]);
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(404, 'Propriétaire introuvable.');
+
+        $controller = new ProprietaireController($app, $db, $this->mockSession());
+        $controller->show('1');
+    }
+
+    /**
+     * @return Session&MockObject
+     */
+    private function mockSessionWithRole(string $role): Session
+    {
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['set', 'get', 'delete'])
+            ->getMock();
+
+        $session->method('get')->willReturnCallback(
+            static function (string $key, mixed $default = null) use ($role): mixed {
+                if ($key === 'csrf_token') {
+                    return 'token-valide';
+                }
+
+                if ($key === 'utilisateur') {
+                    return ['id' => 1, 'nom' => 'Rakoto', 'prenom' => 'Jean', 'role' => $role];
+                }
+
+                return $default;
+            }
+        );
+        $session->method('set')->willReturnSelf();
+        $session->method('delete')->willReturnSelf();
+
+        return $session;
     }
 
     public function testDeleteRefusesOwnerWithAnimals(): void

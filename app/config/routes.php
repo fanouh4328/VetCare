@@ -12,6 +12,7 @@
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\ConsultationController;
+use App\Controller\CorbeilleController;
 use App\Controller\HomeController;
 use App\Controller\MedicamentController;
 use App\Controller\PostController;
@@ -52,6 +53,11 @@ $router->group('', function (Router $router) use ($config, $app) {
                 // Propriétaires
                 $router->get('/proprietaires', [ProprietaireController::class, 'index']);
                 $router->get('/proprietaires/export', [ProprietaireController::class, 'export']);
+                // Corbeille commune (animaux, propriétaires, médicaments)
+                $router->get('/corbeille', [CorbeilleController::class, 'index']);
+
+                $router->post('/proprietaires/@id:[0-9]+/restaurer', [ProprietaireController::class, 'restaurer']);
+                $router->post('/proprietaires/@id:[0-9]+/supprimer', [ProprietaireController::class, 'supprimerDefinitivement']);
                 $router->get('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'show']);
                 $router->get('/proprietaires/@id:[0-9]+/edit', [ProprietaireController::class, 'edit']);
                 $router->get('/proprietaires/create', [ProprietaireController::class, 'create']);
@@ -66,6 +72,8 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->get('/animaux/@id:[0-9]+', [AnimalController::class, 'show']);
                 $router->get('/animaux/@id:[0-9]+/edit', [AnimalController::class, 'edit']);
                 $router->post('/animaux/@id:[0-9]+/delete', [AnimalController::class, 'destroy']);
+                $router->post('/animaux/@id:[0-9]+/restaurer', [AnimalController::class, 'restaurer']);
+                $router->post('/animaux/@id:[0-9]+/supprimer', [AnimalController::class, 'supprimerDefinitivement']);
                 $router->post('/animaux/@id:[0-9]+', [AnimalController::class, 'update']);
 
                 // Consultations : liste, détail, ajout, modification, suppression
@@ -79,6 +87,8 @@ $router->group('', function (Router $router) use ($config, $app) {
 
                 // Stock de médicaments : liste, ajout, détail, modification, suppression, mouvements
                 $router->get('/medicaments', [MedicamentController::class, 'index']);
+                $router->post('/medicaments/@id:[0-9]+/restaurer', [MedicamentController::class, 'restaurer']);
+                $router->post('/medicaments/@id:[0-9]+/supprimer', [MedicamentController::class, 'supprimerDefinitivement']);
                 $router->get('/medicaments/create', [MedicamentController::class, 'create']);
                 $router->post('/medicaments', [MedicamentController::class, 'store']);
                 $router->get('/medicaments/@id:[0-9]+', [MedicamentController::class, 'show']);

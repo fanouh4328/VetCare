@@ -1,0 +1,117 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Corbeille', 'url': null}
+    ]} %}
+
+    <h1>Corbeille</h1>
+
+    <div class="page-actions">
+        <a class="btn{% if type == 'animaux' %} btn-primary{% endif %}"
+           href="{{ base_url }}corbeille?type=animaux">Animaux</a>
+        <a class="btn{% if type == 'proprietaires' %} btn-primary{% endif %}"
+           href="{{ base_url }}corbeille?type=proprietaires">Propriétaires</a>
+        <a class="btn{% if type == 'medicaments' %} btn-primary{% endif %}"
+           href="{{ base_url }}corbeille?type=medicaments">Médicaments</a>
+    </div>
+
+    {% include 'vetcare/_flash.twig' %}
+
+    <p class="result-count">
+        {% if lignes is empty %}
+            Cette corbeille est vide
+        {% elseif type == 'animaux' %}
+            {{ lignes|length }} animal{% if lignes|length > 1 %}aux{% endif %} dans la corbeille
+        {% elseif type == 'proprietaires' %}
+            {{ lignes|length }} propriétaire{% if lignes|length > 1 %}s{% endif %} dans la corbeille
+        {% else %}
+            {{ lignes|length }} médicament{% if lignes|length > 1 %}s{% endif %} dans la corbeille
+        {% endif %}
+    </p>
+
+    {% if lignes is empty %}
+        <p class="muted">Aucun élément supprimé pour le moment.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                {% if type == 'animaux' %}
+                    <tr>
+                        <th>Nom</th>
+                        <th>Espèce</th>
+                        <th>Propriétaire</th>
+                        <th>Supprimé le</th>
+                        <th>Actions</th>
+                    </tr>
+                {% elseif type == 'proprietaires' %}
+                    <tr>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>Téléphone</th>
+                        <th>Supprimé le</th>
+                        <th>Actions</th>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <th>Nom</th>
+                        <th>Quantité</th>
+                        <th>Prix</th>
+                        <th>Supprimé le</th>
+                        <th>Actions</th>
+                    </tr>
+                {% endif %}
+            </thead>
+
+            <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        {% if type == 'animaux' %}
+                            <td>{{ ligne.nom }}</td>
+                            <td>{{ ligne.espece }}</td>
+                            <td>{{ ligne.proprietaire_prenom }} {{ ligne.proprietaire_nom }}</td>
+                            <td>{{ ligne.deleted_at }}</td>
+                        {% elseif type == 'proprietaires' %}
+                            <td>{{ ligne.nom }}</td>
+                            <td>{{ ligne.prenom }}</td>
+                            <td>{{ ligne.telephone }}</td>
+                            <td>{{ ligne.deleted_at }}</td>
+                        {% else %}
+                            <td>{{ ligne.nom }}</td>
+                            <td>{{ ligne.quantite }}</td>
+                            <td>{{ ligne.prix|number_format(2, ',', ' ') }} Ar</td>
+                            <td>{{ ligne.deleted_at }}</td>
+                        {% endif %}
+
+                        <td>
+                            <div class="row-actions">
+                                <form method="POST"
+                                      action="{{ base_url }}{{ type }}/{{ ligne.id }}/restaurer">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button type="submit">Restaurer</button>
+                                </form>
+
+                                {% if estAdmin %}
+                                    <form method="POST"
+                                          action="{{ base_url }}{{ type }}/{{ ligne.id }}/supprimer"
+                                          onsubmit="return confirm('Supprimer définitivement ? Cette action est irréversible.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                        <button type="submit" class="danger">Supprimer définitivement</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

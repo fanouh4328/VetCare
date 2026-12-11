@@ -1,0 +1,8 @@
+*
+!.gitignore
+!animaux/
+!utilisateurs/
+!proprietaires/
+!animaux/**
+!utilisateurs/**
+!proprietaires/**

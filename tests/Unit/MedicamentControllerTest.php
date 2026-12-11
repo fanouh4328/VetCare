@@ -256,7 +256,7 @@ class MedicamentControllerTest extends TestCase
         $this->assertSame(750.0, (float) $medicament['prix']);
     }
 
-    public function testDestroyRefusesToDeleteAMedicamentWithMovements(): void
+    public function testDestroyMovesAMedicamentWithMovementsToTheTrash(): void
     {
         $db = $this->createVetCareDatabase();
         $this->addMedicament($db);
@@ -265,21 +265,23 @@ class MedicamentControllerTest extends TestCase
         $app = $this->createApp();
         $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
         $app->expects($this->once())
-            ->method('render')
-            ->with('medicaments/show', $this->callback(static function (array $data): bool {
-                return is_string($data['error'])
-                    && strpos($data['error'], 'Suppression impossible') === 0;
-            }));
-        $app->expects($this->never())->method('redirect');
+            ->method('redirect')
+            ->with('/medicaments');
 
         $controller = new MedicamentController($app, $db, $this->mockSession());
         $controller->destroy('1');
 
         $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments WHERE id = 1');
         $this->assertSame(1, $count);
+
+        $deletedAt = $db->fetchField('SELECT deleted_at FROM medicaments WHERE id = 1');
+        $this->assertNotNull($deletedAt);
+
+        $action = $db->fetchField('SELECT action FROM journal_actions WHERE entite = ?', ['medicament']);
+        $this->assertSame('corbeille', $action);
     }
 
-    public function testDestroyDeletesAMedicamentWithoutMovements(): void
+    public function testDestroyMovesAMedicamentWithoutMovementsToTheTrash(): void
     {
         $db = $this->createVetCareDatabase();
         $this->addMedicament($db);
@@ -293,8 +295,143 @@ class MedicamentControllerTest extends TestCase
         $controller = new MedicamentController($app, $db, $this->mockSession());
         $controller->destroy('1');
 
-        $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments');
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments WHERE id = 1');
+        $this->assertSame(1, $count);
+        $this->assertNotNull($db->fetchField('SELECT deleted_at FROM medicaments WHERE id = 1'));
+    }
+
+    public function testIndexHidesMedicamentsInTheTrash(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addMedicament($db, 'Paracétamol');
+
+        $db->runQuery(
+            'INSERT INTO medicaments (nom, quantite, seuil_alerte, prix, deleted_at)
+             VALUES (?, ?, ?, ?, ?)',
+            ['Amoxicilline', 10, 2, 1500.0, '2026-12-17 10:00:00']
+        );
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWithQuery([]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('medicaments/index', $this->callback(static function (array $data): bool {
+                return count($data['medicaments']) === 1
+                    && $data['medicaments'][0]->getData()['nom'] === 'Paracétamol';
+            }));
+
+        $controller = new MedicamentController($app, $db, $this->mockSession());
+        $controller->index();
+    }
+
+    public function testRestaurerRestoresTheMedicamentAndLogsIt(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addMedicament($db, 'Paracétamol');
+
+        $db->runQuery(
+            'UPDATE medicaments SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/corbeille?type=medicaments');
+
+        $controller = new MedicamentController($app, $db, $this->mockSession());
+        $controller->restaurer('1');
+
+        $deletedAt = $db->fetchField('SELECT deleted_at FROM medicaments WHERE id = 1');
+        $this->assertNull($deletedAt);
+
+        $action = $db->fetchField('SELECT action FROM journal_actions WHERE entite = ?', ['medicament']);
+        $this->assertSame('restauration', $action);
+    }
+
+    public function testSupprimerDefinitivementIsRefusedForANonAdmin(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addMedicament($db);
+
+        $db->runQuery(
+            'UPDATE medicaments SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, "Action réservée à l'administrateur.");
+
+        $controller = new MedicamentController($app, $db, $this->mockSession());
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments WHERE id = 1');
+        $this->assertSame(1, $count);
+    }
+
+    public function testSupprimerDefinitivementIsRefusedWhenMovementsExist(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addMedicament($db);
+        $this->addMouvementStock($db);
+
+        $db->runQuery(
+            'UPDATE medicaments SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(409, $this->stringContains('Suppression définitive impossible'));
+
+        $controller = new MedicamentController(
+            $app,
+            $db,
+            $this->mockSession('administrateur')
+        );
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments WHERE id = 1');
+        $this->assertSame(1, $count);
+    }
+
+    public function testSupprimerDefinitivementDeletesForTheAdminAndLogsIt(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addMedicament($db);
+
+        $db->runQuery(
+            'UPDATE medicaments SET deleted_at = ? WHERE id = 1',
+            ['2026-12-17 10:00:00']
+        );
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWith(['csrf_token' => 'token']));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/corbeille?type=medicaments');
+
+        $controller = new MedicamentController(
+            $app,
+            $db,
+            $this->mockSession('administrateur')
+        );
+        $controller->supprimerDefinitivement('1');
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments WHERE id = 1');
         $this->assertSame(0, $count);
+
+        $journal = $db->fetchRow('SELECT action, entite, entite_id, utilisateur_id FROM journal_actions');
+        $this->assertInstanceOf(Collection::class, $journal);
+        $this->assertSame('suppression_definitive', $journal->getData()['action']);
+        $this->assertSame(1, (int) $journal->getData()['entite_id']);
+        $this->assertSame(1, (int) $journal->getData()['utilisateur_id']);
     }
 
     public function testEntreeIncreasesTheStockAndRecordsTheMovement(): void
@@ -417,7 +554,7 @@ class MedicamentControllerTest extends TestCase
     /**
      * @return Session&MockObject
      */
-    private function mockSession(): Session
+    private function mockSession(string $role = 'veterinaire'): Session
     {
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
@@ -425,13 +562,13 @@ class MedicamentControllerTest extends TestCase
             ->getMock();
 
         $session->method('get')->willReturnCallback(
-            static function (string $key) {
+            static function (string $key) use ($role) {
                 if ($key === 'csrf_token') {
                     return 'token';
                 }
 
                 if ($key === 'utilisateur') {
-                    return ['id' => 1, 'nom' => 'Rakoto', 'prenom' => 'Jean', 'role' => 'veterinaire'];
+                    return ['id' => 1, 'nom' => 'Rakoto', 'prenom' => 'Jean', 'role' => $role];
                 }
 
                 return null;

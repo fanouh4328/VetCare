@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Animal;
+use App\Utils\Journal;
 use App\Utils\PhotoStorage;
 use DateTime;
 use flight\database\SimplePdo;
@@ -41,20 +42,22 @@ class AnimalController
     {
         $search = $this->searchTerm();
 
+        // Les animaux de la corbeille restent hors de la liste.
         $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance, a.photo,'
             . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
-            . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id';
+            . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
+            . ' WHERE a.deleted_at IS NULL';
 
         $params = [];
 
         if ($search !== '') {
             $pattern = '%' . $this->escapeLike($search) . '%';
 
-            $sql .= " WHERE a.nom LIKE ? ESCAPE '\\'"
+            $sql .= " AND (a.nom LIKE ? ESCAPE '\\'"
                 . " OR a.espece LIKE ? ESCAPE '\\'"
                 . " OR a.race LIKE ? ESCAPE '\\'"
                 . " OR p.nom LIKE ? ESCAPE '\\'"
-                . " OR p.prenom LIKE ? ESCAPE '\\'";
+                . " OR p.prenom LIKE ? ESCAPE '\\')";
 
             $params = [$pattern, $pattern, $pattern, $pattern, $pattern];
         }
@@ -158,10 +161,9 @@ class AnimalController
      */
     public function edit($id): void
     {
-        $animal = new Animal($this->db);
-        $animal->find((int) $id);
+        $animal = $this->trouverActif((int) $id);
 
-        if (!$animal->isHydrated()) {
+        if ($animal === null) {
             $this->app->halt(404, 'Animal introuvable.');
             return;
         }
@@ -184,10 +186,9 @@ class AnimalController
             return;
         }
 
-        $animal = new Animal($this->db);
-        $animal->find($animalId);
+        $animal = $this->trouverActif($animalId);
 
-        if (!$animal->isHydrated()) {
+        if ($animal === null) {
             $this->app->halt(404, 'Animal introuvable.');
             return;
         }
@@ -257,11 +258,93 @@ class AnimalController
             return;
         }
 
+        $animal = $this->trouverActif($animalId);
+
+        if ($animal === null) {
+            $this->app->halt(404, 'Animal introuvable.');
+            return;
+        }
+
+        // Suppression logique : l'animal part dans la corbeille.
+        $animal->deleted_at = date('Y-m-d H:i:s');
+        $animal->save();
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_CORBEILLE,
+            'animal',
+            $animalId,
+            'Animal : ' . (string) $animal->nom
+        );
+
+        $this->app->redirect('/animaux');
+    }
+
+    /**
+     * Restaure un animal depuis la corbeille.
+     *
+     * @param string|int $id
+     */
+    public function restaurer($id): void
+    {
+        $animalId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
         $animal = new Animal($this->db);
         $animal->find($animalId);
 
-        if (!$animal->isHydrated()) {
-            $this->app->halt(404, 'Animal introuvable.');
+        if (!$animal->isHydrated() || $animal->deleted_at === null) {
+            $this->app->halt(404, 'Animal introuvable dans la corbeille.');
+            return;
+        }
+
+        $animal->deleted_at = null;
+        $animal->save();
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_RESTAURATION,
+            'animal',
+            $animalId,
+            'Animal : ' . (string) $animal->nom
+        );
+
+        $this->app->redirect('/corbeille?type=animaux');
+    }
+
+    /**
+     * Suppression définitive, réservée à l'administrateur.
+     * Refusée si des consultations existent.
+     *
+     * @param string|int $id
+     */
+    public function supprimerDefinitivement($id): void
+    {
+        $animalId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->halt(403, 'Action réservée à l\'administrateur.');
+            return;
+        }
+
+        $animal = new Animal($this->db);
+        $animal->find($animalId);
+
+        if (!$animal->isHydrated() || $animal->deleted_at === null) {
+            $this->app->halt(404, 'Animal introuvable dans la corbeille.');
             return;
         }
 
@@ -271,24 +354,34 @@ class AnimalController
         );
 
         if ($consultations > 0) {
-            $this->renderShow(
-                $animalId,
-                'Suppression impossible : cet animal possède '
+            $this->app->halt(
+                409,
+                'Suppression définitive impossible : cet animal possède '
                 . $consultations
                 . ' consultation(s) enregistrée(s).'
             );
             return;
         }
 
+        $nomAnimal = (string) $animal->nom;
         $anciennePhoto = $animal->photo;
+
+        $animal->delete();
 
         if (is_string($anciennePhoto)) {
             PhotoStorage::supprimer($anciennePhoto);
         }
 
-        $animal->delete();
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_SUPPRESSION_DEFINITIVE,
+            'animal',
+            $animalId,
+            'Animal : ' . $nomAnimal
+        );
 
-        $this->app->redirect('/animaux');
+        $this->app->redirect('/corbeille?type=animaux');
     }
 
     private function renderShow(int $animalId, ?string $error): void
@@ -298,7 +391,7 @@ class AnimalController
             . ' p.telephone AS proprietaire_telephone, p.email AS proprietaire_email,'
             . ' p.adresse AS proprietaire_adresse'
             . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
-            . ' WHERE a.id = ?',
+            . ' WHERE a.id = ? AND a.deleted_at IS NULL',
             [$animalId]
         );
 
@@ -323,7 +416,8 @@ class AnimalController
         $this->app->render($template, [
             'animal' => $animal,
             'proprietaires' => $this->db->fetchAll(
-                'SELECT id, nom, prenom FROM proprietaires ORDER BY nom, prenom'
+                'SELECT id, nom, prenom FROM proprietaires'
+                . ' WHERE deleted_at IS NULL ORDER BY nom, prenom'
             ),
             'values' => $values,
             'errors' => $errors,
@@ -411,7 +505,7 @@ class AnimalController
     private function proprietaireExists(int $proprietaireId): bool
     {
         $count = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM proprietaires WHERE id = ?',
+            'SELECT COUNT(*) FROM proprietaires WHERE id = ? AND deleted_at IS NULL',
             [$proprietaireId]
         );
 
@@ -450,5 +544,42 @@ class AnimalController
         $fichier = $fichiers['photo'] ?? null;
 
         return $fichier instanceof UploadedFile ? $fichier : null;
+    }
+
+    /**
+     * Animal actif (hors corbeille), ou null.
+     */
+    private function trouverActif(int $animalId): ?Animal
+    {
+        $animal = new Animal($this->db);
+        $animal->find($animalId);
+
+        if (!$animal->isHydrated() || $animal->deleted_at !== null) {
+            return null;
+        }
+
+        return $animal;
+    }
+
+    private function utilisateurId(): ?int
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['id'])) {
+            return null;
+        }
+
+        return (int) $utilisateur['id'];
+    }
+
+    private function estAdministrateur(): bool
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['role'])) {
+            return false;
+        }
+
+        return in_array($utilisateur['role'], ['admin', 'administrateur'], true);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Medicament;
 use App\Model\MouvementStock;
+use App\Utils\Journal;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -36,14 +37,15 @@ class MedicamentController
         $query = $this->app->request()->query->getData();
         $search = trim((string) ($query['q'] ?? ''));
 
-        $sql = 'SELECT * FROM medicaments';
+        // Les médicaments de la corbeille restent hors de la liste.
+        $sql = 'SELECT * FROM medicaments WHERE deleted_at IS NULL';
         $params = [];
 
         if ($search !== '') {
             $pattern = '%' . $this->escapeLike($search) . '%';
 
-            $sql .= " WHERE nom LIKE ? ESCAPE '\\'"
-                . " OR description LIKE ? ESCAPE '\\'";
+            $sql .= " AND (nom LIKE ? ESCAPE '\\'"
+                . " OR description LIKE ? ESCAPE '\\')";
 
             $params = [$pattern, $pattern];
         }
@@ -115,10 +117,9 @@ class MedicamentController
      */
     public function edit($id): void
     {
-        $medicament = new Medicament($this->db);
-        $medicament->find((int) $id);
+        $medicament = $this->trouverActif((int) $id);
 
-        if (!$medicament->isHydrated()) {
+        if ($medicament === null) {
             $this->app->halt(404, 'Médicament introuvable.');
             return;
         }
@@ -141,10 +142,9 @@ class MedicamentController
             return;
         }
 
-        $medicament = new Medicament($this->db);
-        $medicament->find($medicamentId);
+        $medicament = $this->trouverActif($medicamentId);
 
-        if (!$medicament->isHydrated()) {
+        if ($medicament === null) {
             $this->app->halt(404, 'Médicament introuvable.');
             return;
         }
@@ -164,7 +164,7 @@ class MedicamentController
     }
 
     /**
-     * Supprime un médicament s'il n'a aucun mouvement de stock.
+     * Déplace un médicament dans la corbeille (suppression logique).
      *
      * @param string|int $id
      */
@@ -178,11 +178,92 @@ class MedicamentController
             return;
         }
 
+        $medicament = $this->trouverActif($medicamentId);
+
+        if ($medicament === null) {
+            $this->app->halt(404, 'Médicament introuvable.');
+            return;
+        }
+
+        $medicament->deleted_at = date('Y-m-d H:i:s');
+        $medicament->save();
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_CORBEILLE,
+            'medicament',
+            $medicamentId,
+            'Médicament : ' . (string) $medicament->nom
+        );
+
+        $this->app->redirect('/medicaments');
+    }
+
+    /**
+     * Restaure un médicament depuis la corbeille.
+     *
+     * @param string|int $id
+     */
+    public function restaurer($id): void
+    {
+        $medicamentId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
         $medicament = new Medicament($this->db);
         $medicament->find($medicamentId);
 
-        if (!$medicament->isHydrated()) {
-            $this->app->halt(404, 'Médicament introuvable.');
+        if (!$medicament->isHydrated() || $medicament->deleted_at === null) {
+            $this->app->halt(404, 'Médicament introuvable dans la corbeille.');
+            return;
+        }
+
+        $medicament->deleted_at = null;
+        $medicament->save();
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_RESTAURATION,
+            'medicament',
+            $medicamentId,
+            'Médicament : ' . (string) $medicament->nom
+        );
+
+        $this->app->redirect('/corbeille?type=medicaments');
+    }
+
+    /**
+     * Suppression définitive, réservée à l'administrateur.
+     * Refusée si des mouvements de stock existent.
+     *
+     * @param string|int $id
+     */
+    public function supprimerDefinitivement($id): void
+    {
+        $medicamentId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->halt(403, 'Action réservée à l\'administrateur.');
+            return;
+        }
+
+        $medicament = new Medicament($this->db);
+        $medicament->find($medicamentId);
+
+        if (!$medicament->isHydrated() || $medicament->deleted_at === null) {
+            $this->app->halt(404, 'Médicament introuvable dans la corbeille.');
             return;
         }
 
@@ -192,18 +273,28 @@ class MedicamentController
         );
 
         if ($mouvements > 0) {
-            $this->renderShow(
-                $medicamentId,
-                'Suppression impossible : ce médicament possède '
+            $this->app->halt(
+                409,
+                'Suppression définitive impossible : ce médicament possède '
                 . $mouvements
                 . ' mouvement(s) de stock enregistré(s).'
             );
             return;
         }
 
+        $nomMedicament = (string) $medicament->nom;
         $medicament->delete();
 
-        $this->app->redirect('/medicaments');
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_SUPPRESSION_DEFINITIVE,
+            'medicament',
+            $medicamentId,
+            'Médicament : ' . $nomMedicament
+        );
+
+        $this->app->redirect('/corbeille?type=medicaments');
     }
 
     /**
@@ -221,10 +312,9 @@ class MedicamentController
             return;
         }
 
-        $medicament = new Medicament($this->db);
-        $medicament->find($medicamentId);
+        $medicament = $this->trouverActif($medicamentId);
 
-        if (!$medicament->isHydrated()) {
+        if ($medicament === null) {
             $this->app->halt(404, 'Médicament introuvable.');
             return;
         }
@@ -436,5 +526,42 @@ class MedicamentController
         $this->session->set('csrf_token', $token);
 
         return $token;
+    }
+
+    /**
+     * Médicament actif (hors corbeille), ou null.
+     */
+    private function trouverActif(int $medicamentId): ?Medicament
+    {
+        $medicament = new Medicament($this->db);
+        $medicament->find($medicamentId);
+
+        if (!$medicament->isHydrated() || $medicament->deleted_at !== null) {
+            return null;
+        }
+
+        return $medicament;
+    }
+
+    private function utilisateurId(): ?int
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['id'])) {
+            return null;
+        }
+
+        return (int) $utilisateur['id'];
+    }
+
+    private function estAdministrateur(): bool
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['role'])) {
+            return false;
+        }
+
+        return in_array($utilisateur['role'], ['admin', 'administrateur'], true);
     }
 }

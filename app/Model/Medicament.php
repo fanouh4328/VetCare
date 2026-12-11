@@ -15,6 +15,7 @@ use flight\ActiveRecord;
  * @property int         $quantite
  * @property int         $seuil_alerte
  * @property float       $prix
+ * @property string|null $deleted_at
  * @property string      $date_creation
  *
  * @link https://docs.flightphp.com/awesome-plugins/active-record

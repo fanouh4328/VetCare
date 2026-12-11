@@ -14,6 +14,7 @@ use flight\ActiveRecord;
  * @property string|null $email
  * @property string|null $adresse
  * @property string|null $photo
+ * @property string|null $deleted_at
  * @property string $date_creation
  */
 class Proprietaire extends ActiveRecord

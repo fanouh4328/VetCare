@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Proprietaire;
+use App\Utils\Journal;
 use App\Utils\PhotoStorage;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -169,7 +170,8 @@ class ProprietaireController
      */
     private function conditionsFiltre(string $recherche, string $filtre): array
     {
-        $conditions = [];
+        // Les propriétaires de la corbeille restent hors de la liste et de l'export.
+        $conditions = ['deleted_at IS NULL'];
         $parametres = [];
 
         if ($recherche !== '') {
@@ -188,19 +190,16 @@ class ProprietaireController
             $conditions[] = "(email IS NULL OR TRIM(email) = '')";
         }
 
-        $where = $conditions !== []
-            ? ' WHERE ' . implode(' AND ', $conditions)
-            : '';
+        $where = ' WHERE ' . implode(' AND ', $conditions);
 
         return [$where, $parametres];
     }
 
     public function show(string $id): void
 {
-    /** @var Proprietaire $proprietaire */
-    $proprietaire = (new Proprietaire($this->db))->find($id);
+    $proprietaire = $this->trouverActif($id);
 
-    if (!$proprietaire->isHydrated()) {
+    if ($proprietaire === null) {
         $this->app->halt(404, 'Propriétaire introuvable.');
         return;
     }
@@ -208,7 +207,7 @@ class ProprietaireController
     $animaux = $this->db->fetchAll(
         'SELECT id, nom, espece, race, photo
          FROM animaux
-         WHERE proprietaire_id = ?
+         WHERE proprietaire_id = ? AND deleted_at IS NULL
          ORDER BY nom ASC, id ASC',
         [$id]
     );
@@ -228,10 +227,9 @@ class ProprietaireController
 
     public function edit(string $id): void
 {
-    /** @var Proprietaire $proprietaire */
-    $proprietaire = (new Proprietaire($this->db))->find($id);
+    $proprietaire = $this->trouverActif($id);
 
-    if (!$proprietaire->isHydrated()) {
+    if ($proprietaire === null) {
         $this->app->halt(404, 'Propriétaire introuvable.');
         return;
     }
@@ -347,10 +345,9 @@ class ProprietaireController
     }
 
     // Recherche du propriétaire
-    /** @var Proprietaire $proprietaire */
-    $proprietaire = (new Proprietaire($this->db))->find($id);
+    $proprietaire = $this->trouverActif($id);
 
-    if (!$proprietaire || !$proprietaire->isHydrated()) {
+    if ($proprietaire === null) {
         $this->app->halt(404, 'Propriétaire introuvable.');
         return;
     }
@@ -557,10 +554,9 @@ public function delete(string $id): void
     }
 
     // Recherche du propriétaire
-    /** @var Proprietaire $proprietaire */
-    $proprietaire = (new Proprietaire($this->db))->find($id);
+    $proprietaire = $this->trouverActif($id);
 
-    if (!$proprietaire->isHydrated()) {
+    if ($proprietaire === null) {
         $this->app->halt(404, 'Propriétaire introuvable.');
         return;
     }
@@ -579,20 +575,181 @@ public function delete(string $id): void
         return;
     }
 
-    // Suppression
-    if (!$proprietaire->delete()) {
-        $this->app->halt(500, 'Erreur lors de la suppression.');
-        return;
-    }
+    // Suppression logique : le propriétaire part dans la corbeille.
+    $nomComplet = trim((string) $proprietaire->prenom . ' ' . (string) $proprietaire->nom);
 
-    $anciennePhoto = $proprietaire->photo;
+    $proprietaire->deleted_at = date('Y-m-d H:i:s');
+    $proprietaire->save();
 
-    if (is_string($anciennePhoto)) {
-        PhotoStorage::supprimer($anciennePhoto);
-    }
+    Journal::noter(
+        $this->db,
+        $this->utilisateurId(),
+        Journal::ACTION_CORBEILLE,
+        'proprietaire',
+        (int) $id,
+        'Propriétaire : ' . $nomComplet
+    );
 
-    $this->setFlash('success', 'Propriétaire supprimé avec succès.');
+    $this->setFlash('success', 'Propriétaire déplacé dans la corbeille.');
 
     $this->app->redirect('/proprietaires');
 }
+
+    /**
+     * Restaure un propriétaire depuis la corbeille.
+     */
+    public function restaurer(string $id): void
+    {
+        $request = $this->app->request();
+        $data = $request->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $proprietaire = new Proprietaire($this->db);
+        $proprietaire->find($id);
+
+        if (!$proprietaire->isHydrated() || $proprietaire->deleted_at === null) {
+            $this->app->halt(404, 'Propriétaire introuvable dans la corbeille.');
+            return;
+        }
+
+        $proprietaire->deleted_at = null;
+        $proprietaire->save();
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_RESTAURATION,
+            'proprietaire',
+            (int) $id,
+            'Propriétaire : ' . trim((string) $proprietaire->prenom . ' ' . (string) $proprietaire->nom)
+        );
+
+        $this->setFlash('success', 'Propriétaire restauré avec succès.');
+
+        $this->app->redirect('/corbeille?type=proprietaires');
+    }
+
+    /**
+     * Suppression définitive, réservée à l'administrateur.
+     */
+    public function supprimerDefinitivement(string $id): void
+    {
+        $request = $this->app->request();
+        $data = $request->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->halt(403, 'Action réservée à l\'administrateur.');
+            return;
+        }
+
+        $proprietaire = new Proprietaire($this->db);
+        $proprietaire->find($id);
+
+        if (!$proprietaire->isHydrated() || $proprietaire->deleted_at === null) {
+            $this->app->halt(404, 'Propriétaire introuvable dans la corbeille.');
+            return;
+        }
+
+        $animaux = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM animaux WHERE proprietaire_id = ?',
+            [$id]
+        );
+
+        if ($animaux > 0) {
+            $this->app->halt(
+                409,
+                'Impossible de supprimer définitivement ce propriétaire : des animaux lui sont associés.'
+            );
+            return;
+        }
+
+        $nomComplet = trim((string) $proprietaire->prenom . ' ' . (string) $proprietaire->nom);
+        $anciennePhoto = $proprietaire->photo;
+
+        if (!$proprietaire->delete()) {
+            $this->app->halt(500, 'Erreur lors de la suppression.');
+            return;
+        }
+
+        if (is_string($anciennePhoto)) {
+            PhotoStorage::supprimer($anciennePhoto);
+        }
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_SUPPRESSION_DEFINITIVE,
+            'proprietaire',
+            (int) $id,
+            'Propriétaire : ' . $nomComplet
+        );
+
+        $this->setFlash('success', 'Propriétaire supprimé définitivement.');
+
+        $this->app->redirect('/corbeille?type=proprietaires');
+    }
+
+    /**
+     * Propriétaire actif (hors corbeille), ou null.
+     */
+    private function trouverActif(string $id): ?Proprietaire
+    {
+        $proprietaire = new Proprietaire($this->db);
+        $proprietaire->find($id);
+
+        if (!$proprietaire->isHydrated() || $proprietaire->deleted_at !== null) {
+            return null;
+        }
+
+        return $proprietaire;
+    }
+
+    /**
+     * @param mixed $token
+     */
+    private function csrfIsValid($token): bool
+    {
+        $sessionToken = $this->session->get('csrf_token');
+
+        if (!is_string($token) || !is_string($sessionToken)) {
+            return false;
+        }
+
+        if ($token === '' || $sessionToken === '') {
+            return false;
+        }
+
+        return hash_equals($sessionToken, $token);
+    }
+
+    private function utilisateurId(): ?int
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['id'])) {
+            return null;
+        }
+
+        return (int) $utilisateur['id'];
+    }
+
+    private function estAdministrateur(): bool
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['role'])) {
+            return false;
+        }
+
+        return in_array($utilisateur['role'], ['admin', 'administrateur'], true);
+    }
 }

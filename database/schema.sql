@@ -42,6 +42,7 @@ CREATE TABLE proprietaires (
     email TEXT,
     adresse TEXT,
     photo TEXT,
+    deleted_at TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -55,6 +56,7 @@ CREATE TABLE animaux (
     sexe TEXT,
     date_naissance TEXT,
     photo TEXT,
+    deleted_at TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (proprietaire_id)
         REFERENCES proprietaires(id)
@@ -91,6 +93,7 @@ CREATE TABLE medicaments (
     quantite INTEGER NOT NULL DEFAULT 0,
     seuil_alerte INTEGER NOT NULL DEFAULT 0,
     prix REAL NOT NULL DEFAULT 0,
+    deleted_at TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -112,6 +115,17 @@ CREATE TABLE mouvements_stock (
         ON DELETE RESTRICT
 );
 
+-- Journal des actions sensibles
+CREATE TABLE journal_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER,
+    action TEXT NOT NULL,
+    entite TEXT NOT NULL,
+    entite_id INTEGER NOT NULL,
+    details TEXT,
+    date_action TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Index
 CREATE INDEX idx_animaux_proprietaire
     ON animaux(proprietaire_id);
@@ -128,9 +142,14 @@ CREATE INDEX idx_mouvements_stock_medicament
 CREATE INDEX idx_mouvements_stock_utilisateur
     ON mouvements_stock(utilisateur_id);
 
+CREATE INDEX idx_journal_actions_entite
+    ON journal_actions(entite, entite_id);
+
 -- Migrations deja integrees dans ce schema
 INSERT INTO _migrations (name, applied_at) VALUES
 ('20240803000000_create_posts.sql', CURRENT_TIMESTAMP),
 ('20261207220000_creation_tables_vetcare.sql', CURRENT_TIMESTAMP),
 ('20261215120000_stock.sql', CURRENT_TIMESTAMP),
-('20261216100000_photos.sql', CURRENT_TIMESTAMP);
+('20261216100000_photos.sql', CURRENT_TIMESTAMP),
+('20261217100000_corbeille_journal.sql', CURRENT_TIMESTAMP),
+('20261217170000_corbeille_animaux.sql', CURRENT_TIMESTAMP);

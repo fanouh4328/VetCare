@@ -42,6 +42,7 @@ trait VetCareDatabase
                 email TEXT,
                 adresse TEXT,
                 photo TEXT,
+                deleted_at TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -56,6 +57,7 @@ trait VetCareDatabase
                 sexe TEXT,
                 date_naissance TEXT,
                 photo TEXT,
+                deleted_at TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -82,6 +84,7 @@ trait VetCareDatabase
                 quantite INTEGER NOT NULL DEFAULT 0,
                 seuil_alerte INTEGER NOT NULL DEFAULT 0,
                 prix REAL NOT NULL DEFAULT 0,
+                deleted_at TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -94,6 +97,18 @@ trait VetCareDatabase
                 quantite INTEGER NOT NULL,
                 date_mouvement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 utilisateur_id INTEGER NOT NULL
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE journal_actions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                utilisateur_id INTEGER,
+                action TEXT NOT NULL,
+                entite TEXT NOT NULL,
+                entite_id INTEGER NOT NULL,
+                details TEXT,
+                date_action TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 

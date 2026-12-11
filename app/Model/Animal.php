@@ -17,6 +17,7 @@ use flight\ActiveRecord;
  * @property string|null $sexe
  * @property string|null $date_naissance
  * @property string|null $photo
+ * @property string|null $deleted_at
  * @property string      $date_creation
  *
  * @link https://docs.flightphp.com/awesome-plugins/active-record
