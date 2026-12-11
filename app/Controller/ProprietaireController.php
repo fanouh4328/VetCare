@@ -50,42 +50,9 @@ class ProprietaireController
 
         $ordreSql = $ordres[$tri];
 
-        $filtre = (string) ($request->query->filtre ?? 'tous');
+        $filtre = $this->normaliserFiltre((string) ($request->query->filtre ?? 'tous'));
 
-        $filtresAutorises = [
-            'tous',
-            'avec_telephone',
-            'sans_telephone',
-            'avec_email',
-            'sans_email',
-        ];
-
-        if (!in_array($filtre, $filtresAutorises, true)) {
-            $filtre = 'tous';
-        }
-
-        $conditions = [];
-        $parametres = [];
-
-        if ($recherche !== '') {
-            $conditions[] = '(nom LIKE ? OR prenom LIKE ? OR telephone LIKE ? OR email LIKE ?)';
-            $motCle = '%' . $recherche . '%';
-            $parametres = [$motCle, $motCle, $motCle, $motCle];
-        }
-
-        if ($filtre === 'avec_telephone') {
-            $conditions[] = "telephone IS NOT NULL AND TRIM(telephone) != ''";
-        } elseif ($filtre === 'sans_telephone') {
-            $conditions[] = "(telephone IS NULL OR TRIM(telephone) = '')";
-        } elseif ($filtre === 'avec_email') {
-            $conditions[] = "email IS NOT NULL AND TRIM(email) != ''";
-        } elseif ($filtre === 'sans_email') {
-            $conditions[] = "(email IS NULL OR TRIM(email) = '')";
-        }
-
-        $where = $conditions
-            ? ' WHERE ' . implode(' AND ', $conditions)
-            : '';
+        [$where, $parametres] = $this->conditionsFiltre($recherche, $filtre);
 
         $resultat = $this->db->fetchRow(
             'SELECT COUNT(*) AS total FROM proprietaires' . $where,
@@ -124,7 +91,106 @@ class ProprietaireController
         ]);
     }
 
+    /**
+     * Exporte la liste des propriétaires en CSV (filtres de la liste appliqués).
+     */
+    public function export(): void
+    {
+        $request = $this->app->request();
 
+        $recherche = trim((string) ($request->query->recherche ?? ''));
+        $filtre = $this->normaliserFiltre((string) ($request->query->filtre ?? 'tous'));
+
+        [$where, $parametres] = $this->conditionsFiltre($recherche, $filtre);
+
+        $proprietaires = $this->db->fetchAll(
+            'SELECT nom, prenom, telephone, email, adresse, date_creation
+             FROM proprietaires' . $where . '
+             ORDER BY nom ASC, prenom ASC, id ASC',
+            $parametres
+        );
+
+        $flux = fopen('php://temp', 'r+');
+
+        if ($flux === false) {
+            $this->app->halt(500, 'Export impossible.');
+            return;
+        }
+
+        fputcsv($flux, ['nom', 'prenom', 'telephone', 'email', 'adresse', 'date_creation']);
+
+        foreach ($proprietaires as $ligne) {
+            fputcsv($flux, [
+                (string) ($ligne['nom'] ?? ''),
+                (string) ($ligne['prenom'] ?? ''),
+                (string) ($ligne['telephone'] ?? ''),
+                (string) ($ligne['email'] ?? ''),
+                (string) ($ligne['adresse'] ?? ''),
+                (string) ($ligne['date_creation'] ?? ''),
+            ]);
+        }
+
+        rewind($flux);
+        $contenu = stream_get_contents($flux);
+        fclose($flux);
+
+        if ($contenu === false) {
+            $this->app->halt(500, 'Export impossible.');
+            return;
+        }
+
+        $response = $this->app->response();
+        $response->header('Content-Type', 'text/csv; charset=UTF-8');
+        $response->header('Content-Disposition', 'attachment; filename="proprietaires.csv"');
+        $response->header('Cache-Control', 'no-store');
+
+        // BOM UTF-8 : Excel affiche correctement les accents.
+        $response->write("\xEF\xBB\xBF" . $contenu);
+    }
+
+    private function normaliserFiltre(string $filtre): string
+    {
+        $filtresAutorises = [
+            'tous',
+            'avec_telephone',
+            'sans_telephone',
+            'avec_email',
+            'sans_email',
+        ];
+
+        return in_array($filtre, $filtresAutorises, true) ? $filtre : 'tous';
+    }
+
+    /**
+     * @return array{0: string, 1: list<string>}
+     */
+    private function conditionsFiltre(string $recherche, string $filtre): array
+    {
+        $conditions = [];
+        $parametres = [];
+
+        if ($recherche !== '') {
+            $conditions[] = '(nom LIKE ? OR prenom LIKE ? OR telephone LIKE ? OR email LIKE ?)';
+            $motCle = '%' . $recherche . '%';
+            $parametres = [$motCle, $motCle, $motCle, $motCle];
+        }
+
+        if ($filtre === 'avec_telephone') {
+            $conditions[] = "telephone IS NOT NULL AND TRIM(telephone) != ''";
+        } elseif ($filtre === 'sans_telephone') {
+            $conditions[] = "(telephone IS NULL OR TRIM(telephone) = '')";
+        } elseif ($filtre === 'avec_email') {
+            $conditions[] = "email IS NOT NULL AND TRIM(email) != ''";
+        } elseif ($filtre === 'sans_email') {
+            $conditions[] = "(email IS NULL OR TRIM(email) = '')";
+        }
+
+        $where = $conditions !== []
+            ? ' WHERE ' . implode(' AND ', $conditions)
+            : '';
+
+        return [$where, $parametres];
+    }
 
     public function show(string $id): void
 {

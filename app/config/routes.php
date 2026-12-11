@@ -13,6 +13,7 @@ use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\ConsultationController;
 use App\Controller\HomeController;
+use App\Controller\MedicamentController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ProprietaireController;
@@ -50,6 +51,7 @@ $router->group('', function (Router $router) use ($config, $app) {
 
                 // Propriétaires
                 $router->get('/proprietaires', [ProprietaireController::class, 'index']);
+                $router->get('/proprietaires/export', [ProprietaireController::class, 'export']);
                 $router->get('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'show']);
                 $router->get('/proprietaires/@id:[0-9]+/edit', [ProprietaireController::class, 'edit']);
                 $router->get('/proprietaires/create', [ProprietaireController::class, 'create']);
@@ -74,6 +76,16 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->get('/consultations/@id:[0-9]+/edit', [ConsultationController::class, 'edit']);
                 $router->post('/consultations/@id:[0-9]+/delete', [ConsultationController::class, 'destroy']);
                 $router->post('/consultations/@id:[0-9]+', [ConsultationController::class, 'update']);
+
+                // Stock de médicaments : liste, ajout, détail, modification, suppression, mouvements
+                $router->get('/medicaments', [MedicamentController::class, 'index']);
+                $router->get('/medicaments/create', [MedicamentController::class, 'create']);
+                $router->post('/medicaments', [MedicamentController::class, 'store']);
+                $router->get('/medicaments/@id:[0-9]+', [MedicamentController::class, 'show']);
+                $router->get('/medicaments/@id:[0-9]+/edit', [MedicamentController::class, 'edit']);
+                $router->post('/medicaments/@id:[0-9]+/delete', [MedicamentController::class, 'destroy']);
+                $router->post('/medicaments/@id:[0-9]+/mouvements', [MedicamentController::class, 'ajouterMouvement']);
+                $router->post('/medicaments/@id:[0-9]+', [MedicamentController::class, 'update']);
 
             }, [GestionnaireMiddleware::class]);
 

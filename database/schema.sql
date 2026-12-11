@@ -80,6 +80,35 @@ CREATE TABLE consultations (
         ON DELETE RESTRICT
 );
 
+-- Medicaments
+CREATE TABLE medicaments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    description TEXT,
+    quantite INTEGER NOT NULL DEFAULT 0,
+    seuil_alerte INTEGER NOT NULL DEFAULT 0,
+    prix REAL NOT NULL DEFAULT 0,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Mouvements de stock
+CREATE TABLE mouvements_stock (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    medicament_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    quantite INTEGER NOT NULL,
+    date_mouvement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    utilisateur_id INTEGER NOT NULL,
+    FOREIGN KEY (medicament_id)
+        REFERENCES medicaments(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (utilisateur_id)
+        REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
 -- Index
 CREATE INDEX idx_animaux_proprietaire
     ON animaux(proprietaire_id);
@@ -90,7 +119,14 @@ CREATE INDEX idx_consultations_animal
 CREATE INDEX idx_consultations_utilisateur
     ON consultations(utilisateur_id);
 
+CREATE INDEX idx_mouvements_stock_medicament
+    ON mouvements_stock(medicament_id);
+
+CREATE INDEX idx_mouvements_stock_utilisateur
+    ON mouvements_stock(utilisateur_id);
+
 -- Migrations deja integrees dans ce schema
 INSERT INTO _migrations (name, applied_at) VALUES
 ('20240803000000_create_posts.sql', CURRENT_TIMESTAMP),
-('20261207220000_creation_tables_vetcare.sql', CURRENT_TIMESTAMP);
+('20261207220000_creation_tables_vetcare.sql', CURRENT_TIMESTAMP),
+('20261215120000_stock.sql', CURRENT_TIMESTAMP);

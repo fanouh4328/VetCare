@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Controller\ProprietaireController;
 use flight\Engine;
 use flight\net\Request;
+use flight\net\Response;
 use flight\Session;
 use flight\util\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -727,6 +728,69 @@ class ProprietaireControllerTest extends TestCase
         $controller->delete('1');
     }
 
+    public function testExportSendsCsvFileWithAllOwners(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $app = $this->createAppWithQuery([]);
+
+        $response = new Response();
+        $app->method('response')->willReturn($response);
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->export();
+
+        $this->assertSame('text/csv; charset=UTF-8', $response->getHeader('Content-Type'));
+        $this->assertSame(
+            'attachment; filename="proprietaires.csv"',
+            $response->getHeader('Content-Disposition')
+        );
+
+        $body = $response->getBody();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $body);
+
+        $lignes = explode("\n", trim(substr($body, 3)));
+
+        $this->assertSame('nom,prenom,telephone,email,adresse,date_creation', $lignes[0]);
+        $this->assertCount(2, $lignes);
+        $this->assertStringContainsString('Rakoto,Paul,0340000001,paul@test.com,Antananarivo', $body);
+    }
+
+    public function testExportAppliesSearchFilter(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO proprietaires (nom, prenom, telephone, email, adresse)
+             VALUES (?, ?, ?, ?, ?)',
+            ['Rabe', 'Sophie', '0340000002', 'sophie@test.com', 'Antsirabe']
+        );
+
+        $app = $this->createAppWithQuery(['recherche' => 'Paul', 'filtre' => 'tous']);
+
+        $response = new Response();
+        $app->method('response')->willReturn($response);
+
+        $controller = new ProprietaireController(
+            $app,
+            $db,
+            $this->mockSession()
+        );
+
+        $controller->export();
+
+        $body = $response->getBody();
+        $lignes = explode("\n", trim(substr($body, 3)));
+
+        $this->assertCount(2, $lignes);
+        $this->assertStringContainsString('Rakoto,Paul', $body);
+        $this->assertStringNotContainsString('Rabe,Sophie', $body);
+    }
+
     /**
      * @param array<string, mixed> $query
      * @return Engine&MockObject
@@ -738,7 +802,7 @@ class ProprietaireControllerTest extends TestCase
 
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->addMethods(['render', 'request', 'halt', 'redirect', 'response'])
             ->getMock();
 
         $app->method('request')->willReturn($request);
@@ -757,7 +821,7 @@ class ProprietaireControllerTest extends TestCase
 
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->addMethods(['render', 'request', 'halt', 'redirect', 'response'])
             ->getMock();
 
         $app->method('request')->willReturn($request);

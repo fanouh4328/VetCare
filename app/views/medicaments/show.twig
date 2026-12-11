@@ -1,0 +1,135 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ medicament.nom }} — Stock — VetCare{% endblock %}
+
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <style nonce="{{ csp_nonce }}">
+        main .stock-alerte {
+            display: inline-block;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(181, 56, 74, 0.2);
+            border: 1px solid #b5384a;
+            color: #ff9aa5;
+            font-size: 0.8rem;
+        }
+        main .stock-ok {
+            display: inline-block;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(47, 125, 79, 0.2);
+            border: 1px solid #2f7d4f;
+            color: #8fe0b0;
+            font-size: 0.8rem;
+        }
+        main .mouvement-entree { color: #8fe0b0; }
+        main .mouvement-sortie { color: #ff9aa5; }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Médicaments', 'url': base_url ~ 'medicaments'},
+        {'libelle': medicament.nom, 'url': null}
+    ]} %}
+
+    <h1>{{ medicament.nom }}</h1>
+
+    {% if error %}
+        <p class="flash-error"><strong>{{ error }}</strong></p>
+    {% endif %}
+
+    <h2>Informations</h2>
+
+    <dl>
+        <dt>Description</dt>
+        <dd>{{ medicament.description ?: '—' }}</dd>
+
+        <dt>Quantité en stock</dt>
+        <dd>{{ medicament.quantite }}</dd>
+
+        <dt>Seuil d'alerte</dt>
+        <dd>{{ medicament.seuil_alerte }}</dd>
+
+        <dt>Prix</dt>
+        <dd>{{ medicament.prix|number_format(2, ',', ' ') }} Ar</dd>
+
+        <dt>Etat</dt>
+        <dd>
+            {% if medicament.quantite <= medicament.seuil_alerte %}
+                <span class="stock-alerte">Stock bas : réapprovisionner</span>
+            {% else %}
+                <span class="stock-ok">Stock suffisant</span>
+            {% endif %}
+        </dd>
+    </dl>
+
+    <h2>Nouveau mouvement</h2>
+
+    <form method="POST" action="{{ base_url }}medicaments/{{ medicament.id }}/mouvements">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="type">Type</label>
+            <select id="type" name="type" required>
+                <option value="entree">Entrée (réapprovisionnement)</option>
+                <option value="sortie">Sortie (utilisation)</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="quantite">Quantité</label>
+            <input type="number" id="quantite" name="quantite" min="1" step="1" value="1" required>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer le mouvement</button>
+        </div>
+    </form>
+
+    <h2>Historique des mouvements</h2>
+
+    {% if mouvements is empty %}
+        <p class="muted">Aucun mouvement enregistré.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Quantité</th>
+                    <th>Utilisateur</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mouvement in mouvements %}
+                    <tr>
+                        <td>{{ mouvement.date_mouvement|date('d/m/Y H:i') }}</td>
+                        <td>
+                            {% if mouvement.type == 'entree' %}
+                                <span class="mouvement-entree">Entrée</span>
+                            {% else %}
+                                <span class="mouvement-sortie">Sortie</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ mouvement.quantite }}</td>
+                        <td>{{ mouvement.utilisateur_nom }} {{ mouvement.utilisateur_prenom }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <div class="page-actions">
+        <a href="{{ base_url }}medicaments/{{ medicament.id }}/edit">Modifier ce médicament</a>
+        <a href="{{ base_url }}medicaments">Liste des médicaments</a>
+        <form method="POST" action="{{ base_url }}medicaments/{{ medicament.id }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit" class="danger">Supprimer ce médicament</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

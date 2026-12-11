@@ -72,6 +72,29 @@ trait VetCareDatabase
         );
 
         $db->exec(
+            'CREATE TABLE medicaments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nom TEXT NOT NULL,
+                description TEXT,
+                quantite INTEGER NOT NULL DEFAULT 0,
+                seuil_alerte INTEGER NOT NULL DEFAULT 0,
+                prix REAL NOT NULL DEFAULT 0,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE mouvements_stock (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                medicament_id INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                quantite INTEGER NOT NULL,
+                date_mouvement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                utilisateur_id INTEGER NOT NULL
+            )'
+        );
+
+        $db->exec(
             "INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe, role)
              VALUES ('Rakoto', 'Jean', 'jean.veto@vetcare.test', 'hash', 'veterinaire')"
         );
@@ -105,6 +128,37 @@ trait VetCareDatabase
         );
 
         return (int) $db->lastInsertId();
+    }
+
+    private function addMedicament(
+        SimplePdo $db,
+        string $nom = 'Paracétamol',
+        int $quantite = 20,
+        int $seuilAlerte = 5,
+        float $prix = 500.0
+    ): int {
+        $db->runQuery(
+            'INSERT INTO medicaments (nom, description, quantite, seuil_alerte, prix)
+             VALUES (?, ?, ?, ?, ?)',
+            [$nom, 'Boîte de comprimés', $quantite, $seuilAlerte, $prix]
+        );
+
+        return (int) $db->lastInsertId();
+    }
+
+    private function addMouvementStock(
+        SimplePdo $db,
+        int $medicamentId = 1,
+        int $utilisateurId = 1,
+        string $type = 'entree',
+        int $quantite = 5,
+        string $date = '2026-12-15 09:00:00'
+    ): void {
+        $db->runQuery(
+            'INSERT INTO mouvements_stock (medicament_id, type, quantite, date_mouvement, utilisateur_id)
+             VALUES (?, ?, ?, ?, ?)',
+            [$medicamentId, $type, $quantite, $date, $utilisateurId]
+        );
     }
 
     private function addConsultation(

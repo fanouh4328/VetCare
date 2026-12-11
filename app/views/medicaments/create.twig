@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un médicament — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Ajouter un médicament</h1>
+
+    <form method="POST" action="{{ base_url }}medicaments">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" value="{{ values.nom }}" required>
+            {% if errors.nom %}<p class="error">{{ errors.nom }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="description">Description</label>
+            <textarea id="description" name="description">{{ values.description }}</textarea>
+            {% if errors.description %}<p class="error">{{ errors.description }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="quantite">Quantité</label>
+            <input type="number" id="quantite" name="quantite" min="0" step="1" value="{{ values.quantite }}" required>
+            {% if errors.quantite %}<p class="error">{{ errors.quantite }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="seuil_alerte">Seuil d'alerte</label>
+            <input type="number" id="seuil_alerte" name="seuil_alerte" min="0" step="1" value="{{ values.seuil_alerte }}" required>
+            <p class="muted">Une alerte s'affiche quand la quantité atteint ce seuil ou passe en dessous.</p>
+            {% if errors.seuil_alerte %}<p class="error">{{ errors.seuil_alerte }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="prix">Prix (Ar)</label>
+            <input type="text" id="prix" name="prix" value="{{ values.prix }}">
+            {% if errors.prix %}<p class="error">{{ errors.prix }}</p>{% endif %}
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer</button>
+            <a href="{{ base_url }}medicaments">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

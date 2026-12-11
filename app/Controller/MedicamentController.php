@@ -1,0 +1,440 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Model\Medicament;
+use App\Model\MouvementStock;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\Session;
+use flight\util\Collection;
+
+/**
+ * Stock de médicaments : liste, ajout, fiche, modification, suppression
+ * et mouvements d'entrée / sortie.
+ */
+class MedicamentController
+{
+    private Engine $app;
+    private SimplePdo $db;
+    private Session $session;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    {
+        $this->app = $app;
+        $this->db = $db;
+        $this->session = $session;
+    }
+
+    /**
+     * Liste des médicaments, avec alerte pour les stocks bas.
+     */
+    public function index(): void
+    {
+        $query = $this->app->request()->query->getData();
+        $search = trim((string) ($query['q'] ?? ''));
+
+        $sql = 'SELECT * FROM medicaments';
+        $params = [];
+
+        if ($search !== '') {
+            $pattern = '%' . $this->escapeLike($search) . '%';
+
+            $sql .= " WHERE nom LIKE ? ESCAPE '\\'"
+                . " OR description LIKE ? ESCAPE '\\'";
+
+            $params = [$pattern, $pattern];
+        }
+
+        $sql .= ' ORDER BY nom ASC, id ASC';
+
+        $this->app->render('medicaments/index', [
+            'medicaments' => $this->db->fetchAll($sql, $params),
+            'search' => $search,
+            'csrfToken' => $this->newCsrfToken(),
+        ]);
+    }
+
+    /**
+     * Formulaire d'ajout d'un médicament.
+     */
+    public function create(): void
+    {
+        $this->renderForm('medicaments/create', [
+            'nom' => '',
+            'description' => '',
+            'quantite' => '0',
+            'seuil_alerte' => '0',
+            'prix' => '0',
+        ], []);
+    }
+
+    /**
+     * Enregistre un nouveau médicament.
+     */
+    public function store(): void
+    {
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $values = $this->valuesFromRequest($data);
+        $errors = $this->validate($values);
+
+        if ($errors !== []) {
+            $this->renderForm('medicaments/create', $values, $errors);
+            return;
+        }
+
+        $medicament = new Medicament($this->db);
+        $this->hydrate($medicament, $values);
+        $medicament->save();
+
+        $this->app->redirect('/medicaments/' . (int) $medicament->id);
+    }
+
+    /**
+     * Fiche d'un médicament : stock, alerte et historique des mouvements.
+     *
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        $this->renderShow((int) $id, null);
+    }
+
+    /**
+     * Formulaire de modification d'un médicament.
+     *
+     * @param string|int $id
+     */
+    public function edit($id): void
+    {
+        $medicament = new Medicament($this->db);
+        $medicament->find((int) $id);
+
+        if (!$medicament->isHydrated()) {
+            $this->app->halt(404, 'Médicament introuvable.');
+            return;
+        }
+
+        $this->renderForm('medicaments/edit', $this->valuesFromMedicament($medicament), [], $medicament);
+    }
+
+    /**
+     * Enregistre la modification d'un médicament.
+     *
+     * @param string|int $id
+     */
+    public function update($id): void
+    {
+        $medicamentId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $medicament = new Medicament($this->db);
+        $medicament->find($medicamentId);
+
+        if (!$medicament->isHydrated()) {
+            $this->app->halt(404, 'Médicament introuvable.');
+            return;
+        }
+
+        $values = $this->valuesFromRequest($data);
+        $errors = $this->validate($values);
+
+        if ($errors !== []) {
+            $this->renderForm('medicaments/edit', $values, $errors, $medicament);
+            return;
+        }
+
+        $this->hydrate($medicament, $values);
+        $medicament->save();
+
+        $this->app->redirect('/medicaments/' . $medicamentId);
+    }
+
+    /**
+     * Supprime un médicament s'il n'a aucun mouvement de stock.
+     *
+     * @param string|int $id
+     */
+    public function destroy($id): void
+    {
+        $medicamentId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $medicament = new Medicament($this->db);
+        $medicament->find($medicamentId);
+
+        if (!$medicament->isHydrated()) {
+            $this->app->halt(404, 'Médicament introuvable.');
+            return;
+        }
+
+        $mouvements = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM mouvements_stock WHERE medicament_id = ?',
+            [$medicamentId]
+        );
+
+        if ($mouvements > 0) {
+            $this->renderShow(
+                $medicamentId,
+                'Suppression impossible : ce médicament possède '
+                . $mouvements
+                . ' mouvement(s) de stock enregistré(s).'
+            );
+            return;
+        }
+
+        $medicament->delete();
+
+        $this->app->redirect('/medicaments');
+    }
+
+    /**
+     * Enregistre une entrée ou une sortie de stock.
+     *
+     * @param string|int $id
+     */
+    public function ajouterMouvement($id): void
+    {
+        $medicamentId = (int) $id;
+        $data = $this->app->request()->data;
+
+        if (!$this->csrfIsValid($data->csrf_token ?? null)) {
+            $this->app->halt(403, 'Requête invalide.');
+            return;
+        }
+
+        $medicament = new Medicament($this->db);
+        $medicament->find($medicamentId);
+
+        if (!$medicament->isHydrated()) {
+            $this->app->halt(404, 'Médicament introuvable.');
+            return;
+        }
+
+        $type = (string) ($data->type ?? '');
+        $quantite = (int) ($data->quantite ?? 0);
+
+        if (!in_array($type, ['entree', 'sortie'], true)) {
+            $this->renderShow($medicamentId, 'Choisissez le type de mouvement : entrée ou sortie.');
+            return;
+        }
+
+        if ($quantite <= 0) {
+            $this->renderShow($medicamentId, 'La quantité doit être un nombre entier supérieur à zéro.');
+            return;
+        }
+
+        $stockActuel = (int) $medicament->quantite;
+
+        if ($type === 'sortie' && $quantite > $stockActuel) {
+            $this->renderShow(
+                $medicamentId,
+                'Sortie impossible : le stock actuel est de ' . $stockActuel . '.'
+            );
+            return;
+        }
+
+        $utilisateur = $this->session->get('utilisateur');
+        $utilisateurId = is_array($utilisateur) && isset($utilisateur['id'])
+            ? (int) $utilisateur['id']
+            : 0;
+
+        if ($utilisateurId <= 0) {
+            $this->app->halt(403, 'Utilisateur non connecté.');
+            return;
+        }
+
+        $nouveauStock = $type === 'entree'
+            ? $stockActuel + $quantite
+            : $stockActuel - $quantite;
+
+        $mouvement = new MouvementStock($this->db);
+        $mouvement->medicament_id = $medicamentId;
+        $mouvement->type = $type;
+        $mouvement->quantite = $quantite;
+        $mouvement->date_mouvement = date('Y-m-d H:i:s');
+        $mouvement->utilisateur_id = $utilisateurId;
+        $mouvement->save();
+
+        $medicament->quantite = $nouveauStock;
+        $medicament->save();
+
+        $this->app->redirect('/medicaments/' . $medicamentId);
+    }
+
+    private function renderShow(int $medicamentId, ?string $error): void
+    {
+        $medicament = $this->db->fetchRow(
+            'SELECT * FROM medicaments WHERE id = ?',
+            [$medicamentId]
+        );
+
+        if ($medicament === null) {
+            $this->app->halt(404, 'Médicament introuvable.');
+            return;
+        }
+
+        $this->app->render('medicaments/show', [
+            'medicament' => $medicament,
+            'mouvements' => $this->db->fetchAll(
+                'SELECT m.id, m.type, m.quantite, m.date_mouvement,'
+                . ' u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
+                . ' FROM mouvements_stock m'
+                . ' INNER JOIN utilisateurs u ON u.id = m.utilisateur_id'
+                . ' WHERE m.medicament_id = ?'
+                . ' ORDER BY m.date_mouvement DESC, m.id DESC',
+                [$medicamentId]
+            ),
+            'error' => $error,
+            'csrfToken' => $this->newCsrfToken(),
+        ]);
+    }
+
+    /**
+     * @param array{nom: string, description: string, quantite: string, seuil_alerte: string, prix: string} $values
+     * @param array<string, string>                                                                        $errors
+     */
+    private function renderForm(string $template, array $values, array $errors, ?Medicament $medicament = null): void
+    {
+        $this->app->render($template, [
+            'medicament' => $medicament,
+            'values' => $values,
+            'errors' => $errors,
+            'csrfToken' => $this->newCsrfToken(),
+        ]);
+    }
+
+    /**
+     * @return array{nom: string, description: string, quantite: string, seuil_alerte: string, prix: string}
+     */
+    private function valuesFromRequest(Collection $data): array
+    {
+        return [
+            'nom' => trim((string) ($data->nom ?? '')),
+            'description' => trim((string) ($data->description ?? '')),
+            'quantite' => trim((string) ($data->quantite ?? '')),
+            'seuil_alerte' => trim((string) ($data->seuil_alerte ?? '')),
+            'prix' => trim((string) ($data->prix ?? '')),
+        ];
+    }
+
+    /**
+     * @return array{nom: string, description: string, quantite: string, seuil_alerte: string, prix: string}
+     */
+    private function valuesFromMedicament(Medicament $medicament): array
+    {
+        return [
+            'nom' => (string) $medicament->nom,
+            'description' => (string) $medicament->description,
+            'quantite' => (string) $medicament->quantite,
+            'seuil_alerte' => (string) $medicament->seuil_alerte,
+            'prix' => (string) $medicament->prix,
+        ];
+    }
+
+    /**
+     * @param array{nom: string, description: string, quantite: string, seuil_alerte: string, prix: string} $values
+     */
+    private function hydrate(Medicament $medicament, array $values): void
+    {
+        $medicament->nom = $values['nom'];
+        $medicament->description = $values['description'] !== '' ? $values['description'] : null;
+        $medicament->quantite = (int) $values['quantite'];
+        $medicament->seuil_alerte = (int) $values['seuil_alerte'];
+        $medicament->prix = (float) $values['prix'];
+    }
+
+    /**
+     * @param array{nom: string, description: string, quantite: string, seuil_alerte: string, prix: string} $values
+     *
+     * @return array<string, string>
+     */
+    private function validate(array $values): array
+    {
+        $errors = [];
+
+        if ($values['nom'] === '') {
+            $errors['nom'] = 'Le nom est obligatoire.';
+        }
+
+        if ($this->estEntierPositif($values['quantite']) === false) {
+            $errors['quantite'] = 'La quantité doit être un nombre entier positif ou zéro.';
+        }
+
+        if ($this->estEntierPositif($values['seuil_alerte']) === false) {
+            $errors['seuil_alerte'] = 'Le seuil d\'alerte doit être un nombre entier positif ou zéro.';
+        }
+
+        if ($this->estPrixValide($values['prix']) === false) {
+            $errors['prix'] = 'Le prix doit être un nombre positif ou zéro.';
+        }
+
+        return $errors;
+    }
+
+    private function estEntierPositif(string $valeur): bool
+    {
+        return preg_match('/^[0-9]+$/', $valeur) === 1;
+    }
+
+    private function estPrixValide(string $valeur): bool
+    {
+        if (preg_match('/^[0-9]+([.,][0-9]{1,2})?$/', $valeur) !== 1) {
+            return false;
+        }
+
+        return (float) str_replace(',', '.', $valeur) >= 0.0;
+    }
+
+    /**
+     * Neutralise les jokers LIKE pour qu'ils soient cherchés littéralement.
+     */
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /**
+     * @param mixed $token
+     */
+    private function csrfIsValid($token): bool
+    {
+        $sessionToken = $this->session->get('csrf_token');
+
+        if (!is_string($token) || !is_string($sessionToken)) {
+            return false;
+        }
+
+        if ($token === '' || $sessionToken === '') {
+            return false;
+        }
+
+        return hash_equals($sessionToken, $token);
+    }
+
+    private function newCsrfToken(): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $this->session->set('csrf_token', $token);
+
+        return $token;
+    }
+}

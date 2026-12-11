@@ -77,9 +77,37 @@ Autre fichier de données de test possible : `database/donnees_test.sql`.
 
 ### 3. Tout recréer depuis zéro
 
-Supprimer `database.sqlite`, puis relancer les deux commandes ci-dessus.
+Supprimer le fichier, puis relancer les deux commandes ci-dessus :
+
+```bash
+rm database.sqlite          # Linux
+php runway migrate
+sqlite3 database.sqlite < database/seed.sql
+```
+
+Sous Windows (CMD) : `del database.sqlite`.
+
+> `database.sqlite` ne se versionne pas : chaque membre recrée sa base en local.
+> `database/seed.sql` reste la source des données de test : ne pas modifier la base
+> à la main sans mettre le seed à jour.
+
+### 4. Autre méthode : importer le schéma complet
+
+`database/schema.sql` contient la même structure que les migrations, et inscrit
+les migrations déjà appliquées dans `_migrations`. Il remplace l'étape
+`php runway migrate` :
+
+```bash
+rm database.sqlite
+sqlite3 database.sqlite < database/schema.sql
+sqlite3 database.sqlite < database/seed.sql
+```
 
 Structure de référence : `database/schema.sql`.
+
+> La table `posts` (exemple du squelette FlightPHP) est **conservée** : les routes
+> `/posts` et `/api/posts` du squelette l'utilisent encore. Elle ne sert pas à
+> VetCare et pourra être retirée quand ces routes seront supprimées.
 
 ## Lancement de l'application
 

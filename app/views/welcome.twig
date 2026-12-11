@@ -215,6 +215,7 @@
     .card.c1 { background: linear-gradient(135deg, #8b5a3c, #6f4a34); }
     .card.c2 { background: linear-gradient(135deg, #a97c58, #8b5a3c); }
     .card.c3 { background: linear-gradient(135deg, #5a3e2b, #3f2b1e); }
+    .card.c4 { background: linear-gradient(135deg, #b98a63, #96684a); }
     .card .icon {
         flex: 0 0 38px;
         width: 38px;
@@ -346,6 +347,7 @@
         <a class="item" href="{{ base_url }}proprietaires" title="Propriétaires"><span class="ic">👤</span> <span class="lbl">Propriétaires</span></a>
         <a class="item" href="{{ base_url }}animaux" title="Animaux"><span class="ic">🐾</span> <span class="lbl">Animaux</span></a>
         <a class="item" href="{{ base_url }}consultations" title="Consultations"><span class="ic">📋</span> <span class="lbl">Consultations</span></a>
+        <a class="item" href="{{ base_url }}medicaments" title="Médicaments"><span class="ic">💊</span> <span class="lbl">Médicaments</span></a>
 
         {% if session_user %}
             <div class="bottom">
@@ -395,6 +397,14 @@
                     <span class="txt">
                         <h2>Consultations</h2>
                         <p>Historique et suivi des consultations.</p>
+                    </span>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+                <a class="card c4" href="{{ base_url }}medicaments">
+                    <span class="icon">💊</span>
+                    <span class="txt">
+                        <h2>Médicaments</h2>
+                        <p>Stock, seuils d'alerte et mouvements.</p>
                     </span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </a>

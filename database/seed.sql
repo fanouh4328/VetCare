@@ -59,4 +59,27 @@ VALUES
  'Problème digestif', 'Trouble digestif léger',
  'Suivi vétérinaire', 'Revoir dans quelques jours');
 
+-- Medicaments
+INSERT INTO medicaments
+(nom, description, quantite, seuil_alerte, prix)
+VALUES
+('Paracétamol 500 mg', 'Boîte de 20 comprimés', 18, 5, 500.00),
+('Amoxicilline 250 mg', 'Antibiotique, boîte de 16 gélules', 3, 5, 1500.00),
+('Vermifuge chien', 'Comprimés, traitement interne', 0, 2, 800.00),
+('Méloxicam 1 mg', 'Anti-inflammatoire, flacon 10 ml', 12, 4, 2500.00),
+('Sérum physiologique', 'Flacon 250 ml', 25, 10, 1200.00),
+('Collyre antibiotique', 'Pommade ophtalmique 5 g', 2, 3, 3000.00);
+
+-- Mouvements de stock
+INSERT INTO mouvements_stock
+(medicament_id, type, quantite, date_mouvement, utilisateur_id)
+VALUES
+(1, 'entree', 20, '2026-12-10 08:30:00', 1),
+(1, 'sortie', 2, '2026-12-11 10:15:00', 1),
+(2, 'entree', 10, '2026-12-10 08:35:00', 2),
+(2, 'sortie', 7, '2026-12-11 11:00:00', 1),
+(3, 'sortie', 4, '2026-12-09 15:20:00', 1),
+(6, 'entree', 6, '2026-12-10 09:00:00', 2),
+(6, 'sortie', 4, '2026-12-11 14:45:00', 1);
+
 COMMIT;

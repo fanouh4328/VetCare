@@ -1,0 +1,117 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Stock de médicaments — VetCare{% endblock %}
+
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <style nonce="{{ csp_nonce }}">
+        main .stock-alerte {
+            display: inline-block;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(181, 56, 74, 0.2);
+            border: 1px solid #b5384a;
+            color: #ff9aa5;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        main .stock-ok {
+            display: inline-block;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(47, 125, 79, 0.2);
+            border: 1px solid #2f7d4f;
+            color: #8fe0b0;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        main tbody tr.ligne-alerte td { background: rgba(181, 56, 74, 0.09); }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Médicaments', 'url': null}
+    ]} %}
+
+    <h1>Stock de médicaments</h1>
+
+    <p>
+        <a href="{{ base_url }}medicaments/create">Ajouter un médicament</a>
+    </p>
+
+    <form class="search-form" method="GET" action="{{ base_url }}medicaments">
+        <input
+            type="search"
+            name="q"
+            value="{{ search }}"
+            placeholder="Nom ou description"
+            aria-label="Rechercher un médicament"
+        >
+        <button type="submit">Rechercher</button>
+        {% if search %}
+            <a href="{{ base_url }}medicaments">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    {% if search %}
+        <p class="muted">{{ medicaments|length }} résultat(s) pour « {{ search }} ».</p>
+    {% endif %}
+
+    {% if medicaments is empty %}
+        {% if search %}
+            <p>Aucun médicament ne correspond à cette recherche.</p>
+        {% else %}
+            <p>Aucun médicament enregistré.</p>
+        {% endif %}
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Quantité</th>
+                    <th>Seuil d'alerte</th>
+                    <th>Prix</th>
+                    <th>Etat</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for medicament in medicaments %}
+                    {% set enAlerte = medicament.quantite <= medicament.seuil_alerte %}
+                    <tr{% if enAlerte %} class="ligne-alerte"{% endif %}>
+                        <td>
+                            <a href="{{ base_url }}medicaments/{{ medicament.id }}">{{ medicament.nom }}</a>
+                        </td>
+                        <td>{{ medicament.quantite }}</td>
+                        <td>{{ medicament.seuil_alerte }}</td>
+                        <td>{{ medicament.prix|number_format(2, ',', ' ') }} Ar</td>
+                        <td>
+                            {% if enAlerte %}
+                                <span class="stock-alerte">Stock bas</span>
+                            {% else %}
+                                <span class="stock-ok">OK</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}medicaments/{{ medicament.id }}/edit">Modifier</a>
+
+                                <form method="POST" action="{{ base_url }}medicaments/{{ medicament.id }}/delete">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button type="submit" class="danger">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>
+</div>
+{% endblock %}

@@ -25,6 +25,10 @@
 
     <p>
         <a href="{{ base_url }}proprietaires/create">Ajouter un propriétaire</a>
+        ·
+        <a href="{{ base_url }}proprietaires/export?recherche={{ recherche|url_encode }}&filtre={{ filtre|url_encode }}">
+            Exporter en CSV
+        </a>
     </p>
 
     <form class="search-form" method="GET" action="{{ base_url }}proprietaires">
