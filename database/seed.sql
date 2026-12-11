@@ -18,31 +18,31 @@ VALUES
 
 -- Utilisateurs
 INSERT INTO utilisateurs
-(nom, prenom, email, mot_de_passe, role)
+(nom, prenom, email, mot_de_passe, role, photo)
 VALUES
 ('Rakoto', 'Jean', 'jean.veto@vetcare.test',
  '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2',
- 'veterinaire'),
+ 'veterinaire', 'utilisateurs/jean.png'),
 ('Rabe', 'Marie', 'marie.admin@vetcare.test',
  '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2',
- 'admin');
+ 'admin', NULL);
 
 -- Proprietaires
 INSERT INTO proprietaires
-(nom, prenom, telephone, email, adresse)
+(nom, prenom, telephone, email, adresse, photo)
 VALUES
-('Rakoto', 'Paul', '0340000001', 'paul@test.com', 'Antananarivo'),
-('Rabe', 'Sophie', '0340000002', 'sophie@test.com', 'Antsirabe'),
-('Randria', 'Michel', '0340000003', 'michel@test.com', 'Toamasina');
+('Rakoto', 'Paul', '0340000001', 'paul@test.com', 'Antananarivo', 'proprietaires/paul.jpg'),
+('Rabe', 'Sophie', '0340000002', 'sophie@test.com', 'Antsirabe', 'proprietaires/sophie.jpg'),
+('Randria', 'Michel', '0340000003', 'michel@test.com', 'Toamasina', 'proprietaires/michel.jpg');
 
 -- Animaux
 INSERT INTO animaux
-(proprietaire_id, nom, espece, race, sexe, date_naissance)
+(proprietaire_id, nom, espece, race, sexe, date_naissance, photo)
 VALUES
-(1, 'Milo', 'Chien', 'Berger allemand', 'Mâle', '2022-03-15'),
-(1, 'Luna', 'Chat', 'Persan', 'Femelle', '2023-06-20'),
-(2, 'Max', 'Chien', 'Labrador', 'Mâle', '2021-11-10'),
-(3, 'Coco', 'Oiseau', 'Perroquet', 'Femelle', '2024-01-05');
+(1, 'Milo', 'Chien', 'Berger allemand', 'Mâle', '2022-03-15', 'animaux/milo.jpg'),
+(1, 'Luna', 'Chat', 'Persan', 'Femelle', '2023-06-20', 'animaux/luna.jpg'),
+(2, 'Max', 'Chien', 'Labrador', 'Mâle', '2021-11-10', 'animaux/max.jpg'),
+(3, 'Coco', 'Oiseau', 'Perroquet', 'Femelle', '2024-01-05', 'animaux/coco.jpg');
 
 -- Consultations
 INSERT INTO consultations

@@ -28,6 +28,7 @@ trait VetCareDatabase
                 email TEXT NOT NULL UNIQUE,
                 mot_de_passe TEXT NOT NULL,
                 role TEXT NOT NULL,
+                photo TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -40,6 +41,7 @@ trait VetCareDatabase
                 telephone TEXT,
                 email TEXT,
                 adresse TEXT,
+                photo TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -53,6 +55,7 @@ trait VetCareDatabase
                 race TEXT,
                 sexe TEXT,
                 date_naissance TEXT,
+                photo TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );

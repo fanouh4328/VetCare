@@ -29,6 +29,7 @@ CREATE TABLE utilisateurs (
     email TEXT NOT NULL UNIQUE,
     mot_de_passe TEXT NOT NULL,
     role TEXT NOT NULL,
+    photo TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -40,6 +41,7 @@ CREATE TABLE proprietaires (
     telephone TEXT,
     email TEXT,
     adresse TEXT,
+    photo TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -52,6 +54,7 @@ CREATE TABLE animaux (
     race TEXT,
     sexe TEXT,
     date_naissance TEXT,
+    photo TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (proprietaire_id)
         REFERENCES proprietaires(id)
@@ -129,4 +132,5 @@ CREATE INDEX idx_mouvements_stock_utilisateur
 INSERT INTO _migrations (name, applied_at) VALUES
 ('20240803000000_create_posts.sql', CURRENT_TIMESTAMP),
 ('20261207220000_creation_tables_vetcare.sql', CURRENT_TIMESTAMP),
-('20261215120000_stock.sql', CURRENT_TIMESTAMP);
+('20261215120000_stock.sql', CURRENT_TIMESTAMP),
+('20261216100000_photos.sql', CURRENT_TIMESTAMP);
