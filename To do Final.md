@@ -5,8 +5,8 @@
 | Projet | VetCare — gestion de clinique vétérinaire |
 | Membre 1 | Mihantsa — ETU 4252 |
 | Membre 2 | Fanouellah — ETU 4328 |
-| Dernier commit connu | `0b8383f` |
-| État vérifié le 10/12/2026 | `composer test` → OK (81 tests, 168 assertions) · `composer analyse` → 0 erreur · connexion `jean.veto@vetcare.test` / `password123` → OK |
+| Dernier commit connu | `bc61427` (Mise à jour des documents d'avancement) |
+| État vérifié le 11/12/2026 | `composer test` → OK (83 tests, 170 assertions) · `composer analyse` → 0 erreur · connexion `jean.veto@vetcare.test` / `password123` → OK · historique des consultations vu dans le navigateur (fiches Milo et Coco) |
 
 ---
 
@@ -124,11 +124,14 @@ Même règle pour `layout.twig` : c'est Mihantsa qui ajoute un lien de menu.
 
 # D. Travail de Fanouellah — ETU 4328
 
+> Tâche 1 terminée le 11/12/2026 : historique des consultations sur la fiche animal (code, tests, rendu vérifié). Les 3 fichiers modifiés (`AnimalController.php`, `animals/show.twig`, `AnimalControllerTest.php`) ne sont **pas encore commités**.
+
 ## Phase 1 — Ce qui ne demande aucune migration (à faire tout de suite)
 
-- [ ] **Fiche animal** : ajouter le tableau « Historique des consultations » dans `app/views/animals/show.twig`.
-- [ ] `AnimalController::show()` : charger les consultations de l'animal (jointure sur le vétérinaire).
-- [ ] Ajouter le fil d'Ariane sur `animals/show.twig`, `consultations/show.twig` (même modèle que la liste).
+- [x] **Fiche animal** : ajouter le tableau « Historique des consultations » dans `app/views/animals/show.twig`.
+- [x] `AnimalController::show()` : charger les consultations de l'animal (jointure sur le vétérinaire).
+- [x] Fil d'Ariane sur `animals/show.twig` (même modèle que la liste).
+- [ ] Fil d'Ariane sur `consultations/show.twig` (la liste l'a déjà, la fiche non).
 - [ ] Confirmation avant suppression d'un animal (`animals/index.twig`, `animals/show.twig`).
 - [ ] Confirmation avant suppression d'une consultation (`consultations/index.twig`, `consultations/show.twig`).
 - [ ] Liste des animaux : pagination par 10, avec le nombre de résultats.
@@ -138,7 +141,8 @@ Même règle pour `layout.twig` : c'est Mihantsa qui ajoute un lien de menu.
 - [ ] Liste des consultations : tri par date (récent / ancien) et pagination.
 - [ ] Conserver recherche, tri et page dans les liens de pagination.
 - [ ] **Tableau de bord** sur `/` : nombre de propriétaires, d'animaux, de consultations, et les 5 dernières consultations.
-- [ ] Mettre à jour `tests/Unit/AnimalControllerTest.php` et `ConsultationControllerTest.php`.
+- [x] Mettre à jour `tests/Unit/AnimalControllerTest.php` (2 tests : historique trié, historique vide).
+- [ ] Mettre à jour `tests/Unit/ConsultationControllerTest.php` après les ajouts de la liste.
 
 ## Phase 2 — Fiche animal complète (attend une migration de Mihantsa)
 
@@ -182,7 +186,7 @@ Envoyer à Mihantsa la liste des champs, puis coder :
 Une tâche à la fois. Tester avant de passer à la suivante.
 
 1. **Mihantsa** : `layout.twig` + page 404 + `README.md`.
-2. **Fanouellah** : historique des consultations sur la fiche animal.
+2. ✅ **Fanouellah** : historique des consultations sur la fiche animal. (fait le 11/12/2026 — `composer test` OK 83 tests, `composer analyse` OK, rendu vu dans le navigateur)
 3. **Fanouellah** : confirmations avant suppression.
 4. **Mihantsa** : vérification base + recréation depuis un dossier vide.
 5. **Fanouellah** : recherche, filtres et pagination des consultations.

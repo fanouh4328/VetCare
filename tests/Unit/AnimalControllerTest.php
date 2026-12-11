@@ -46,6 +46,60 @@ class AnimalControllerTest extends TestCase
         $controller->show('1');
     }
 
+    public function testShowRendersTheAnimalConsultationHistory(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addConsultation($db, 1, 1, '2026-11-01 09:00:00', 'Vaccination');
+        $this->addConsultation($db, 1, 1, '2026-12-05 14:30:00', 'Boiterie');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/show', $this->callback(static function (array $data): bool {
+                if (!is_array($data['consultations']) || count($data['consultations']) !== 2) {
+                    return false;
+                }
+
+                $first = $data['consultations'][0];
+
+                if (!($first instanceof Collection)) {
+                    return false;
+                }
+
+                $consultation = $first->getData();
+
+                return $consultation['motif'] === 'Boiterie'
+                    && $consultation['utilisateur_nom'] === 'Rakoto'
+                    && $data['error'] === null;
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->show('1');
+    }
+
+    public function testShowRendersAnEmptyHistoryWhenTheAnimalHasNoConsultation(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/show', $this->callback(static function (array $data): bool {
+                return $data['consultations'] === [];
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->show('1');
+    }
+
     public function testShowHaltsWith404WhenAnimalDoesNotExist(): void
     {
         $db = $this->createVetCareDatabase();
@@ -594,31 +648,88 @@ class AnimalControllerTest extends TestCase
         $this->assertSame(1, $count);
     }
 
-    private function mockSession(string $csrfToken, string $role = 'veterinaire'): Session
+
+    public function testIndexFiltersAnimalsBySpecies(): void
     {
-        $session = $this->getMockBuilder(Session::class)
+        $db = $this->createVetCareDatabase();
+        $this->addAnimal($db);
+
+        $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['get', 'set'])
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
             ->getMock();
 
-        $session->method('get')->willReturnCallback(
-            static function (string $key) use ($csrfToken, $role) {
-                if ($key === 'csrf_token') {
-                    return $csrfToken;
-                }
+        $app->method('request')->willReturn($this->requestWithQuery(['espece' => 'Chat']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                return count($data['animaux']) === 1
+                    && $data['animaux'][0]->getData()['nom'] === 'Luna'
+                    && $data['espece'] === 'Chat'
+                    && $data['total'] === 1;
+            }));
 
-                if ($key === 'utilisateur') {
-                    return ['id' => 1, 'nom' => 'Rakoto', 'prenom' => 'Jean', 'role' => $role];
-                }
-
-                return null;
-            }
-        );
-        $session->method('set')->willReturnSelf();
-
-        return $session;
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
     }
 
+    public function testIndexPaginatesAnimals(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        for ($i = 1; $i <= 10; $i++) {
+            $this->addAnimal($db, 1, 'Luna ' . $i);
+        }
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery(['page' => '2']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                return count($data['animaux']) === 1
+                    && $data['total'] === 11
+                    && $data['totalPages'] === 2
+                    && $data['page'] === 2;
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
+    private function mockSession(string $csrfToken, string $role = 'veterinaire'): Session
+{
+    $session = $this->getMockBuilder(Session::class)
+        ->disableOriginalConstructor()
+        ->onlyMethods(['get', 'set'])
+        ->getMock();
+
+    $session->method('get')->willReturnCallback(
+        static function (string $key) use ($csrfToken, $role) {
+            if ($key === 'csrf_token') {
+                return $csrfToken;
+            }
+
+            if ($key === 'utilisateur') {
+                return [
+                    'id' => 1,
+                    'nom' => 'Rakoto',
+                    'prenom' => 'Jean',
+                    'role' => $role
+                ];
+            }
+
+            return null;
+        }
+    );
+
+    $session->method('set')->willReturnSelf();
+
+    return $session;
+}
     /**
      * @param array<string, mixed> $data
      */

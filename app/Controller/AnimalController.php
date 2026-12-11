@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace App\Controller;
@@ -19,6 +18,9 @@ use flight\Session;
  */
 class AnimalController
 {
+    /** Nombre d'animaux affichés par page. */
+    private const PER_PAGE = 10;
+
     /** @var Engine */
     private $app;
 
@@ -36,24 +38,28 @@ class AnimalController
     }
 
     /**
-     * Liste des animaux, filtrable par recherche (nom, espèce, race, propriétaire).
+     * Liste des animaux : recherche, filtre par espèce et pagination.
      */
     public function index(): void
     {
+        $query = $this->app->request()->query->getData();
+
         $search = $this->searchTerm();
+        $espece = trim((string) ($query['espece'] ?? ''));
 
-        // Les animaux de la corbeille restent hors de la liste.
-        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance, a.photo,'
-            . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
-            . ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
-            . ' WHERE a.deleted_at IS NULL';
+        if (strlen($espece) > 50) {
+            $espece = substr($espece, 0, 50);
+        }
 
+        $page = max(1, (int) ($query['page'] ?? 1));
+
+        $conditions = ['a.deleted_at IS NULL'];
         $params = [];
 
         if ($search !== '') {
             $pattern = '%' . $this->escapeLike($search) . '%';
 
-            $sql .= " AND (a.nom LIKE ? ESCAPE '\\'"
+            $conditions[] = "(a.nom LIKE ? ESCAPE '\\'"
                 . " OR a.espece LIKE ? ESCAPE '\\'"
                 . " OR a.race LIKE ? ESCAPE '\\'"
                 . " OR p.nom LIKE ? ESCAPE '\\'"
@@ -62,11 +68,47 @@ class AnimalController
             $params = [$pattern, $pattern, $pattern, $pattern, $pattern];
         }
 
-        $sql .= ' ORDER BY a.nom, a.id';
+        if ($espece !== '') {
+            $conditions[] = 'a.espece = ?';
+            $params[] = $espece;
+        }
+
+        $from = ' FROM animaux a INNER JOIN proprietaires p ON p.id = a.proprietaire_id';
+        $where = ' WHERE ' . implode(' AND ', $conditions);
+
+        $total = (int) $this->db->fetchField(
+            'SELECT COUNT(*)' . $from . $where,
+            $params
+        );
+
+        $totalPages = (int) ceil($total / self::PER_PAGE);
+
+        if ($totalPages > 0 && $page > $totalPages) {
+            $page = $totalPages;
+        }
+
+        $offset = ($page - 1) * self::PER_PAGE;
+
+        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance,'
+            . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
+            . $from . $where
+            . ' ORDER BY a.nom, a.id LIMIT ? OFFSET ?';
 
         $this->app->render('animals/index', [
-            'animaux' => $this->db->fetchAll($sql, $params),
+            'animaux' => $this->db->fetchAll(
+                $sql,
+                array_merge($params, [self::PER_PAGE, $offset])
+            ),
+            'especes' => $this->db->fetchAll(
+                "SELECT DISTINCT espece FROM animaux"
+                . " WHERE deleted_at IS NULL AND TRIM(espece) <> ''"
+                . " ORDER BY espece"
+            ),
             'search' => $search,
+            'espece' => $espece,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'csrfToken' => $this->newCsrfToken(),
         ]);
     }
@@ -168,7 +210,12 @@ class AnimalController
             return;
         }
 
-        $this->renderForm('animals/edit', $this->valuesFromAnimal($animal), [], $animal);
+        $this->renderForm(
+            'animals/edit',
+            $this->valuesFromAnimal($animal),
+            [],
+            $animal
+        );
     }
 
     /**
@@ -244,7 +291,7 @@ class AnimalController
     }
 
     /**
-     * Supprime un animal s'il n'a aucune consultation.
+     * Supprime un animal en le plaçant dans la corbeille.
      *
      * @param string|int $id
      */
@@ -384,6 +431,9 @@ class AnimalController
         $this->app->redirect('/corbeille?type=animaux');
     }
 
+    /**
+     * Affiche les informations détaillées d'un animal.
+     */
     private function renderShow(int $animalId, ?string $error): void
     {
         $animal = $this->db->fetchRow(
@@ -402,17 +452,42 @@ class AnimalController
 
         $this->app->render('animals/show', [
             'animal' => $animal,
+            'consultations' => $this->consultationsFor($animalId),
             'error' => $error,
             'csrfToken' => $this->newCsrfToken(),
         ]);
     }
 
     /**
-     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string, photo: string} $values
-     * @param array<string, string>                                                                                            $errors
+     * Consultations d'un animal, de la plus récente à la plus ancienne.
+     *
+     * @return array<int, mixed>
      */
-    private function renderForm(string $template, array $values, array $errors, ?Animal $animal = null): void
+    private function consultationsFor(int $animalId): array
     {
+        return $this->db->fetchAll(
+            'SELECT c.id, c.date_consultation, c.motif, c.diagnostic, c.traitement,'
+            . ' u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
+            . ' FROM consultations c'
+            . ' LEFT JOIN utilisateurs u ON u.id = c.utilisateur_id'
+            . ' WHERE c.animal_id = ?'
+            . ' ORDER BY c.date_consultation DESC, c.id DESC',
+            [$animalId]
+        );
+    }
+
+    /**
+     * Affiche un formulaire.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, string> $errors
+     */
+    private function renderForm(
+        string $template,
+        array $values,
+        array $errors,
+        ?Animal $animal = null
+    ): void {
         $this->app->render($template, [
             'animal' => $animal,
             'proprietaires' => $this->db->fetchAll(
@@ -426,6 +501,8 @@ class AnimalController
     }
 
     /**
+     * Récupère les valeurs d'un animal.
+     *
      * @return array{proprietaire_id: int, nom: string, espece: string, race: string, sexe: string, date_naissance: string, photo: string}
      */
     private function valuesFromAnimal(Animal $animal): array
@@ -442,7 +519,7 @@ class AnimalController
     }
 
     /**
-     * Terme de recherche saisi par l'utilisateur (borné, jamais interpolé en SQL).
+     * Terme de recherche saisi par l'utilisateur (borné).
      */
     private function searchTerm(): string
     {
@@ -461,12 +538,17 @@ class AnimalController
      */
     private function escapeLike(string $value): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+        return str_replace(
+            ['\\', '%', '_'],
+            ['\\\\', '\\%', '\\_'],
+            $value
+        );
     }
 
     /**
-     * @param array{proprietaire_id: int|string, nom: string, espece: string, race: string, sexe: string, date_naissance: string, photo: string} $values
+     * Vérifie les données du formulaire.
      *
+     * @param array<string, mixed> $values
      * @return array<string, string>
      */
     private function validate(array $values): array
@@ -483,7 +565,10 @@ class AnimalController
 
         $proprietaireId = (int) $values['proprietaire_id'];
 
-        if ($proprietaireId <= 0 || $this->proprietaireExists($proprietaireId) === false) {
+        if (
+            $proprietaireId <= 0
+            || $this->proprietaireExists($proprietaireId) === false
+        ) {
             $errors['proprietaire_id'] = 'Choisissez un propriétaire existant.';
         }
 
@@ -492,9 +577,15 @@ class AnimalController
         }
 
         if ($values['date_naissance'] !== '') {
-            $date = DateTime::createFromFormat('Y-m-d', $values['date_naissance']);
+            $date = DateTime::createFromFormat(
+                'Y-m-d',
+                $values['date_naissance']
+            );
 
-            if ($date === false || $date->format('Y-m-d') !== $values['date_naissance']) {
+            if (
+                $date === false
+                || $date->format('Y-m-d') !== $values['date_naissance']
+            ) {
                 $errors['date_naissance'] = 'Date invalide (format attendu : AAAA-MM-JJ).';
             }
         }
@@ -502,6 +593,9 @@ class AnimalController
         return $errors;
     }
 
+    /**
+     * Vérifie si le propriétaire existe et n'est pas dans la corbeille.
+     */
     private function proprietaireExists(int $proprietaireId): bool
     {
         $count = (int) $this->db->fetchField(
@@ -513,6 +607,8 @@ class AnimalController
     }
 
     /**
+     * Vérifie le jeton CSRF.
+     *
      * @param mixed $token
      */
     private function csrfIsValid($token): bool
@@ -530,6 +626,9 @@ class AnimalController
         return hash_equals($sessionToken, $token);
     }
 
+    /**
+     * Génère un nouveau jeton CSRF.
+     */
     private function newCsrfToken(): string
     {
         $token = bin2hex(random_bytes(32));
@@ -538,6 +637,9 @@ class AnimalController
         return $token;
     }
 
+    /**
+     * Récupère la photo envoyée dans le formulaire.
+     */
     private function photoEnvoyee(Request $request): ?UploadedFile
     {
         $fichiers = $request->getUploadedFiles();
@@ -547,7 +649,7 @@ class AnimalController
     }
 
     /**
-     * Animal actif (hors corbeille), ou null.
+     * Récupère un animal actif (hors corbeille), ou null.
      */
     private function trouverActif(int $animalId): ?Animal
     {
@@ -561,6 +663,9 @@ class AnimalController
         return $animal;
     }
 
+    /**
+     * Récupère l'identifiant de l'utilisateur connecté.
+     */
     private function utilisateurId(): ?int
     {
         $utilisateur = $this->session->get('utilisateur');
@@ -572,6 +677,9 @@ class AnimalController
         return (int) $utilisateur['id'];
     }
 
+    /**
+     * Vérifie si l'utilisateur connecté est administrateur.
+     */
     private function estAdministrateur(): bool
     {
         $utilisateur = $this->session->get('utilisateur');
@@ -580,6 +688,10 @@ class AnimalController
             return false;
         }
 
-        return in_array($utilisateur['role'], ['admin', 'administrateur'], true);
+        return in_array(
+            $utilisateur['role'],
+            ['admin', 'administrateur'],
+            true
+        );
     }
 }

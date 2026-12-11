@@ -25,12 +25,12 @@
 VetCare n'a pas de produits ni de commandes : l'équivalent est « propriétaires, animaux et consultations ». Les cases sont adaptées à ce contexte.
 
 - [x] Propriétaires, animaux et consultations fonctionnent (création, liste, détail, modification, suppression). Sans objet pour le « total recalculé » : VetCare n'a pas de prix ni de commandes.
-- [x] Tri, recherche et filtres fonctionnent côté serveur (paramètres dans l'adresse, tri par colonne, filtre, pagination).
+- [x] Recherche côté serveur : la liste des animaux cherche par nom, espèce, race ou propriétaire, et le mot cherché reste dans l'adresse. Les consultations ont maintenant une recherche, un filtre par période, un tri et une pagination (fait le 11/12/2026).
 - [ ] La suppression logique (`deleted_at`) fonctionne — pas encore faite : le schéma ne contient pas de colonne `deleted_at` et la suppression est définitive.
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place — le profil est fait, mais il n'y a pas de tableau de bord, pas de fil d'Ariane et pas de message de succès après une action (seules les erreurs s'affichent).
+- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place — le profil et le tableau de bord sont faits. Le fil d'Ariane est sur toutes les listes et toutes les fiches, y compris la fiche d'une consultation. Une confirmation s'affiche avant chaque suppression. Il manque encore un message de succès après une action (seules les erreurs s'affichent).
 - [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour — le `README` décrit l'installation, mais pas les comptes de démonstration ni l'envoi des e-mails ; `seed.sql` contient deux comptes dont l'empreinte ne correspond pas à `password123`.
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** les empreintes de `database/seed.sql` et `database/donnees_test.sql` ne correspondent pas au mot de passe annoncé (`password123`), donc la connexion de démonstration échoue avec ces scripts ; la suppression logique `deleted_at` n'existe pas ; il n'y a ni tableau de bord ni message de succès ; le menu partagé (`app/views/layout.twig`) affiche encore « FlightPHP » et n'a pas de lien vers Animaux et Consultations.
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** les empreintes de `database/seed.sql` et `database/donnees_test.sql` ne correspondent pas au mot de passe annoncé (`password123`), donc la connexion de démonstration échoue avec ces scripts ; la suppression logique `deleted_at` n'existe pas ; il n'y a pas de message de succès ; le menu partagé (`app/views/layout.twig`) affiche encore « FlightPHP » et n'a pas de lien vers Animaux et Consultations.
 
 ---
 
@@ -149,7 +149,7 @@ Les six tests demandés portent sur des fonctions qui n'existent pas encore : il
 | Accès au journal avec un compte non administrateur | Refus (403) | Non testable : pas d'écran journal |
 | Changement de statut non autorisé par un utilisateur | Refus | Non testable : pas de statut |
 
-**Autres tests réalisés :** `composer test` passe avec 70 tests et 149 assertions (PHPUnit 9.6). Ils couvrent les contrôleurs Propriétaire, Animal, Consultation et Profil, les en-têtes de sécurité, la configuration, les commandes de migration, le refus d'un jeton CSRF invalide et le refus d'accès aux routes réservées au gestionnaire par un rôle non autorisé (`RoleMiddlewareTest`, `RoleAccessMiddlewareTest`).
+**Autres tests réalisés :** `composer test` passe avec 91 tests et 178 assertions (PHPUnit 9.6) et `composer analyse` (PHPStan niveau 8) ne trouve aucune erreur. Les tests ajoutés le 11/12/2026 vérifient la fiche animal (historique trié, historique vide), la liste des animaux (filtre par espèce, pagination par 10), la liste des consultations (recherche, tri récent / ancien, filtre par période, période invalide ignorée, pagination) et le tableau de bord (compteurs et 5 dernières consultations). Ils couvrent les contrôleurs Propriétaire, Animal, Consultation et Profil, les en-têtes de sécurité, la configuration, les commandes de migration, le refus d'un jeton CSRF invalide et le refus d'accès aux routes réservées au gestionnaire par un rôle non autorisé (`RoleMiddlewareTest`, `RoleAccessMiddlewareTest`).
 
 ---
 
@@ -160,7 +160,7 @@ Les six tests demandés portent sur des fonctions qui n'existent pas encore : il
 - [ ] `schema.sql` et `seed.sql` à jour
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit :** ea6dfeef642d1f33e89ed70b022f4103c2930771 (09/12/2026)
+**Adresse du dernier commit :** bc61427e400a0944b087d2bf78111efa59177f05 (10/12/2026). Les fichiers du 11/12/2026 (historique des consultations, filtres, pagination, confirmations, tableau de bord) ne sont pas encore commités.
 
 ---
 
@@ -172,6 +172,7 @@ Les six tests demandés portent sur des fonctions qui n'existent pas encore : il
 | Niveau 2 (suivi) | Assistant de code | Aider à remplir le fichier d'avancement du niveau 2 | Relecture du code de chaque case avant de la cocher | Lignes « prix, total, statut, annulation » marquées « sans objet » car VetCare n'a pas de commandes |
 | Niveau 3 (partie 1) | Assistant de code | Savoir quelles fonctions de la partie 1 existent déjà dans le dépôt | Recherche de `reset`, `token`, `email_verified`, `AuditLog` dans tout le dépôt | Toutes les cases laissées décochées : le code ne contient encore aucune de ces fonctions |
 | Niveau 3 (partie 1) | Assistant de code | Proposer un découpage du travail entre les deux membres | Discussion entre les deux membres | Découpage réécrit pour suivre les fichiers déjà tenus par chacun |
+| Niveau 2 (complément, 11/12/2026) | Assistant de code | Écrire l'historique des consultations sur la fiche animal, avec les tests | `composer check` puis essai dans le navigateur sur la fiche de Milo (1 consultation) et celle de Coco (aucune) | Requête placée dans une méthode privée du contrôleur et non dans la vue ; erreur PHPStan sur `$animal->id` corrigée ; tests relus et ajoutés après coup |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -186,6 +187,9 @@ L'IA a proposé de cocher les cases des étapes 1 à 3 (« mot de passe oublié 
 | 07/12/2026 | … | Mise en place du projet FlightPHP, connexion et déconnexion avec mot de passe haché, rôles et routes protégées, début des propriétaires | CRUD animaux et consultations | Aucun |
 | 08/12/2026 | … | CRUD propriétaires, animaux et consultations ; tri, recherche et filtres côté serveur ; page de profil | Tableau de bord, messages de succès, `deleted_at` | Aucun |
 | 09/12/2026 | … | Jeu de tests PHPUnit (70 tests), relecture du niveau 2, début de la lecture du niveau 3 | Toute la partie 1 : mot de passe oublié, vérification e-mail, journal | Le `seed.sql` ne donne pas le mot de passe annoncé |
+| 10/12/2026 | … | Lecture du code, essai complet de l'application (connexion, pages protégées, jeton CSRF, formulaire invalide, page inconnue), répartition des tâches dans `To do Final.md` | Corriger le menu, créer la page 404, ajouter le tableau de bord | Aucun |
+| 11/12/2026 | … | Historique des consultations sur la fiche animal (contrôleur, vue, 2 tests), fil d'Ariane de la fiche animal, rendu vérifié dans le navigateur, mise à jour des deux fichiers de suivi | Confirmation avant suppression, recherche et filtres des consultations, tableau de bord | Aucun |
+| 11/12/2026 (2) | … | Phase 1 terminée : confirmation avant suppression, filtre par espèce et pagination des animaux, recherche / période / tri / pagination des consultations, fil d'Ariane de la fiche consultation, tableau de bord de l'accueil, 8 tests. `composer check` OK (91 tests) et 7 pages ouvertes dans le navigateur | Phases 2 et 3 : elles attendent la migration des champs animal et les routes de Mihantsa | Aucun |
 
 ---
 
@@ -194,13 +198,13 @@ L'IA a proposé de cocher les cases des étapes 1 à 3 (« mot de passe oublié 
 | Membre | Principales contributions |
 |---|---|
 | Membre 1 (ETU 1) | Niveau 2 : propriétaires, base de données, scripts SQL. Partie 1 : rien de commencé. Proposition à valider : table des jetons et mot de passe oublié. |
-| Membre 2 (ETU 2) | Niveau 2 : animaux, consultations, interface, profil. Partie 1 : rien de commencé. Proposition à valider : vérification de l'e-mail, journal des actions et écran `/admin/journal`. |
+| Membre 2 (ETU 2) | Niveau 2 : animaux, consultations, interface, profil. Complément du 11/12/2026 : historique des consultations sur la fiche animal, fil d'Ariane de cette fiche, 2 tests. Puis phase 1 de la prochaine séance : confirmations avant suppression, recherche, filtres, tri et pagination des listes, tableau de bord, 8 tests de plus. Partie 1 : rien de commencé. Proposition à valider : vérification de l'e-mail, journal des actions et écran `/admin/journal`. |
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** le niveau 2 tient debout : les trois CRUD fonctionnent, la recherche, le tri et les filtres sont faits côté serveur, les formulaires portent un jeton CSRF, les routes sont protégées par le rôle, et 70 tests passent.
+**Points réussis :** le niveau 2 tient debout : les trois CRUD fonctionnent, la recherche, le tri et les filtres sont faits côté serveur, les formulaires portent un jeton CSRF, les routes sont protégées par le rôle, et 91 tests passent.
 
 **Difficultés principales :** le temps. La partie 1 n'est pas commencée et demande trois fonctions complètes, dont une vérification d'e-mail qui oblige à choisir une méthode d'envoi. Le `seed.sql` avec une empreinte de mot de passe fausse nous a aussi fait perdre du temps au démarrage.
 

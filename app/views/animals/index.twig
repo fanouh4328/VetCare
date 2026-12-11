@@ -27,18 +27,34 @@
             placeholder="Nom, espèce, race ou propriétaire"
             aria-label="Rechercher un animal"
         >
+
+        <select name="espece" aria-label="Filtrer par espèce">
+            <option value="">Toutes les espèces</option>
+            {% for ligne in especes %}
+                <option value="{{ ligne.espece }}" {% if ligne.espece == espece %}selected{% endif %}>
+                    {{ ligne.espece }}
+                </option>
+            {% endfor %}
+        </select>
+
         <button type="submit">Rechercher</button>
-        {% if search %}
+        {% if search or espece %}
             <a href="{{ base_url }}animaux">Réinitialiser</a>
         {% endif %}
     </form>
 
-    {% if search %}
-        <p class="muted">{{ animaux|length }} résultat(s) pour « {{ search }} ».</p>
-    {% endif %}
+    <p class="muted">
+        {% if total > 0 %}
+            {{ total }} animal{% if total > 1 %}x{% endif %} trouvé{% if total > 1 %}s{% endif %}
+        {% else %}
+            Aucun animal trouvé
+        {% endif %}
+        {% if search %}pour « {{ search }} »{% endif %}
+        {% if espece %}— espèce : {{ espece }}{% endif %}
+    </p>
 
     {% if animaux is empty %}
-        {% if search %}
+        {% if search or espece %}
             <p>Aucun animal ne correspond à cette recherche.</p>
         {% else %}
             <p>Aucun animal enregistré.</p>
@@ -87,7 +103,9 @@
                             <div class="row-actions">
                                 <a href="{{ base_url }}animaux/{{ animal.id }}/edit">Modifier</a>
 
-                                <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}/delete">
+                                <form method="POST"
+                                      action="{{ base_url }}animaux/{{ animal.id }}/delete"
+                                      onsubmit="return confirm('Voulez-vous vraiment supprimer cet animal ? Cette action est définitive.');">
                                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                     <button type="submit" class="danger">Supprimer</button>
                                 </form>
@@ -98,6 +116,24 @@
             </tbody>
         </table>
         </div>
+    {% endif %}
+
+    {% if totalPages > 1 %}
+        <nav>
+            {% if page > 1 %}
+                <a href="{{ base_url }}animaux?q={{ search|url_encode }}&espece={{ espece|url_encode }}&page={{ page - 1 }}">
+                    Précédent
+                </a>
+            {% endif %}
+
+            <span>Page {{ page }} / {{ totalPages }}</span>
+
+            {% if page < totalPages %}
+                <a href="{{ base_url }}animaux?q={{ search|url_encode }}&espece={{ espece|url_encode }}&page={{ page + 1 }}">
+                    Suivant
+                </a>
+            {% endif %}
+        </nav>
     {% endif %}
 
     <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>

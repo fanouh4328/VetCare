@@ -18,8 +18,50 @@
         <a class="btn" href="{{ base_url }}animaux">Voir les animaux</a>
     </div>
 
+    <form class="search-form" method="GET" action="{{ base_url }}consultations">
+        <input
+            type="search"
+            name="q"
+            value="{{ search }}"
+            placeholder="Motif, diagnostic, animal ou propriétaire"
+            aria-label="Rechercher une consultation"
+        >
+
+        <label for="du">Du</label>
+        <input type="date" id="du" name="du" value="{{ du }}" aria-label="Date de début">
+
+        <label for="au">Au</label>
+        <input type="date" id="au" name="au" value="{{ au }}" aria-label="Date de fin">
+
+        <label for="tri">Tri</label>
+        <select id="tri" name="tri">
+            <option value="recent" {% if tri == 'recent' %}selected{% endif %}>Plus récentes</option>
+            <option value="ancien" {% if tri == 'ancien' %}selected{% endif %}>Plus anciennes</option>
+        </select>
+
+        <button type="submit">Rechercher</button>
+        {% if search or du or au or tri != 'recent' %}
+            <a href="{{ base_url }}consultations">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    <p class="muted">
+        {% if total > 0 %}
+            {{ total }} consultation{% if total > 1 %}s{% endif %} trouvée{% if total > 1 %}s{% endif %}
+        {% else %}
+            Aucune consultation trouvée
+        {% endif %}
+        {% if search %}pour « {{ search }} »{% endif %}
+        {% if du %}— depuis le {{ du }}{% endif %}
+        {% if au %}— jusqu'au {{ au }}{% endif %}
+    </p>
+
     {% if consultations is empty %}
-        <p>Aucune consultation enregistrée.</p>
+        {% if search or du or au %}
+            <p>Aucune consultation ne correspond à cette recherche.</p>
+        {% else %}
+            <p>Aucune consultation enregistrée.</p>
+        {% endif %}
     {% else %}
         <div class="table-wrap">
         <table>
@@ -62,7 +104,9 @@
                                 <a href="{{ base_url }}consultations/{{ consultation.id }}">Détails</a>
                                 <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier</a>
 
-                                <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/delete">
+                                <form method="POST"
+                                      action="{{ base_url }}consultations/{{ consultation.id }}/delete"
+                                      onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.');">
                                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                     <button type="submit" class="danger">Supprimer</button>
                                 </form>
@@ -73,6 +117,24 @@
             </tbody>
         </table>
         </div>
+    {% endif %}
+
+    {% if totalPages > 1 %}
+        <nav>
+            {% if page > 1 %}
+                <a href="{{ base_url }}consultations?q={{ search|url_encode }}&du={{ du|url_encode }}&au={{ au|url_encode }}&tri={{ tri|url_encode }}&page={{ page - 1 }}">
+                    Précédent
+                </a>
+            {% endif %}
+
+            <span>Page {{ page }} / {{ totalPages }}</span>
+
+            {% if page < totalPages %}
+                <a href="{{ base_url }}consultations?q={{ search|url_encode }}&du={{ du|url_encode }}&au={{ au|url_encode }}&tri={{ tri|url_encode }}&page={{ page + 1 }}">
+                    Suivant
+                </a>
+            {% endif %}
+        </nav>
     {% endif %}
 
     <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>

@@ -3,6 +3,7 @@
 {% block title %}Accueil — VetCare{% endblock %}
 
 {% block head %}
+{% include 'vetcare/_ui.twig' %}
 <style nonce="{{ csp_nonce }}">
     :root {
         --bg: #f7f3ee;
@@ -330,6 +331,57 @@
         .account { align-items: flex-start; }
     }
 </style>
+
+<style nonce="{{ csp_nonce }}">
+    .home-section-title {
+        margin: 1.5rem 0 0.75rem;
+        font-size: 0.78rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #a98b74;
+        font-weight: 700;
+    }
+    .home-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.9rem;
+    }
+    .home-card {
+        display: block;
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        border-radius: 18px;
+        padding: 1rem 1.1rem;
+        color: #3b2a20;
+        text-decoration: none;
+        transition: box-shadow 0.15s ease;
+    }
+    .home-card:hover { box-shadow: 0 8px 22px rgba(139, 90, 60, 0.12); }
+    .home-card .icon { font-size: 1.3rem; }
+    .home-card h2 { margin: 0.35rem 0 0.25rem; font-size: 1.5rem; }
+    .home-card p { margin: 0; color: #8a7565; font-size: 0.85rem; }
+    .home-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        font-size: 0.9rem;
+    }
+    .home-table th, .home-table td {
+        padding: 0.6rem 0.8rem;
+        text-align: left;
+        border-bottom: 1px solid #f1e9e0;
+    }
+    .home-table th {
+        background: #fbf7f2;
+        color: #8a7565;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+    .home-table tr:last-child td { border-bottom: 0; }
+    .home-empty { color: #8a7565; font-size: 0.9rem; }
+</style>
 {% endblock %}
 
 {% block body %}
@@ -431,6 +483,50 @@
                 <img src="{{ base_url }}img/3.png" alt="Chien et chat suivis par VetCare">
             </div>
         </div>
+        <p class="home-section-title">Chiffres clés</p>
+        <div class="home-grid">
+            <a class="home-card" href="{{ base_url }}proprietaires">
+                <div class="icon">👤</div>
+                <h2>{{ stats.proprietaires }}</h2>
+                <p>Propriétaire{% if stats.proprietaires > 1 %}s{% endif %} enregistré{% if stats.proprietaires > 1 %}s{% endif %}.</p>
+            </a>
+            <a class="home-card" href="{{ base_url }}animaux">
+                <div class="icon">🐾</div>
+                <h2>{{ stats.animaux }}</h2>
+                <p>Animal{% if stats.animaux > 1 %}x{% endif %} suivi{% if stats.animaux > 1 %}s{% endif %}.</p>
+            </a>
+            <a class="home-card" href="{{ base_url }}consultations">
+                <div class="icon">📋</div>
+                <h2>{{ stats.consultations }}</h2>
+                <p>Consultation{% if stats.consultations > 1 %}s{% endif %} enregistrée{% if stats.consultations > 1 %}s{% endif %}.</p>
+            </a>
+        </div>
+
+        <p class="home-section-title">Dernières consultations</p>
+        {% if dernieresConsultations is empty %}
+            <p class="home-empty">Aucune consultation enregistrée.</p>
+        {% else %}
+            <table class="home-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Animal</th>
+                        <th>Propriétaire</th>
+                        <th>Motif</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for consultation in dernieresConsultations %}
+                        <tr>
+                            <td>{{ consultation.date_consultation|date('d/m/Y H:i') }}</td>
+                            <td><a href="{{ base_url }}animaux/{{ consultation.animal_id }}">{{ consultation.animal_nom }}</a></td>
+                            <td>{{ consultation.proprietaire_nom }} {{ consultation.proprietaire_prenom }}</td>
+                            <td>{{ consultation.motif }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
