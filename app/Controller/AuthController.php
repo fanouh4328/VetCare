@@ -73,6 +73,7 @@ public function login(): void
         'nom' => $donneesUtilisateur['nom'],
         'prenom' => $donneesUtilisateur['prenom'],
         'role' => $donneesUtilisateur['role'],
+        'photo' => $donneesUtilisateur['photo'] ?? null,
     ]);
 
    $this->session->set('csrf_token', bin2hex(random_bytes(32)));

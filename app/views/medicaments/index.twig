@@ -38,9 +38,9 @@
 
     <h1>Stock de médicaments</h1>
 
-    <p>
-        <a href="{{ base_url }}medicaments/create">Ajouter un médicament</a>
-    </p>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}medicaments/create">Ajouter un médicament</a>
+    </div>
 
     <form class="search-form" method="GET" action="{{ base_url }}medicaments">
         <input
@@ -67,6 +67,7 @@
             <p>Aucun médicament enregistré.</p>
         {% endif %}
     {% else %}
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -110,6 +111,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
 
     <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>

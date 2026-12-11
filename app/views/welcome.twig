@@ -369,7 +369,11 @@
             {% if session_user %}
                 <span class="who">{{ session_user.prenom }} {{ session_user.nom }}</span>
                 <span class="avatar" aria-hidden="true">
-                    <img src="{{ base_url }}img/koto.png" alt="">
+                    {% if session_user.photo %}
+                        <img src="{{ base_url }}uploads/{{ session_user.photo }}" alt="Photo de profil">
+                    {% else %}
+                        <img src="{{ base_url }}img/koto.png" alt="Photo de profil">
+                    {% endif %}
                 </span>
             {% endif %}
         </div>
@@ -409,7 +413,7 @@
                     <span class="arrow" aria-hidden="true">→</span>
                 </a>
                 <div class="account">
-                    <span class="icon"><img src="{{ base_url }}img/koto.png" alt="Photo de profil"></span>
+                    <span class="icon"><img src="{% if session_user.photo %}{{ base_url }}uploads/{{ session_user.photo }}{% else %}{{ base_url }}img/koto.png{% endif %}" alt="Photo de profil"></span>
                     <span class="txt">
                         <h2>Votre compte</h2>
                         {% if session_user %}<p class="role">{{ session_user.role }}</p>{% endif %}

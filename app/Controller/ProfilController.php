@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\PhotoStorage;
 use flight\Engine;
 use flight\database\SimplePdo;
+use flight\net\Request;
+use flight\net\UploadedFile;
 use flight\Session;
 
 class ProfilController
@@ -34,7 +37,7 @@ class ProfilController
         }
 
         $utilisateur = $this->db->fetchRow(
-            'SELECT id, nom, prenom, email, role, date_creation
+            'SELECT id, nom, prenom, email, role, photo, date_creation
              FROM utilisateurs WHERE id = ?',
             [$utilisateurSession['id']]
         );
@@ -169,6 +172,27 @@ class ProfilController
             $donnees['mot_de_passe'] = password_hash($nouveauMotDePasse, PASSWORD_DEFAULT);
         }
 
+        // Photo de profil : nouvelle image ou conservation de l'ancienne
+        [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
+            $this->photoEnvoyee($request),
+            'utilisateurs'
+        );
+
+        if ($erreurPhoto !== null) {
+            $this->app->halt(400, $erreurPhoto);
+            return;
+        }
+
+        if ($cheminPhoto !== null) {
+            $anciennePhoto = $ancienUtilisateur['photo'] ?? null;
+
+            if (is_string($anciennePhoto)) {
+                PhotoStorage::supprimer($anciennePhoto);
+            }
+
+            $donnees['photo'] = $cheminPhoto;
+        }
+
         // Mise à jour de la base de données
         $this->db->update('utilisateurs', $donnees, 'id = ?', [$id]);
 
@@ -178,6 +202,7 @@ class ProfilController
             'nom' => $nom,
             'prenom' => $prenom,
             'role' => $ancienUtilisateur['role'],
+            'photo' => $donnees['photo'] ?? ($ancienUtilisateur['photo'] ?? null),
         ]);
 
         // Régénération de la session si le mot de passe a changé
@@ -186,5 +211,13 @@ class ProfilController
         }
 
         $this->app->redirect('/profil');
+    }
+
+    private function photoEnvoyee(Request $request): ?UploadedFile
+    {
+        $fichiers = $request->getUploadedFiles();
+        $fichier = $fichiers['photo'] ?? null;
+
+        return $fichier instanceof UploadedFile ? $fichier : null;
     }
 }

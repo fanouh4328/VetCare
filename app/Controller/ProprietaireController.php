@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Proprietaire;
+use App\Utils\PhotoStorage;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\net\Request;
+use flight\net\UploadedFile;
 use flight\Session;
 use flight\util\Collection;
 
@@ -203,7 +206,7 @@ class ProprietaireController
     }
 
     $animaux = $this->db->fetchAll(
-        'SELECT id, nom, espece, race
+        'SELECT id, nom, espece, race, photo
          FROM animaux
          WHERE proprietaire_id = ?
          ORDER BY nom ASC, id ASC',
@@ -257,6 +260,7 @@ class ProprietaireController
                 'telephone' => '',
                 'email' => '',
                 'adresse' => '',
+                'photo' => '',
             ],
             'errors' => [],
             'csrfToken' => $csrfToken,
@@ -291,6 +295,18 @@ class ProprietaireController
             return;
         }
 
+        // Photo de profil du propriétaire
+        [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
+            $this->photoEnvoyee($request),
+            'proprietaires'
+        );
+
+        if ($erreurPhoto !== null) {
+            $errors['photo'] = $erreurPhoto;
+            $this->renderForm('proprietaires/create', $values, $errors);
+            return;
+        }
+
         // Création du propriétaire
         $proprietaire = new Proprietaire($this->db);
 
@@ -299,6 +315,10 @@ class ProprietaireController
         $proprietaire->telephone = $values['telephone'] !== '' ? $values['telephone'] : null;
         $proprietaire->email = $values['email'] !== '' ? $values['email'] : null;
         $proprietaire->adresse = $values['adresse'] !== '' ? $values['adresse'] : null;
+
+        if ($cheminPhoto !== null) {
+            $proprietaire->photo = $cheminPhoto;
+        }
 
         // Enregistrement
         $proprietaire->save();
@@ -344,12 +364,34 @@ class ProprietaireController
         return;
     }
 
+    // Photo de profil : nouvelle image ou conservation de l'ancienne
+    [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
+        $this->photoEnvoyee($request),
+        'proprietaires'
+    );
+
+    if ($erreurPhoto !== null) {
+        $errors['photo'] = $erreurPhoto;
+        $this->renderForm('proprietaires/edit', $values, $errors, $proprietaire);
+        return;
+    }
+
     // Modification des informations
     $proprietaire->nom = $values['nom'];
     $proprietaire->prenom = $values['prenom'];
     $proprietaire->telephone = $values['telephone'] !== '' ? $values['telephone'] : null;
     $proprietaire->email = $values['email'] !== '' ? $values['email'] : null;
     $proprietaire->adresse = $values['adresse'] !== '' ? $values['adresse'] : null;
+
+    if ($cheminPhoto !== null) {
+        $anciennePhoto = $proprietaire->photo;
+
+        if (is_string($anciennePhoto)) {
+            PhotoStorage::supprimer($anciennePhoto);
+        }
+
+        $proprietaire->photo = $cheminPhoto;
+    }
 
     // Enregistrement
     $proprietaire->save();
@@ -360,7 +402,7 @@ class ProprietaireController
 }
 
 /**
- * @param array{nom: string, prenom: string, telephone: string, email: string, adresse: string} $values
+ * @param array{nom: string, prenom: string, telephone: string, email: string, adresse: string, photo: string} $values
  * @return array<string, string>
  */
 private function validate(array $values): array
@@ -393,7 +435,7 @@ private function validate(array $values): array
 }
 
 /**
- * @return array{nom: string, prenom: string, telephone: string, email: string, adresse: string}
+ * @return array{nom: string, prenom: string, telephone: string, email: string, adresse: string, photo: string}
  */
 private function valuesFromRequest(Collection $data): array
 {
@@ -403,11 +445,12 @@ private function valuesFromRequest(Collection $data): array
         'telephone' => trim((string) ($data->telephone ?? '')),
         'email' => trim((string) ($data->email ?? '')),
         'adresse' => trim((string) ($data->adresse ?? '')),
+        'photo' => '',
     ];
 }
 
 /**
- * @return array{nom: string, prenom: string, telephone: string, email: string, adresse: string}
+ * @return array{nom: string, prenom: string, telephone: string, email: string, adresse: string, photo: string, date_creation: string}
  */
 private function valuesFromProprietaire(Proprietaire $proprietaire): array
 {
@@ -425,12 +468,13 @@ private function valuesFromProprietaire(Proprietaire $proprietaire): array
         'telephone' => $texte($donnees, 'telephone'),
         'email' => $texte($donnees, 'email'),
         'adresse' => $texte($donnees, 'adresse'),
+        'photo' => $texte($donnees, 'photo'),
         'date_creation' => $texte($donnees, 'date_creation'),
     ];
 }
 
 /**
- * @param array{nom: string, prenom: string, telephone: string, email: string, adresse: string} $values
+ * @param array{nom: string, prenom: string, telephone: string, email: string, adresse: string, photo: string} $values
  * @param array<string, string> $errors
  */
 private function renderForm(
@@ -483,6 +527,17 @@ private function setFlash(string $type, string $message): void
     $this->session->set('flash_message', $message);
 }
 
+/**
+ * Fichier photo envoyé par le formulaire, s'il existe.
+ */
+private function photoEnvoyee(Request $request): ?UploadedFile
+{
+    $fichiers = $request->getUploadedFiles();
+    $fichier = $fichiers['photo'] ?? null;
+
+    return $fichier instanceof UploadedFile ? $fichier : null;
+}
+
 public function delete(string $id): void
 {
     $request = $this->app->request();
@@ -528,6 +583,12 @@ public function delete(string $id): void
     if (!$proprietaire->delete()) {
         $this->app->halt(500, 'Erreur lors de la suppression.');
         return;
+    }
+
+    $anciennePhoto = $proprietaire->photo;
+
+    if (is_string($anciennePhoto)) {
+        PhotoStorage::supprimer($anciennePhoto);
     }
 
     $this->setFlash('success', 'Propriétaire supprimé avec succès.');

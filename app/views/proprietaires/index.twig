@@ -23,13 +23,12 @@
         {% endif %}
     </p>
 
-    <p>
-        <a href="{{ base_url }}proprietaires/create">Ajouter un propriétaire</a>
-        ·
-        <a href="{{ base_url }}proprietaires/export?recherche={{ recherche|url_encode }}&filtre={{ filtre|url_encode }}">
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}proprietaires/create">Ajouter un propriétaire</a>
+        <a class="btn" href="{{ base_url }}proprietaires/export?recherche={{ recherche|url_encode }}&filtre={{ filtre|url_encode }}">
             Exporter en CSV
         </a>
-    </p>
+    </div>
 
     <form class="search-form" method="GET" action="{{ base_url }}proprietaires">
         <label for="recherche">Rechercher un propriétaire :</label>
@@ -91,9 +90,11 @@
             <p>Aucun propriétaire enregistré.</p>
         {% endif %}
     {% else %}
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
+                    <th>Photo</th>
                     <th>Nom</th>
                     <th>Prénom</th>
                     <th>Téléphone</th>
@@ -105,6 +106,13 @@
             <tbody>
                 {% for proprietaire in proprietaires %}
                     <tr>
+                        <td>
+                            {% if proprietaire.photo %}
+                                <img class="thumb" src="{{ base_url }}uploads/{{ proprietaire.photo }}" alt="Photo de {{ proprietaire.prenom }} {{ proprietaire.nom }}">
+                            {% else %}
+                                <span class="thumb" title="Pas de photo">{{ proprietaire.prenom|slice(0, 1) }}{{ proprietaire.nom|slice(0, 1) }}</span>
+                            {% endif %}
+                        </td>
                         <td>{{ proprietaire.nom }}</td>
                         <td>{{ proprietaire.prenom }}</td>
                         <td>{{ proprietaire.telephone }}</td>
@@ -126,6 +134,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
 
     {% if totalPages > 1 %}

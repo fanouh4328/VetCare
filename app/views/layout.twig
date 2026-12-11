@@ -57,8 +57,20 @@
             background: var(--border);
         }
         header nav form { margin: 0; }
-        header nav a { color: #6b5646; font-weight: 600; }
-        header nav a:hover { color: #5a3e2b; text-decoration: none; }
+        header nav a {
+            padding: 0.38rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: #f7f1ea;
+            color: #6b5646;
+            font-weight: 600;
+        }
+        header nav a:hover {
+            background: #efe5d9;
+            border-color: #e2d5c6;
+            color: #5a3e2b;
+            text-decoration: none;
+        }
         header nav button {
             padding: 0.4rem 0.85rem;
             background: #f7f1ea;
@@ -125,9 +137,8 @@
                     <a href="{{ base_url }}proprietaires">Propriétaires</a>
                     <a href="{{ base_url }}animaux">Animaux</a>
                     <a href="{{ base_url }}consultations">Consultations</a>
+                    <a href="{{ base_url }}medicaments">Médicaments</a>
                 {% endif %}
-
-                <span class="nav-sep" aria-hidden="true"></span>
 
                 <a href="{{ base_url }}profil">Mon profil</a>
                 <form method="POST" action="{{ base_url }}logout">

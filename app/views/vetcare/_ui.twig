@@ -11,6 +11,12 @@
 <style nonce="{{ csp_nonce }}">
     main { max-width: 1080px; }
 
+    main .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    main .table-wrap table { min-width: 640px; }
     main table {
         width: 100%;
         border-collapse: collapse;
@@ -72,12 +78,45 @@
     main button:hover { filter: brightness(1.08); }
     main button.danger { background: #b5384a; }
 
+    /* Liens d'action : aspect de bouton cliquable */
+    main a.btn,
+    main .page-actions a,
+    main .row-actions a,
+    main .back-link {
+        display: inline-block;
+        padding: 0.45rem 0.95rem;
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        background: #ffffff;
+        color: var(--accent);
+        font-size: 0.88rem;
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    main a.btn:hover,
+    main .page-actions a:hover,
+    main .row-actions a:hover,
+    main .back-link:hover {
+        background: var(--accent);
+        color: #ffffff;
+        text-decoration: none;
+    }
+    main a.btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+    }
+    main a.btn-primary:hover { filter: brightness(1.08); }
+
     main .page-actions {
         display: flex;
-        gap: 1.25rem;
+        gap: 0.6rem;
         align-items: center;
         flex-wrap: wrap;
-        margin: 1.5rem 0 0;
+        margin: 1.25rem 0 0;
     }
     main .page-actions form { margin: 0; }
 
@@ -87,7 +126,10 @@
         align-items: center;
         flex-wrap: wrap;
     }
-    main .row-actions a { white-space: nowrap; }
+    main .row-actions a {
+        padding: 0.25rem 0.6rem;
+        font-size: 0.8rem;
+    }
     main .row-actions form { margin: 0; }
     main .row-actions button {
         padding: 0.25rem 0.55rem;
@@ -95,15 +137,84 @@
         white-space: nowrap;
     }
 
+    /* Filtres empilés verticalement : rien ne dépasse de la page */
     main .search-form {
-        display: flex;
+        display: grid;
         gap: 0.5rem;
-        align-items: center;
-        flex-wrap: wrap;
+        align-items: start;
+        justify-items: start;
+        max-width: 30rem;
         margin: 0 0 1.25rem;
     }
-    main .search-form input[type="search"] { max-width: 20rem; }
+    main .search-form > label { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    main .search-form input,
+    main .search-form select { width: 100%; max-width: 100%; }
     main .search-form button { white-space: nowrap; }
+    main .search-form > a {
+        padding: 0.35rem 0.8rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        font-size: 0.84rem;
+        text-decoration: none;
+    }
+    main .search-form > a:hover { background: #f3ece4; text-decoration: none; }
+
+    /* Photos et vignettes */
+    main .thumb {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: #f3ece4;
+        color: var(--accent);
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        overflow: hidden;
+    }
+    main img.thumb {
+        display: block;
+        object-fit: cover;
+        background: #f3ece4;
+    }
+    main .photo-large {
+        display: block;
+        width: 148px;
+        height: 148px;
+        margin-bottom: 1rem;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: #f3ece4;
+        object-fit: cover;
+    }
+    main .photo-large-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.4rem;
+        font-weight: 700;
+        color: var(--accent);
+        text-transform: uppercase;
+    }
+    main .photo-preview { margin-bottom: 0.6rem; }
+    main .photo-preview img {
+        display: block;
+        width: 96px;
+        height: 96px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: #f3ece4;
+        object-fit: cover;
+    }
+    main .photo-preview .thumb { width: 96px; height: 96px; font-size: 1.5rem; }
+    main input[type="file"] {
+        padding: 0.5rem;
+        background: #ffffff;
+        border: 1px dashed #d9c9b8;
+    }
 
     main dl {
         display: grid;

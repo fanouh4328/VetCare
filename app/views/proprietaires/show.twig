@@ -14,6 +14,14 @@
 
     <h1>Détails du propriétaire</h1>
 
+    {% if values.photo %}
+        <img class="photo-large" src="{{ base_url }}uploads/{{ values.photo }}" alt="Photo de {{ values.prenom }} {{ values.nom }}">
+    {% else %}
+        <div class="photo-large photo-large-placeholder" aria-hidden="true">
+            {{ values.prenom|slice(0, 1) }}{{ values.nom|slice(0, 1) }}
+        </div>
+    {% endif %}
+
     {% include 'vetcare/_flash.twig' %}
 
     <dl>
@@ -41,9 +49,11 @@
     {% if animaux is empty %}
         <p class="muted">Aucun animal enregistré pour ce propriétaire.</p>
     {% else %}
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
+                    <th>Photo</th>
                     <th>Nom</th>
                     <th>Espèce</th>
                     <th>Race</th>
@@ -54,6 +64,13 @@
                 {% for animal in animaux %}
                     <tr>
                         <td>
+                            {% if animal.photo %}
+                                <img class="thumb" src="{{ base_url }}uploads/{{ animal.photo }}" alt="Photo de {{ animal.nom }}">
+                            {% else %}
+                                <span class="thumb" title="Pas de photo">🐾</span>
+                            {% endif %}
+                        </td>
+                        <td>
                             <a href="{{ base_url }}animaux/{{ animal.id }}">{{ animal.nom }}</a>
                         </td>
                         <td>{{ animal.espece }}</td>
@@ -62,6 +79,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
 
     <h2>Supprimer ce propriétaire</h2>

@@ -20,8 +20,20 @@
         <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
     {% endif %}
 
-    <form method="POST" action="{{ base_url }}proprietaires/{{ proprietaire.id }}">
+    <form method="POST" action="{{ base_url }}proprietaires/{{ proprietaire.id }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="photo">Photo</label>
+            {% if values.photo %}
+                <div class="photo-preview">
+                    <img src="{{ base_url }}uploads/{{ values.photo }}" alt="Photo actuelle">
+                </div>
+            {% endif %}
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+            <p class="muted">Choisir une image remplace la photo actuelle. JPG, PNG, WEBP ou GIF · 2 Mo maximum.</p>
+            {% if errors.photo %}<p class="error">{{ errors.photo }}</p>{% endif %}
+        </div>
 
         <div>
             <label for="nom">Nom</label>
