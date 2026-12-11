@@ -6,12 +6,12 @@
     <title>{% block title %}VetCare{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
-            --bg: #0f1419;
-            --panel: #1a2332;
-            --text: #e7ecf3;
-            --muted: #8b9bb4;
-            --accent: #3d8bfd;
-            --border: #2a3548;
+            --bg: #f7f3ee;
+            --panel: #ffffff;
+            --text: #3b2a20;
+            --muted: #8a7565;
+            --accent: #8b5a3c;
+            --border: #ece3d8;
         }
         * { box-sizing: border-box; }
         body {
@@ -57,32 +57,38 @@
             background: var(--border);
         }
         header nav form { margin: 0; }
+        header nav a { color: #6b5646; font-weight: 600; }
+        header nav a:hover { color: #5a3e2b; text-decoration: none; }
         header nav button {
-            padding: 0.35rem 0.75rem;
-            background: transparent;
-            color: var(--text);
+            padding: 0.4rem 0.85rem;
+            background: #f7f1ea;
+            color: #5a3e2b;
             border: 1px solid var(--border);
-            border-radius: 6px;
+            border-radius: 999px;
             font: inherit;
             font-size: 0.9rem;
+            font-weight: 600;
             cursor: pointer;
         }
-        header nav button:hover { border-color: var(--accent); color: var(--accent); }
+        header nav button:hover { background: #efe5d9; border-color: #e2d5c6; color: #5a3e2b; }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: 22px;
             padding: 1.5rem;
             margin-bottom: 1rem;
+            box-shadow: 0 14px 30px rgba(90, 62, 43, 0.08);
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
+        main h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; }
         .muted { color: var(--muted); font-size: 0.9rem; }
         ul.posts { list-style: none; padding: 0; margin: 0; }
         ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
         ul.posts li:last-child { border-bottom: none; }
         code {
-            background: #0b1018;
+            background: #f3ece4;
+            color: #6b5646;
             padding: 0.15rem 0.4rem;
             border-radius: 4px;
             font-size: 0.9em;
@@ -94,17 +100,17 @@
         }
         main .ariane .ariane-sep { margin: 0 0.4rem; color: var(--muted); }
         main .flash {
-            border-radius: 8px;
+            border-radius: 12px;
             padding: 0.7rem 1rem;
             margin-bottom: 1rem;
             border: 1px solid var(--border);
         }
-        main .flash-success { border-color: #2f7d4f; background: #12301f; }
-        main .flash-error { border-color: #a33a3a; background: #331717; }
-        main .error { color: #ff8a8a; font-size: 0.9rem; margin: 0.2rem 0 0; }
+        main .flash-success { border-color: #bcd9c6; background: #eef7f0; color: #2f6b46; }
+        main .flash-error { border-color: #e0a0a8; background: #fbeeef; color: #a33a3a; }
+        main .error { color: #b5384a; font-size: 0.9rem; margin: 0.2rem 0 0; }
         main .result-count { color: var(--muted); font-size: 0.9rem; }
         main .back-link { display: inline-block; margin-top: 1rem; }
-        main .danger { background: #7a2323; border-color: #a33a3a; }
+        main .danger { background: #b5384a; border-color: #b5384a; }
     </style>
     {% block head %}{% endblock %}
 </head>
