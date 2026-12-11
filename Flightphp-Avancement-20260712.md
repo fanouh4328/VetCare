@@ -7,7 +7,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | mihantsa20 |
+| Membre 1 (nom, prénom) | mihantsa10 na mihantsa20 |
 | ETU 1 (numéro étudiant du membre 1) | ETU 4252 |
 | Membre 2 (nom, prénom) | fanouh4328 |
 | ETU 2 (numéro étudiant du membre 2) | ETU 4328 |
@@ -26,10 +26,10 @@
 | 1 | Organisation du binôme | Terminé | 07/12/2026 |
 | 2 | Environnement installé | Terminé | 07/12/2026 |
 | 3 | Premier « Hello » avec Flight | fait | 08/12/2026|
-| 4 | Cahier des charges lu et note de recherche commencée | en cours | fait |
-| 5 | Modèle de données et base SQLite | En cours | … |
+| 4 | Cahier des charges lu et note de recherche commencée | en cours |  |
+| 5 | Modèle de données et base SQLite | fait | … |
 | 6 | Première entité de bout en bout (clients) | En cours | … |
-| 7 | Authentification et rôles | A faire | … |
+| 7 | Authentification et rôles | en cours| … |
 | 8 | Maquettes et retours visuels | À faire | … |
 | 9 | Jalon de fin de séance | À faire | … |
 
@@ -38,11 +38,12 @@
 ## Étape 1 : Organisation du binôme
 
 - [ Terminé ] Contexte et nom du projet choisis
-- [ Bloqué ] Dépôt Git partagé créé, les deux membres y ont accès
+- [ termine ] Dépôt Git partagé créé, les deux membres y ont accès
 - [ Terminé ] `.gitignore` en place (au minimum `vendor/`)
-- [ En cours ] Règles de travail écrites (branches, messages de commit)
+- [ fait ] Règles de travail écrites (branches, messages de commit)
 
 **Répartition du travail pour cette étape :** fanouh4328: Verification et installation de l' environnement 
+     Mihantsa19 : 
 
 **Difficultés rencontrées :** Le git de mon binome a encore quelque petit probleme 
 
