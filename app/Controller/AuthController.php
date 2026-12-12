@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\Journal;
 use flight\Engine;
 use flight\database\SimplePdo;
 use flight\Session;
@@ -78,6 +79,16 @@ public function login(): void
 
    $this->session->set('csrf_token', bin2hex(random_bytes(32)));
 
+    $identifiant = (int) ($donneesUtilisateur['id'] ?? 0);
+    Journal::noter(
+        $this->db,
+        $identifiant,
+        Journal::ACTION_CONNEXION,
+        'utilisateur',
+        $identifiant,
+        'Connexion réussie'
+    );
+
     $this->app->redirect('/');
 }
 
@@ -92,6 +103,20 @@ public function logout(): void
     if (!$csrfToken || !$sessionToken || !hash_equals($sessionToken, $csrfToken)) {
         $this->app->halt(403, 'Requête invalide.');
         return;
+    }
+
+    $utilisateur = $this->session->get('utilisateur');
+
+    if (is_array($utilisateur) && isset($utilisateur['id']) && is_numeric($utilisateur['id'])) {
+        $identifiant = (int) $utilisateur['id'];
+        Journal::noter(
+            $this->db,
+            $identifiant,
+            Journal::ACTION_DECONNEXION,
+            'utilisateur',
+            $identifiant,
+            'Déconnexion'
+        );
     }
 
     $this->session->clear();
