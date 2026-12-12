@@ -5,6 +5,29 @@
 {% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+{% set libellesActions = {
+    'creation': 'Créé',
+    'modification': 'Modifié',
+    'corbeille': 'Mis à la corbeille',
+    'restauration': 'Restauré',
+    'suppression_definitive': 'Supprimé définitivement',
+    'compte_creation': 'Compte créé',
+    'compte_modification': 'Compte modifié',
+    'compte_suppression': 'Compte supprimé',
+    'connexion': 'Connexion',
+    'deconnexion': 'Déconnexion',
+    'entree_stock': 'Entrée de stock',
+    'sortie_stock': 'Sortie de stock'
+} %}
+
+{% set libellesEntites = {
+    'proprietaire': 'Propriétaire',
+    'animal': 'Animal',
+    'consultation': 'Consultation',
+    'medicament': 'Médicament',
+    'utilisateur': 'Compte'
+} %}
+
 <div class="card">
     {% include 'vetcare/_ariane.twig' with {'fil': [
         {'libelle': 'Accueil', 'url': base_url},
@@ -24,27 +47,35 @@
         {% endif %}
     </p>
 
+    <nav class="page-actions" aria-label="Modules">
+        {% for code, libelle in {
+            'tous': 'Tout',
+            'proprietaires': 'Propriétaires',
+            'animaux': 'Animaux',
+            'consultations': 'Consultations',
+            'medicaments': 'Médicaments / Stock',
+            'comptes': 'Comptes',
+            'connexions': 'Connexions'
+        } %}
+            <a class="btn{% if module == code %} btn-primary{% endif %}"
+               href="{{ base_url }}admin/journal?module={{ code }}"
+               {% if module == code %}aria-current="page"{% endif %}>{{ libelle }}</a>
+        {% endfor %}
+    </nav>
+
     <div class="page-actions">
         <a class="btn" href="{{ base_url }}admin/comptes">Comptes</a>
         <a class="btn" href="{{ base_url }}admin/roles">Rôles</a>
     </div>
 
     <form class="search-form" method="GET" action="{{ base_url }}admin/journal">
+        <input type="hidden" name="module" value="{{ module }}">
+
         <label for="utilisateur">Utilisateur (identifiant) :</label>
         <input type="number" id="utilisateur" name="utilisateur" value="{{ utilisateur > 0 ? utilisateur : '' }}" min="1">
 
-        <label for="entite">Entité :</label>
-        <select id="entite" name="entite">
-            <option value="" {% if entite == '' %}selected{% endif %}>Toutes</option>
-            <option value="proprietaire" {% if entite == 'proprietaire' %}selected{% endif %}>Propriétaire</option>
-            <option value="animal" {% if entite == 'animal' %}selected{% endif %}>Animal</option>
-            <option value="consultation" {% if entite == 'consultation' %}selected{% endif %}>Consultation</option>
-            <option value="medicament" {% if entite == 'medicament' %}selected{% endif %}>Médicament</option>
-            <option value="utilisateur" {% if entite == 'utilisateur' %}selected{% endif %}>Utilisateur</option>
-        </select>
-
         <label for="action">Action :</label>
-        <input type="text" id="action" name="action" value="{{ action }}" placeholder="corbeille, restauration…">
+        <input type="text" id="action" name="action" value="{{ action }}" placeholder="creation, corbeille, entree_stock…">
 
         <label for="du">Du :</label>
         <input type="date" id="du" name="du" value="{{ du }}">
@@ -54,13 +85,13 @@
 
         <button type="submit">Appliquer</button>
 
-        {% if utilisateur > 0 or entite or action or du or au %}
-            <a href="{{ base_url }}admin/journal">Réinitialiser</a>
+        {% if utilisateur > 0 or action or du or au %}
+            <a href="{{ base_url }}admin/journal?module={{ module }}">Réinitialiser</a>
         {% endif %}
     </form>
 
     {% if lignes is empty %}
-        <p class="muted">Aucune action enregistrée pour ces filtres.</p>
+        <p class="muted">Aucune action enregistrée pour ce module et ces filtres.</p>
     {% else %}
         <div class="table-wrap">
         <table>
@@ -68,9 +99,9 @@
                 <tr>
                     <th>Date</th>
                     <th>Utilisateur</th>
+                    <th>Origine</th>
                     <th>Action</th>
-                    <th>Entité</th>
-                    <th>ID</th>
+                    <th>Module</th>
                     <th>Détails</th>
                 </tr>
             </thead>
@@ -78,17 +109,21 @@
             <tbody>
                 {% for ligne in lignes %}
                     <tr>
-                        <td>{{ ligne.date_action }}</td>
+                        <td>{{ ligne.date_evenement }}</td>
                         <td>
                             {% if ligne.utilisateur_nom %}
                                 {{ ligne.utilisateur_prenom }} {{ ligne.utilisateur_nom }}
+                                <span class="muted">(#{{ ligne.utilisateur_id }})</span>
                             {% else %}
                                 <span class="muted">Compte supprimé</span>
                             {% endif %}
                         </td>
-                        <td>{{ ligne.action }}</td>
-                        <td>{{ ligne.entite }}</td>
-                        <td>{{ ligne.entite_id }}</td>
+                        <td>{% if ligne.origine == 'stock' %}Stock{% else %}Journal{% endif %}</td>
+                        <td>{{ libellesActions[ligne.action] ?? ligne.action }}</td>
+                        <td>
+                            {{ libellesEntites[ligne.entite] ?? ligne.entite }}
+                            <span class="muted">#{{ ligne.entite_id }}</span>
+                        </td>
                         <td>{{ ligne.details }}</td>
                     </tr>
                 {% endfor %}
@@ -100,7 +135,7 @@
     {% if totalPages > 1 %}
         <nav>
             {% if page > 1 %}
-                <a href="{{ base_url }}admin/journal?utilisateur={{ utilisateur }}&entite={{ entite|url_encode }}&action={{ action|url_encode }}&du={{ du|url_encode }}&au={{ au|url_encode }}&page={{ page - 1 }}">
+                <a href="{{ base_url }}admin/journal?module={{ module }}&utilisateur={{ utilisateur }}&action={{ action|url_encode }}&du={{ du|url_encode }}&au={{ au|url_encode }}&page={{ page - 1 }}">
                     Précédent
                 </a>
             {% endif %}
@@ -108,7 +143,7 @@
             <span>Page {{ page }} / {{ totalPages }}</span>
 
             {% if page < totalPages %}
-                <a href="{{ base_url }}admin/journal?utilisateur={{ utilisateur }}&entite={{ entite|url_encode }}&action={{ action|url_encode }}&du={{ du|url_encode }}&au={{ au|url_encode }}&page={{ page + 1 }}">
+                <a href="{{ base_url }}admin/journal?module={{ module }}&utilisateur={{ utilisateur }}&action={{ action|url_encode }}&du={{ du|url_encode }}&au={{ au|url_encode }}&page={{ page + 1 }}">
                     Suivant
                 </a>
             {% endif %}

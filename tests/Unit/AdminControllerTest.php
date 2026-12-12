@@ -232,7 +232,7 @@ class AdminControllerTest extends TestCase
         $this->assertNotNull($journal);
     }
 
-    public function testJournalListsActionsAndFiltersByEntity(): void
+    public function testJournalListsActionsAndFiltersByModule(): void
     {
         $db = $this->createVetCareDatabase();
 
@@ -247,14 +247,95 @@ class AdminControllerTest extends TestCase
             [1, 'corbeille', 'proprietaire', 1, 'Propriétaire : Rakoto']
         );
 
-        $app = $this->createApp(['entite' => 'animal']);
+        $app = $this->createApp(['module' => 'animaux']);
 
         $app->expects($this->once())
             ->method('render')
             ->with('admin/journal', $this->callback(static function (array $data): bool {
                 return $data['total'] === 1
                     && count($data['lignes']) === 1
-                    && $data['entite'] === 'animal';
+                    && $data['module'] === 'animaux';
+            }));
+
+        $controller = new AdminController($app, $db, $this->mockSession('administrateur', 1));
+        $controller->journal();
+    }
+
+    public function testJournalModuleConnexionsKeepsOnlyLogins(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'INSERT INTO journal_actions (utilisateur_id, action, entite, entite_id, details)
+             VALUES (?, ?, ?, ?, ?)',
+            [1, 'connexion', 'utilisateur', 1, 'Connexion réussie']
+        );
+        $db->runQuery(
+            'INSERT INTO journal_actions (utilisateur_id, action, entite, entite_id, details)
+             VALUES (?, ?, ?, ?, ?)',
+            [1, 'corbeille', 'animal', 1, 'Animal : Milo']
+        );
+
+        $app = $this->createApp(['module' => 'connexions']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('admin/journal', $this->callback(static function (array $data): bool {
+                return $data['total'] === 1
+                    && count($data['lignes']) === 1
+                    && $data['module'] === 'connexions';
+            }));
+
+        $controller = new AdminController($app, $db, $this->mockSession('administrateur', 1));
+        $controller->journal();
+    }
+
+    public function testJournalIncludesStockMovements(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $medicamentId = $this->addMedicament($db);
+        $this->addMouvementStock($db, $medicamentId, 1, 'sortie', 3);
+
+        $db->runQuery(
+            'INSERT INTO journal_actions (utilisateur_id, action, entite, entite_id, details)
+             VALUES (?, ?, ?, ?, ?)',
+            [1, 'corbeille', 'animal', 1, 'Animal : Milo']
+        );
+
+        $app = $this->createApp();
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('admin/journal', $this->callback(static function (array $data): bool {
+                $lignes = $data['lignes'];
+
+                if (!is_array($lignes) || count($lignes) !== 2) {
+                    return false;
+                }
+
+                $premiere = $lignes[0];
+
+                return $data['total'] === 2
+                    && $premiere instanceof Collection
+                    && $premiere->getData()['origine'] === 'stock';
+            }));
+
+        $controller = new AdminController($app, $db, $this->mockSession('administrateur', 1));
+        $controller->journal();
+    }
+
+    public function testJournalFiltersStockMovementsByAction(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $medicamentId = $this->addMedicament($db);
+        $this->addMouvementStock($db, $medicamentId, 1, 'entree', 5);
+
+        $app = $this->createApp(['action' => 'entree_stock']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('admin/journal', $this->callback(static function (array $data): bool {
+                return $data['total'] === 1 && count($data['lignes']) === 1;
             }));
 
         $controller = new AdminController($app, $db, $this->mockSession('administrateur', 1));

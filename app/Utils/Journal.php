@@ -18,6 +18,10 @@ final class Journal
     public const ACTION_COMPTE_CREATION = 'compte_creation';
     public const ACTION_COMPTE_MODIFICATION = 'compte_modification';
     public const ACTION_COMPTE_SUPPRESSION = 'compte_suppression';
+    public const ACTION_CONNEXION = 'connexion';
+    public const ACTION_DECONNEXION = 'deconnexion';
+    public const ACTION_CREATION = 'creation';
+    public const ACTION_MODIFICATION = 'modification';
 
     /**
      * Écrit une ligne dans `journal_actions`.

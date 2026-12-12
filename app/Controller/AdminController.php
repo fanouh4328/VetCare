@@ -386,43 +386,76 @@ class AdminController
 
         $page = max(1, (int) ($request->query->page ?? 1));
         $utilisateur = (int) ($request->query->utilisateur ?? 0);
-        $entite = trim((string) ($request->query->entite ?? ''));
+        $module = (string) ($request->query->module ?? 'tous');
         $action = trim((string) ($request->query->action ?? ''));
         $du = trim((string) ($request->query->du ?? ''));
         $au = trim((string) ($request->query->au ?? ''));
+
+        // Deux sources d'activité : le journal des actions et les mouvements
+        // de stock. La seconde est transformée en lignes de même forme.
+        $source = '(SELECT j.date_action AS date_evenement, j.utilisateur_id AS utilisateur_id,'
+            . ' j.action AS action, j.entite AS entite, j.entite_id AS entite_id,'
+            . " j.details AS details, 'journal' AS origine"
+            . ' FROM journal_actions j'
+            . ' UNION ALL'
+            . ' SELECT m.date_mouvement, m.utilisateur_id,'
+            . " CASE m.type WHEN 'entree' THEN 'entree_stock' ELSE 'sortie_stock' END,"
+            . " 'medicament', m.medicament_id,"
+            . " 'Quantité : ' || m.quantite || ' — ' || COALESCE(md.nom, 'Médicament supprimé'),"
+            . " 'stock'"
+            . ' FROM mouvements_stock m'
+            . ' LEFT JOIN medicaments md ON md.id = m.medicament_id) AS e';
+
+        // Onglets par module : chacun cadre le journal sur un domaine.
+        $modules = [
+            'tous' => null,
+            'proprietaires' => 'proprietaire',
+            'animaux' => 'animal',
+            'consultations' => 'consultation',
+            'medicaments' => 'medicament',
+            'comptes' => 'utilisateur',
+        ];
+
+        if (!array_key_exists($module, $modules) && $module !== 'connexions') {
+            $module = 'tous';
+        }
 
         $conditions = [];
         $parametres = [];
 
         if ($utilisateur > 0) {
-            $conditions[] = 'j.utilisateur_id = ?';
+            $conditions[] = 'e.utilisateur_id = ?';
             $parametres[] = $utilisateur;
         }
 
-        if ($entite !== '') {
-            $conditions[] = 'j.entite = ?';
-            $parametres[] = $entite;
+        if ($module === 'connexions') {
+            $conditions[] = 'e.action IN (?, ?)';
+            $parametres[] = Journal::ACTION_CONNEXION;
+            $parametres[] = Journal::ACTION_DECONNEXION;
+        } elseif (isset($modules[$module])) {
+            $conditions[] = 'e.entite = ?';
+            $parametres[] = $modules[$module];
         }
 
         if ($action !== '') {
-            $conditions[] = 'j.action = ?';
-            $parametres[] = $action;
+            $conditions[] = 'e.action LIKE ?';
+            $parametres[] = '%' . $action . '%';
         }
 
         if ($du !== '') {
-            $conditions[] = 'j.date_action >= ?';
+            $conditions[] = 'e.date_evenement >= ?';
             $parametres[] = $du . ' 00:00:00';
         }
 
         if ($au !== '') {
-            $conditions[] = 'j.date_action <= ?';
+            $conditions[] = 'e.date_evenement <= ?';
             $parametres[] = $au . ' 23:59:59';
         }
 
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
         $ligneTotal = $this->db->fetchRow(
-            'SELECT COUNT(*) AS total FROM journal_actions j' . $where,
+            'SELECT COUNT(*) AS total FROM ' . $source . $where,
             $parametres
         );
 
@@ -436,11 +469,11 @@ class AdminController
         $debut = ($page - 1) * self::JOURNAL_PAR_PAGE;
 
         $lignes = $this->db->fetchAll(
-            'SELECT j.*, u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
-            . ' FROM journal_actions j'
-            . ' LEFT JOIN utilisateurs u ON u.id = j.utilisateur_id'
+            'SELECT e.*, u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
+            . ' FROM ' . $source
+            . ' LEFT JOIN utilisateurs u ON u.id = e.utilisateur_id'
             . $where
-            . ' ORDER BY j.date_action DESC, j.id DESC'
+            . ' ORDER BY e.date_evenement DESC, e.entite_id DESC'
             . ' LIMIT ? OFFSET ?',
             array_merge($parametres, [self::JOURNAL_PAR_PAGE, $debut])
         );
@@ -451,7 +484,7 @@ class AdminController
             'totalPages' => $totalPages,
             'total' => $total,
             'utilisateur' => $utilisateur,
-            'entite' => $entite,
+            'module' => $module,
             'action' => $action,
             'du' => $du,
             'au' => $au,
