@@ -321,6 +321,15 @@ class ProprietaireController
         // Enregistrement
         $proprietaire->save();
 
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_CREATION,
+            'proprietaire',
+            (int) $proprietaire->id,
+            $this->detailsProprietaire($values)
+        );
+
         $this->setFlash('success', 'Propriétaire ajouté avec succès.');
 
         $this->app->redirect('/proprietaires');
@@ -373,6 +382,33 @@ class ProprietaireController
         return;
     }
 
+    // Champs réellement modifiés, pour le journal
+    $modifications = [];
+
+    if ((string) $proprietaire->nom !== $values['nom']) {
+        $modifications[] = 'nom';
+    }
+
+    if ((string) $proprietaire->prenom !== $values['prenom']) {
+        $modifications[] = 'prénom';
+    }
+
+    if ((string) $proprietaire->telephone !== $values['telephone']) {
+        $modifications[] = 'téléphone';
+    }
+
+    if ((string) $proprietaire->email !== $values['email']) {
+        $modifications[] = 'e-mail';
+    }
+
+    if ((string) $proprietaire->adresse !== $values['adresse']) {
+        $modifications[] = 'adresse';
+    }
+
+    if ($cheminPhoto !== null) {
+        $modifications[] = 'photo';
+    }
+
     // Modification des informations
     $proprietaire->nom = $values['nom'];
     $proprietaire->prenom = $values['prenom'];
@@ -393,9 +429,48 @@ class ProprietaireController
     // Enregistrement
     $proprietaire->save();
 
+    $details = $this->detailsProprietaire($values);
+
+    if ($modifications !== []) {
+        $details .= ' — champs modifiés : ' . implode(', ', $modifications);
+    }
+
+    Journal::noter(
+        $this->db,
+        $this->utilisateurId(),
+        Journal::ACTION_MODIFICATION,
+        'proprietaire',
+        (int) $id,
+        $details
+    );
+
     $this->setFlash('success', 'Propriétaire modifié avec succès.');
 
     $this->app->redirect('/proprietaires');
+}
+
+/**
+ * Détails lisibles pour le journal : nom complet, téléphone, e-mail.
+ *
+ * @param array<string, string> $values
+ */
+private function detailsProprietaire(array $values): string
+{
+    $details = 'Propriétaire : ' . trim($values['prenom'] . ' ' . $values['nom']);
+
+    if ($values['telephone'] !== '') {
+        $details .= ' — tél. ' . $values['telephone'];
+    }
+
+    if ($values['email'] !== '') {
+        $details .= ' — ' . $values['email'];
+    }
+
+    if ($values['adresse'] !== '') {
+        $details .= ' — ' . $values['adresse'];
+    }
+
+    return $details;
 }
 
 /**

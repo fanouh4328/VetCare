@@ -653,6 +653,64 @@ class ProprietaireControllerTest extends TestCase
         $this->assertSame('Propriétaire ajouté avec succès.', $this->sessionStore['flash_message'] ?? null);
     }
 
+    public function testStoreWritesTheCreationInTheJournal(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Zafy',
+            'prenom' => 'Andry',
+            'telephone' => '0340000002',
+            'email' => 'andry@test.com',
+            'adresse' => 'Toamasina',
+        ]);
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/proprietaires');
+
+        $controller = new ProprietaireController($app, $db, $this->recordingSession());
+        $controller->store();
+
+        $journal = $db->fetchRow('SELECT action, entite, details FROM journal_actions');
+        $this->assertInstanceOf(Collection::class, $journal);
+
+        $donnees = $journal->getData();
+        $this->assertSame('creation', $donnees['action']);
+        $this->assertSame('proprietaire', $donnees['entite']);
+        $this->assertStringContainsString('Andry Zafy', (string) $donnees['details']);
+        $this->assertStringContainsString('0340000002', (string) $donnees['details']);
+    }
+
+    public function testUpdateWritesTheChangedFieldsInTheJournal(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createAppWithForm([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Rakoto',
+            'prenom' => 'Paulo',
+            'telephone' => '0340000001',
+            'email' => 'paul@test.com',
+            'adresse' => 'Antananarivo',
+        ]);
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/proprietaires');
+
+        $controller = new ProprietaireController($app, $db, $this->recordingSession());
+        $controller->update('1');
+
+        $journal = $db->fetchRow('SELECT action, details FROM journal_actions');
+        $this->assertInstanceOf(Collection::class, $journal);
+
+        $donnees = $journal->getData();
+        $this->assertSame('modification', $donnees['action']);
+        $this->assertStringContainsString('champs modifiés : prénom', (string) $donnees['details']);
+    }
+
     public function testUpdateSetsSuccessFlashAndRedirects(): void
     {
         $db = $this->createVetCareDatabase();
