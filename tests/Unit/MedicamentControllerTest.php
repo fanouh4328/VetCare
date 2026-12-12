@@ -77,6 +77,35 @@ class MedicamentControllerTest extends TestCase
         $controller->create();
     }
 
+    public function testStoreWritesTheCreationInTheJournal(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWith([
+            'csrf_token' => 'token',
+            'nom' => 'Amoxicilline',
+            'description' => 'Antibiotique',
+            'quantite' => '12',
+            'seuil_alerte' => '3',
+            'prix' => '1500',
+        ]));
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with($this->stringStartsWith('/medicaments/'));
+
+        $controller = new MedicamentController($app, $db, $this->mockSession());
+        $controller->store();
+
+        $journal = $db->fetchRow('SELECT action, entite, details FROM journal_actions');
+        $this->assertInstanceOf(Collection::class, $journal);
+
+        $donnees = $journal->getData();
+        $this->assertSame('creation', $donnees['action']);
+        $this->assertSame('medicament', $donnees['entite']);
+        $this->assertStringContainsString('Amoxicilline', (string) $donnees['details']);
+    }
+
     public function testStoreCreatesTheMedicament(): void
     {
         $db = $this->createVetCareDatabase();

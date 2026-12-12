@@ -97,7 +97,21 @@ class MedicamentController
         $this->hydrate($medicament, $values);
         $medicament->save();
 
-        $this->app->redirect('/medicaments/' . (int) $medicament->id);
+        $medicamentId = (int) $medicament->id;
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_CREATION,
+            'medicament',
+            $medicamentId,
+            'Médicament : ' . $values['nom']
+                . ' — quantité ' . $values['quantite']
+                . ', seuil ' . $values['seuil_alerte']
+                . ', prix ' . $values['prix']
+        );
+
+        $this->app->redirect('/medicaments/' . $medicamentId);
     }
 
     /**
@@ -157,8 +171,32 @@ class MedicamentController
             return;
         }
 
+        $avant = $this->valuesFromMedicament($medicament);
         $this->hydrate($medicament, $values);
         $medicament->save();
+
+        $modifications = [];
+
+        foreach (['nom' => 'nom', 'quantite' => 'quantité', 'seuil_alerte' => 'seuil d\'alerte', 'prix' => 'prix', 'description' => 'description'] as $cle => $libelle) {
+            if ($avant[$cle] !== $values[$cle]) {
+                $modifications[] = $libelle;
+            }
+        }
+
+        $details = 'Médicament : ' . $values['nom'];
+
+        if ($modifications !== []) {
+            $details .= ' — champs modifiés : ' . implode(', ', $modifications);
+        }
+
+        Journal::noter(
+            $this->db,
+            $this->utilisateurId(),
+            Journal::ACTION_MODIFICATION,
+            'medicament',
+            $medicamentId,
+            $details
+        );
 
         $this->app->redirect('/medicaments/' . $medicamentId);
     }
