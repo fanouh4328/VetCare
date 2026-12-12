@@ -91,7 +91,7 @@ class ProfilControllerTest extends TestCase
         $controller->index();
     }
 
-    public function testUpdateRejectsInvalidCsrfToken(): void
+    public function testUpdateInfosRejectsInvalidCsrfToken(): void
     {
         $db = $this->createVetCareDatabase();
 
@@ -128,7 +128,7 @@ class ProfilControllerTest extends TestCase
 
         $controller = new ProfilController($app, $db, $session);
 
-        $controller->update();
+        $controller->updateInfos();
 
         $utilisateur = $db->fetchRow(
             'SELECT nom FROM utilisateurs WHERE id = ?',
@@ -140,7 +140,7 @@ class ProfilControllerTest extends TestCase
         $this->assertSame('Rakoto', $donneesUtilisateur['nom']);
     }
 
-    public function testUpdateCannotChangeUserRole(): void
+    public function testUpdateInfosCannotChangeUserRole(): void
     {
         $db = $this->createVetCareDatabase();
 
@@ -194,7 +194,7 @@ class ProfilControllerTest extends TestCase
             ->with('/profil');
 
         $controller = new ProfilController($app, $db, $session);
-        $controller->update();
+        $controller->updateInfos();
 
         $resultat = $db->fetchRow(
             'SELECT nom, prenom, email, role FROM utilisateurs WHERE id = ?',
@@ -210,22 +210,21 @@ class ProfilControllerTest extends TestCase
         $this->assertSame('veterinaire', $utilisateur['role']);
     }
 
-    public function testUpdateRejectsIncompletePasswordChange(): void
+    public function testUpdateInfosDoesNotTouchPassword(): void
     {
         $db = $this->createVetCareDatabase();
 
-        $hash = password_hash('ancien123', PASSWORD_DEFAULT);
-        $db->update('utilisateurs', ['mot_de_passe' => $hash], 'id = ?', [1]);
+        $avant = $db->fetchRow('SELECT mot_de_passe FROM utilisateurs WHERE id = ?', [1]);
+        $this->assertNotNull($avant);
+        $hashAvant = (string) $avant->getData()['mot_de_passe'];
 
+        // Formulaire "infos" : aucun champ de mot de passe.
         $request = new Request();
         $request->data = new Collection([
             'csrf_token' => 'token-valide',
             'nom' => 'Rakoto',
             'prenom' => 'Jean',
             'email' => 'jean.veto@vetcare.test',
-            'ancien_mot_de_passe' => 'ancien123',
-            'nouveau_mot_de_passe' => '',
-            'confirmation_mot_de_passe' => '',
         ]);
 
         $app = $this->getMockBuilder(Engine::class)
@@ -255,6 +254,62 @@ class ProfilControllerTest extends TestCase
         );
 
         $app->expects($this->once())
+            ->method('redirect')
+            ->with('/profil');
+
+        $app->expects($this->never())
+            ->method('halt');
+
+        $controller = new ProfilController($app, $db, $session);
+        $controller->updateInfos();
+
+        $apres = $db->fetchRow('SELECT mot_de_passe FROM utilisateurs WHERE id = ?', [1]);
+        $this->assertNotNull($apres);
+        $this->assertSame($hashAvant, (string) $apres->getData()['mot_de_passe']);
+    }
+
+    public function testUpdateMotDePasseRejectsIncompletePasswordChange(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $hash = password_hash('ancien123', PASSWORD_DEFAULT);
+        $db->update('utilisateurs', ['mot_de_passe' => $hash], 'id = ?', [1]);
+
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'token-valide',
+            'ancien_mot_de_passe' => 'ancien123',
+            'nouveau_mot_de_passe' => '',
+            'confirmation_mot_de_passe' => '',
+        ]);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'set', 'regenerate'])
+            ->getMock();
+
+        $session->method('get')->willReturnCallback(
+            static function (string $key) {
+                if ($key === 'csrf_token') {
+                    return 'token-valide';
+                }
+
+                if ($key === 'utilisateur') {
+                    return ['id' => 1];
+                }
+
+                return null;
+            }
+        );
+
+        $app->expects($this->once())
             ->method('halt')
             ->with(400, 'Veuillez remplir les trois champs du mot de passe.');
 
@@ -262,6 +317,79 @@ class ProfilControllerTest extends TestCase
             ->method('redirect');
 
         $controller = new ProfilController($app, $db, $session);
-        $controller->update();
+        $controller->updateMotDePasse();
+    }
+
+    public function testUpdateMotDePasseChangesPasswordWithoutInfoFields(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->update(
+            'utilisateurs',
+            ['mot_de_passe' => password_hash('ancien123', PASSWORD_DEFAULT)],
+            'id = ?',
+            [1]
+        );
+
+        $avant = $db->fetchRow('SELECT nom, email FROM utilisateurs WHERE id = ?', [1]);
+        $this->assertNotNull($avant);
+        $avantDonnees = $avant->getData();
+
+        // Formulaire "mot de passe" : aucun champ d'informations personnelles.
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'token-valide',
+            'ancien_mot_de_passe' => 'ancien123',
+            'nouveau_mot_de_passe' => 'nouveau123',
+            'confirmation_mot_de_passe' => 'nouveau123',
+        ]);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'set', 'regenerate'])
+            ->getMock();
+
+        $session->method('get')->willReturnCallback(
+            static function (string $key) {
+                if ($key === 'csrf_token') {
+                    return 'token-valide';
+                }
+
+                if ($key === 'utilisateur') {
+                    return ['id' => 1];
+                }
+
+                return null;
+            }
+        );
+
+        $session->expects($this->once())
+            ->method('regenerate');
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/profil');
+
+        $controller = new ProfilController($app, $db, $session);
+        $controller->updateMotDePasse();
+
+        $apres = $db->fetchRow(
+            'SELECT mot_de_passe, nom, email FROM utilisateurs WHERE id = ?',
+            [1]
+        );
+
+        $this->assertNotNull($apres);
+        $apresDonnees = $apres->getData();
+
+        $this->assertTrue(password_verify('nouveau123', (string) $apresDonnees['mot_de_passe']));
+        $this->assertSame($avantDonnees['nom'], $apresDonnees['nom']);
+        $this->assertSame($avantDonnees['email'], $apresDonnees['email']);
     }
 }

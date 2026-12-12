@@ -1,0 +1,138 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Comptes utilisateurs — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Administration', 'url': base_url ~ 'admin/comptes'},
+        {'libelle': 'Comptes', 'url': null}
+    ]} %}
+
+    <h1>Comptes utilisateurs</h1>
+
+    {% include 'vetcare/_flash.twig' %}
+
+    <p class="result-count">
+        {% if total > 0 %}
+            {{ total }} compte{% if total > 1 %}s{% endif %} trouvé{% if total > 1 %}s{% endif %}
+        {% else %}
+            Aucun compte trouvé
+        {% endif %}
+    </p>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}admin/comptes/create">Créer un compte</a>
+        <a class="btn" href="{{ base_url }}admin/roles">Rôles</a>
+        <a class="btn" href="{{ base_url }}admin/journal">Journal des actions</a>
+    </div>
+
+    <form class="search-form" method="GET" action="{{ base_url }}admin/comptes">
+        <label for="recherche">Rechercher un compte :</label>
+        <input
+            type="search"
+            id="recherche"
+            name="recherche"
+            value="{{ recherche }}"
+            placeholder="Nom, prénom ou e-mail"
+            aria-label="Rechercher un compte"
+        >
+
+        <label for="filtre">Filtrer par rôle :</label>
+        <select id="filtre" name="filtre">
+            <option value="tous" {% if filtre == 'tous' %}selected{% endif %}>Tous les rôles</option>
+            <option value="utilisateur" {% if filtre == 'utilisateur' %}selected{% endif %}>Utilisateur</option>
+            <option value="gestionnaire" {% if filtre == 'gestionnaire' %}selected{% endif %}>Gestionnaire</option>
+            <option value="administrateur" {% if filtre == 'administrateur' %}selected{% endif %}>Administrateur</option>
+        </select>
+
+        <label for="tri">Trier par :</label>
+        <select id="tri" name="tri">
+            <option value="recent" {% if tri == 'recent' %}selected{% endif %}>Plus récents</option>
+            <option value="nom_asc" {% if tri == 'nom_asc' %}selected{% endif %}>Nom A → Z</option>
+            <option value="nom_desc" {% if tri == 'nom_desc' %}selected{% endif %}>Nom Z → A</option>
+        </select>
+
+        <button type="submit">Appliquer</button>
+
+        {% if recherche or filtre != 'tous' or tri != 'recent' %}
+            <a href="{{ base_url }}admin/comptes">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    {% if comptes is empty %}
+        <p class="muted">
+            {% if recherche %}
+                Aucun compte trouvé pour « {{ recherche }} ».
+            {% else %}
+                Aucun compte enregistré.
+            {% endif %}
+        </p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>E-mail</th>
+                    <th>Rôle</th>
+                    <th>Créé le</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for compte in comptes %}
+                    <tr>
+                        <td>
+                            {{ compte.nom }}
+                            {% if compte.id == utilisateurId %}<span class="muted">(vous)</span>{% endif %}
+                        </td>
+                        <td>{{ compte.prenom }}</td>
+                        <td>{{ compte.email }}</td>
+                        <td>{{ compte.role_normalise }}</td>
+                        <td>{{ compte.date_creation }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}admin/comptes/{{ compte.id }}/edit">Modifier</a>
+
+                                {% if compte.id != utilisateurId %}
+                                    <form method="POST"
+                                          action="{{ base_url }}admin/comptes/{{ compte.id }}/delete"
+                                          onsubmit="return confirm('Supprimer définitivement ce compte ? Cette action est irréversible.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                        <button type="submit" class="danger">Supprimer</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    {% if totalPages > 1 %}
+        <nav>
+            {% if page > 1 %}
+                <a href="{{ base_url }}admin/comptes?recherche={{ recherche|url_encode }}&filtre={{ filtre|url_encode }}&tri={{ tri|url_encode }}&page={{ page - 1 }}">
+                    Précédent
+                </a>
+            {% endif %}
+
+            <span>Page {{ page }} / {{ totalPages }}</span>
+
+            {% if page < totalPages %}
+                <a href="{{ base_url }}admin/comptes?recherche={{ recherche|url_encode }}&filtre={{ filtre|url_encode }}&tri={{ tri|url_encode }}&page={{ page + 1 }}">
+                    Suivant
+                </a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

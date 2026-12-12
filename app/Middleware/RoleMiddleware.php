@@ -35,7 +35,14 @@ class RoleMiddleware
             $rolesAutorises
         );
 
-        return in_array($role, $rolesAutorises, true);
+        if (in_array($role, $rolesAutorises, true)) {
+            return true;
+        }
+
+        // Le rôle est valide mais insuffisant : on refuse explicitement.
+        $this->app->halt(403, 'Accès non autorisé.');
+
+        return false;
     }
 
     private function normalizeRole(string $role): string

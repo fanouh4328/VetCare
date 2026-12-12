@@ -349,6 +349,10 @@
         <a class="item" href="{{ base_url }}consultations" title="Consultations"><span class="ic">📋</span> <span class="lbl">Consultations</span></a>
         <a class="item" href="{{ base_url }}medicaments" title="Médicaments"><span class="ic">💊</span> <span class="lbl">Médicaments</span></a>
 
+        {% if session_user and session_user.role in ['admin', 'administrateur'] %}
+            <a class="item" href="{{ base_url }}admin/comptes" title="Administration"><span class="ic">🛡</span> <span class="lbl">Administration</span></a>
+        {% endif %}
+
         {% if session_user %}
             <div class="bottom">
                 <div class="sep"></div>

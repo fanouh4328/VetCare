@@ -15,6 +15,9 @@ final class Journal
     public const ACTION_CORBEILLE = 'corbeille';
     public const ACTION_RESTAURATION = 'restauration';
     public const ACTION_SUPPRESSION_DEFINITIVE = 'suppression_definitive';
+    public const ACTION_COMPTE_CREATION = 'compte_creation';
+    public const ACTION_COMPTE_MODIFICATION = 'compte_modification';
+    public const ACTION_COMPTE_SUPPRESSION = 'compte_suppression';
 
     /**
      * Écrit une ligne dans `journal_actions`.

@@ -56,37 +56,23 @@ class ProfilController
         ]);
     }
 
-    public function update(): void
+    /**
+     * Enregistre uniquement les informations personnelles et la photo.
+     * Le mot de passe n'est pas touché par ce formulaire.
+     */
+    public function updateInfos(): void
     {
+        $this->verifierToken();
+
+        $id = $this->utilisateurConnecte();
+
+        if ($id === null) {
+            return;
+        }
+
         $request = $this->app->request();
         $data = $request->data;
 
-        // Vérification du token CSRF
-        $sessionToken = $this->session->get('csrf_token');
-        $csrfToken = $data->csrf_token ?? null;
-
-        if (
-            !is_string($csrfToken) ||
-            !is_string($sessionToken) ||
-            $csrfToken === '' ||
-            $sessionToken === '' ||
-            !hash_equals($sessionToken, $csrfToken)
-        ) {
-            $this->app->halt(403, 'Requête invalide.');
-            return;
-        }
-
-        // Vérification de la connexion
-        $utilisateurSession = $this->session->get('utilisateur');
-
-        if (!is_array($utilisateurSession) || !isset($utilisateurSession['id'])) {
-            $this->app->redirect('/login');
-            return;
-        }
-
-        $id = (int) $utilisateurSession['id'];
-
-        // Récupération de l'utilisateur
         $utilisateur = $this->db->fetchRow(
             'SELECT * FROM utilisateurs WHERE id = ?',
             [$id]
@@ -99,7 +85,6 @@ class ProfilController
 
         $ancienUtilisateur = $utilisateur->getData();
 
-        // Validation des informations personnelles
         $nom = trim((string) ($data->nom ?? ''));
         $prenom = trim((string) ($data->prenom ?? ''));
         $email = trim((string) ($data->email ?? ''));
@@ -109,7 +94,6 @@ class ProfilController
             return;
         }
 
-        // Vérification de l'unicité de l'email
         $emailExistant = $this->db->fetchRow(
             'SELECT id FROM utilisateurs WHERE email = ? AND id != ?',
             [$email, $id]
@@ -125,52 +109,6 @@ class ProfilController
             'prenom' => $prenom,
             'email' => $email,
         ];
-
-        // Récupération des champs du mot de passe
-        $ancienMotDePasse = (string) ($data->ancien_mot_de_passe ?? '');
-        $nouveauMotDePasse = (string) ($data->nouveau_mot_de_passe ?? '');
-        $confirmationMotDePasse = (string) ($data->confirmation_mot_de_passe ?? '');
-
-        // Vérification des trois champs du mot de passe
-        $champsMotDePasseRemplis = (
-            $ancienMotDePasse !== ''
-            || $nouveauMotDePasse !== ''
-            || $confirmationMotDePasse !== ''
-        );
-
-        $changementMotDePasse = $champsMotDePasseRemplis;
-
-        if ($changementMotDePasse) {
-            if (
-                $ancienMotDePasse === ''
-                || $nouveauMotDePasse === ''
-                || $confirmationMotDePasse === ''
-            ) {
-                $this->app->halt(400, 'Veuillez remplir les trois champs du mot de passe.');
-                return;
-            }
-
-            // Vérification de l'ancien mot de passe
-            if (!password_verify($ancienMotDePasse, (string) $ancienUtilisateur['mot_de_passe'])) {
-                $this->app->halt(400, 'Ancien mot de passe incorrect.');
-                return;
-            }
-
-            // Vérification de la longueur du nouveau mot de passe
-            if (strlen($nouveauMotDePasse) < 8) {
-                $this->app->halt(400, 'Le nouveau mot de passe doit contenir au moins 8 caractères.');
-                return;
-            }
-
-            // Vérification de la confirmation
-            if ($nouveauMotDePasse !== $confirmationMotDePasse) {
-                $this->app->halt(400, 'Les mots de passe ne correspondent pas.');
-                return;
-            }
-
-            // Hachage du nouveau mot de passe
-            $donnees['mot_de_passe'] = password_hash($nouveauMotDePasse, PASSWORD_DEFAULT);
-        }
 
         // Photo de profil : nouvelle image ou conservation de l'ancienne
         [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
@@ -193,7 +131,6 @@ class ProfilController
             $donnees['photo'] = $cheminPhoto;
         }
 
-        // Mise à jour de la base de données
         $this->db->update('utilisateurs', $donnees, 'id = ?', [$id]);
 
         // Mise à jour de la session sans modifier le rôle
@@ -205,12 +142,110 @@ class ProfilController
             'photo' => $donnees['photo'] ?? ($ancienUtilisateur['photo'] ?? null),
         ]);
 
-        // Régénération de la session si le mot de passe a changé
-        if ($changementMotDePasse) {
-            $this->session->regenerate();
+        $this->app->redirect('/profil');
+    }
+
+    /**
+     * Enregistre uniquement le nouveau mot de passe.
+     * Les informations personnelles ne sont pas touchées par ce formulaire.
+     */
+    public function updateMotDePasse(): void
+    {
+        $this->verifierToken();
+
+        $id = $this->utilisateurConnecte();
+
+        if ($id === null) {
+            return;
         }
 
+        $data = $this->app->request()->data;
+
+        $utilisateur = $this->db->fetchRow(
+            'SELECT * FROM utilisateurs WHERE id = ?',
+            [$id]
+        );
+
+        if (!$utilisateur) {
+            $this->app->halt(404, 'Utilisateur introuvable.');
+            return;
+        }
+
+        $ancienUtilisateur = $utilisateur->getData();
+
+        $ancienMotDePasse = (string) ($data->ancien_mot_de_passe ?? '');
+        $nouveauMotDePasse = (string) ($data->nouveau_mot_de_passe ?? '');
+        $confirmationMotDePasse = (string) ($data->confirmation_mot_de_passe ?? '');
+
+        if (
+            $ancienMotDePasse === ''
+            || $nouveauMotDePasse === ''
+            || $confirmationMotDePasse === ''
+        ) {
+            $this->app->halt(400, 'Veuillez remplir les trois champs du mot de passe.');
+            return;
+        }
+
+        if (!password_verify($ancienMotDePasse, (string) $ancienUtilisateur['mot_de_passe'])) {
+            $this->app->halt(400, 'Ancien mot de passe incorrect.');
+            return;
+        }
+
+        if (strlen($nouveauMotDePasse) < 8) {
+            $this->app->halt(400, 'Le nouveau mot de passe doit contenir au moins 8 caractères.');
+            return;
+        }
+
+        if ($nouveauMotDePasse !== $confirmationMotDePasse) {
+            $this->app->halt(400, 'Les mots de passe ne correspondent pas.');
+            return;
+        }
+
+        $this->db->update(
+            'utilisateurs',
+            ['mot_de_passe' => password_hash($nouveauMotDePasse, PASSWORD_DEFAULT)],
+            'id = ?',
+            [$id]
+        );
+
+        $this->session->regenerate();
+
         $this->app->redirect('/profil');
+    }
+
+    /**
+     * Vérifie le jeton CSRF du formulaire envoyé.
+     */
+    private function verifierToken(): void
+    {
+        $sessionToken = $this->session->get('csrf_token');
+        $csrfToken = $this->app->request()->data->csrf_token ?? null;
+
+        if (
+            !is_string($csrfToken)
+            || !is_string($sessionToken)
+            || $csrfToken === ''
+            || $sessionToken === ''
+            || !hash_equals($sessionToken, $csrfToken)
+        ) {
+            $this->app->halt(403, 'Requête invalide.');
+        }
+    }
+
+    /**
+     * Retourne l'identifiant de l'utilisateur connecté, ou redirige vers le login.
+     */
+    private function utilisateurConnecte(): ?int
+    {
+        $utilisateurSession = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateurSession) || !isset($utilisateurSession['id'])) {
+            $this->app->redirect('/login');
+
+            return null;
+        }
+
+        return (int) $utilisateurSession['id'];
     }
 
     private function photoEnvoyee(Request $request): ?UploadedFile

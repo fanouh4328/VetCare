@@ -9,6 +9,7 @@
 /** @var \flight\Engine $app */
 /** @var \App\Utils\Config $config */
 
+use App\Controller\AdminController;
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\ConsultationController;
@@ -18,6 +19,7 @@ use App\Controller\MedicamentController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ProprietaireController;
+use App\Middleware\AdministrateurMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionnaireMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -41,7 +43,8 @@ $router->group('', function (Router $router) use ($config, $app) {
 
             // Profil de l'utilisateur connecté
             $router->get('/profil', [ProfilController::class, 'index']);
-            $router->post('/profil', [ProfilController::class, 'update']);
+            $router->post('/profil/infos', [ProfilController::class, 'updateInfos']);
+            $router->post('/profil/mot-de-passe', [ProfilController::class, 'updateMotDePasse']);
 
             // Posts
             $router->get('/posts', [PostController::class, 'index']);
@@ -57,7 +60,6 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->get('/corbeille', [CorbeilleController::class, 'index']);
 
                 $router->post('/proprietaires/@id:[0-9]+/restaurer', [ProprietaireController::class, 'restaurer']);
-                $router->post('/proprietaires/@id:[0-9]+/supprimer', [ProprietaireController::class, 'supprimerDefinitivement']);
                 $router->get('/proprietaires/@id:[0-9]+', [ProprietaireController::class, 'show']);
                 $router->get('/proprietaires/@id:[0-9]+/edit', [ProprietaireController::class, 'edit']);
                 $router->get('/proprietaires/create', [ProprietaireController::class, 'create']);
@@ -73,7 +75,6 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->get('/animaux/@id:[0-9]+/edit', [AnimalController::class, 'edit']);
                 $router->post('/animaux/@id:[0-9]+/delete', [AnimalController::class, 'destroy']);
                 $router->post('/animaux/@id:[0-9]+/restaurer', [AnimalController::class, 'restaurer']);
-                $router->post('/animaux/@id:[0-9]+/supprimer', [AnimalController::class, 'supprimerDefinitivement']);
                 $router->post('/animaux/@id:[0-9]+', [AnimalController::class, 'update']);
 
                 // Consultations : liste, détail, ajout, modification, suppression
@@ -88,7 +89,6 @@ $router->group('', function (Router $router) use ($config, $app) {
                 // Stock de médicaments : liste, ajout, détail, modification, suppression, mouvements
                 $router->get('/medicaments', [MedicamentController::class, 'index']);
                 $router->post('/medicaments/@id:[0-9]+/restaurer', [MedicamentController::class, 'restaurer']);
-                $router->post('/medicaments/@id:[0-9]+/supprimer', [MedicamentController::class, 'supprimerDefinitivement']);
                 $router->get('/medicaments/create', [MedicamentController::class, 'create']);
                 $router->post('/medicaments', [MedicamentController::class, 'store']);
                 $router->get('/medicaments/@id:[0-9]+', [MedicamentController::class, 'show']);
@@ -98,6 +98,25 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->post('/medicaments/@id:[0-9]+', [MedicamentController::class, 'update']);
 
             }, [GestionnaireMiddleware::class]);
+
+            // Suppressions définitives et partie Administration : administrateur
+            $router->group('', function (Router $router) {
+
+                $router->post('/proprietaires/@id:[0-9]+/supprimer', [ProprietaireController::class, 'supprimerDefinitivement']);
+                $router->post('/animaux/@id:[0-9]+/supprimer', [AnimalController::class, 'supprimerDefinitivement']);
+                $router->post('/medicaments/@id:[0-9]+/supprimer', [MedicamentController::class, 'supprimerDefinitivement']);
+
+                // Administration
+                $router->get('/admin/comptes', [AdminController::class, 'comptes']);
+                $router->get('/admin/comptes/create', [AdminController::class, 'createCompte']);
+                $router->post('/admin/comptes', [AdminController::class, 'storeCompte']);
+                $router->get('/admin/comptes/@id:[0-9]+/edit', [AdminController::class, 'editCompte']);
+                $router->post('/admin/comptes/@id:[0-9]+/delete', [AdminController::class, 'deleteCompte']);
+                $router->post('/admin/comptes/@id:[0-9]+', [AdminController::class, 'updateCompte']);
+                $router->get('/admin/journal', [AdminController::class, 'journal']);
+                $router->get('/admin/roles', [AdminController::class, 'roles']);
+
+            }, [AdministrateurMiddleware::class]);
 
         }, [AuthMiddleware::class]);
 

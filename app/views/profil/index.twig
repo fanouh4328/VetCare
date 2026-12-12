@@ -2,11 +2,25 @@
 
 {% block title %}Mon profil - VetCare{% endblock %}
 
-{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <style nonce="{{ csp_nonce }}">
+        .mdp-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.75rem 0;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+        .mdp-toggle input { width: auto; margin: 0; }
+        .mdp-toggle label { margin: 0; font-weight: 500; cursor: pointer; }
+    </style>
+{% endblock %}
 
 {% block body %}
     <h1>Mon profil</h1>
-    <p class="muted">Consultez et modifiez vos informations personnelles.</p>
+    <p class="muted">Deux formulaires séparés : vos informations d'un côté, votre mot de passe de l'autre.</p>
 
     <section class="card">
         <h2>Informations personnelles</h2>
@@ -19,7 +33,15 @@
             </div>
         {% endif %}
 
-        <form method="POST" action="{{ base_url }}profil" enctype="multipart/form-data">
+        <p>
+            <strong>Rôle :</strong> {{ utilisateur.role }}
+        </p>
+
+        <p>
+            <strong>Date de création :</strong> {{ utilisateur.date_creation }}
+        </p>
+
+        <form method="POST" action="{{ base_url }}profil/infos" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
             <div>
@@ -46,41 +68,47 @@
                        value="{{ utilisateur.email }}" required>
             </div>
 
-            <p>
-                <strong>Rôle :</strong> {{ utilisateur.role }}
-            </p>
+            <div class="page-actions">
+                <button type="submit">Enregistrer mes informations</button>
+            </div>
+        </form>
+    </section>
 
-            <p>
-                <strong>Date de création :</strong> {{ utilisateur.date_creation }}
-            </p>
+    <section class="card">
+        <h2>Changer le mot de passe</h2>
+        <p class="muted">Ce formulaire ne change que le mot de passe. Vos informations restent telles quelles.</p>
 
-            <hr>
-
-            <h2>Changer le mot de passe</h2>
-            <p class="muted">Laissez ces champs vides si vous ne souhaitez pas le modifier.</p>
+        <form method="POST" action="{{ base_url }}profil/mot-de-passe" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
             <div>
                 <label for="ancien_mot_de_passe">Ancien mot de passe</label>
-                <input type="password" id="ancien_mot_de_passe"
+                <input class="champ-mdp" type="password" id="ancien_mot_de_passe"
                        name="ancien_mot_de_passe" autocomplete="current-password">
             </div>
 
             <div>
                 <label for="nouveau_mot_de_passe">Nouveau mot de passe</label>
-                <input type="password" id="nouveau_mot_de_passe"
+                <input class="champ-mdp" type="password" id="nouveau_mot_de_passe"
                        name="nouveau_mot_de_passe" minlength="8"
                        autocomplete="new-password">
+                <p class="muted">8 caractères minimum.</p>
             </div>
 
             <div>
                 <label for="confirmation_mot_de_passe">Confirmer le nouveau mot de passe</label>
-                <input type="password" id="confirmation_mot_de_passe"
+                <input class="champ-mdp" type="password" id="confirmation_mot_de_passe"
                        name="confirmation_mot_de_passe"
                        autocomplete="new-password">
             </div>
 
+            <p class="mdp-toggle">
+                <input type="checkbox" id="afficher_mot_de_passe">
+                <label for="afficher_mot_de_passe">Afficher les mots de passe</label>
+            </p>
+
             <div class="page-actions">
-                <button type="submit">Enregistrer les modifications</button>
+                <button type="submit">Changer mon mot de passe</button>
             </div>
         </form>
     </section>
@@ -88,4 +116,18 @@
     <div class="page-actions">
         <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>
     </div>
+
+    <script nonce="{{ csp_nonce }}">
+        (function () {
+            var caseAfficher = document.getElementById('afficher_mot_de_passe');
+            if (!caseAfficher) { return; }
+
+            caseAfficher.addEventListener('change', function () {
+                var champs = document.querySelectorAll('.champ-mdp');
+                for (var i = 0; i < champs.length; i++) {
+                    champs[i].type = caseAfficher.checked ? 'text' : 'password';
+                }
+            });
+        })();
+    </script>
 {% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Rôles — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Administration', 'url': base_url ~ 'admin/comptes'},
+        {'libelle': 'Rôles', 'url': null}
+    ]} %}
+
+    <h1>Rôles</h1>
+
+    {% include 'vetcare/_flash.twig' %}
+
+    <p class="muted">
+        Le rôle d'un compte se change depuis la page de modification du compte.
+        Cette page rappelle les droits de chaque rôle.
+    </p>
+
+    <div class="page-actions">
+        <a class="btn" href="{{ base_url }}admin/comptes">Comptes</a>
+        <a class="btn" href="{{ base_url }}admin/journal">Journal des actions</a>
+    </div>
+
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Rôle</th>
+                <th>Comptes</th>
+                <th>Droits</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in roles %}
+                <tr>
+                    <td><strong>{{ item.libelle }}</strong></td>
+                    <td>{{ item.total }}</td>
+                    <td>{{ item.description }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endblock %}
