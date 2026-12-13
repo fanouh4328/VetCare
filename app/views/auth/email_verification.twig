@@ -1,0 +1,21 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Vérification de l'adresse e-mail — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Vérification de l'adresse e-mail</h1>
+
+    <p class="flash {% if succes %}flash-success{% else %}flash-error{% endif %}" role="status">
+        {{ message }}
+    </p>
+
+    <p>
+        <a href="{{ base_url }}profil">Mon profil</a>
+        ·
+        <a href="{{ base_url }}">Accueil</a>
+    </p>
+</div>
+{% endblock %}
