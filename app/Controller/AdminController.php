@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Journal;
+use App\Utils\VerificationEmail;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -186,6 +187,15 @@ class AdminController
             'utilisateur',
             $nouvelId,
             'Compte : ' . $valeurs['email'] . ' (' . $valeurs['role'] . ')'
+        );
+
+        // L'administrateur crée le compte : la personne doit confirmer son adresse.
+        VerificationEmail::demander(
+            $this->db,
+            $this->app->request()->getBaseUrl(),
+            $nouvelId,
+            $valeurs['email'],
+            $this->utilisateurId()
         );
 
         $this->setFlash('success', 'Compte créé avec succès.');

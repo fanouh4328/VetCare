@@ -22,6 +22,10 @@ final class Journal
     public const ACTION_DECONNEXION = 'deconnexion';
     public const ACTION_CREATION = 'creation';
     public const ACTION_MODIFICATION = 'modification';
+    public const ACTION_MOT_DE_PASSE_DEMANDE = 'mot_de_passe_demande';
+    public const ACTION_MOT_DE_PASSE_REINITIALISE = 'mot_de_passe_reinitialise';
+    public const ACTION_EMAIL_VERIFICATION_DEMANDE = 'email_verification_demande';
+    public const ACTION_EMAIL_VERIFIE = 'email_verifie';
 
     /**
      * Écrit une ligne dans `journal_actions`.

@@ -16,9 +16,11 @@ use App\Controller\ConsultationController;
 use App\Controller\CorbeilleController;
 use App\Controller\HomeController;
 use App\Controller\MedicamentController;
+use App\Controller\MotDePasseOublieController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ProprietaireController;
+use App\Controller\VerificationEmailController;
 use App\Middleware\AdministrateurMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionnaireMiddleware;
@@ -35,6 +37,15 @@ $router->group('', function (Router $router) use ($config, $app) {
         $router->post('/login', [AuthController::class, 'login']);
         $router->post('/logout', [AuthController::class, 'logout']);
 
+        // Mot de passe oublié (public)
+        $router->get('/mot-de-passe-oublie', [MotDePasseOublieController::class, 'index']);
+        $router->post('/mot-de-passe-oublie', [MotDePasseOublieController::class, 'envoyer']);
+        $router->get('/reinitialiser/@jeton', [MotDePasseOublieController::class, 'formulaire']);
+        $router->post('/reinitialiser/@jeton', [MotDePasseOublieController::class, 'reinitialiser']);
+
+        // Vérification de l'adresse e-mail (public : le lien reçu fait foi)
+        $router->get('/verifier-email/@jeton', [VerificationEmailController::class, 'confirmer']);
+
         // Routes accessibles à tout utilisateur connecté
         $router->group('', function (Router $router) {
 
@@ -45,6 +56,7 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/profil', [ProfilController::class, 'index']);
             $router->post('/profil/infos', [ProfilController::class, 'updateInfos']);
             $router->post('/profil/mot-de-passe', [ProfilController::class, 'updateMotDePasse']);
+            $router->post('/profil/email/renvoyer', [ProfilController::class, 'renvoyerVerification']);
 
             // Posts
             $router->get('/posts', [PostController::class, 'index']);

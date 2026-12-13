@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ProfilController;
+use App\Utils\MailSimule;
 use flight\Engine;
 use flight\Session;
 use flight\net\Request;
@@ -15,6 +16,33 @@ use Tests\Support\VetCareDatabase;
 class ProfilControllerTest extends TestCase
 {
     use VetCareDatabase;
+
+    private string $repertoireMails = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->repertoireMails = sys_get_temp_dir() . '/vetcare-mails-profil-' . bin2hex(random_bytes(6));
+        MailSimule::$repertoire = $this->repertoireMails;
+    }
+
+    protected function tearDown(): void
+    {
+        MailSimule::$repertoire = '';
+
+        if (is_dir($this->repertoireMails)) {
+            $fichier = $this->repertoireMails . '/mails.log';
+
+            if (is_file($fichier)) {
+                unlink($fichier);
+            }
+
+            rmdir($this->repertoireMails);
+        }
+
+        parent::tearDown();
+    }
 
     public function testIndexDisplaysConnectedUserProfile(): void
     {
@@ -197,7 +225,7 @@ class ProfilControllerTest extends TestCase
         $controller->updateInfos();
 
         $resultat = $db->fetchRow(
-            'SELECT nom, prenom, email, role FROM utilisateurs WHERE id = ?',
+            'SELECT nom, prenom, email, email_en_attente, role FROM utilisateurs WHERE id = ?',
             [1]
         );
 
@@ -206,7 +234,8 @@ class ProfilControllerTest extends TestCase
 
         $this->assertSame('NouveauNom', $utilisateur['nom']);
         $this->assertSame('NouveauPrenom', $utilisateur['prenom']);
-        $this->assertSame('nouveau@vetcare.test', $utilisateur['email']);
+        $this->assertSame('jean.veto@vetcare.test', $utilisateur['email']);
+        $this->assertSame('nouveau@vetcare.test', $utilisateur['email_en_attente']);
         $this->assertSame('veterinaire', $utilisateur['role']);
     }
 
@@ -266,6 +295,113 @@ class ProfilControllerTest extends TestCase
         $apres = $db->fetchRow('SELECT mot_de_passe FROM utilisateurs WHERE id = ?', [1]);
         $this->assertNotNull($apres);
         $this->assertSame($hashAvant, (string) $apres->getData()['mot_de_passe']);
+    }
+
+    public function testUpdateInfosNewEmailWaitsForConfirmation(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $request = new Request();
+        $request->data = new Collection([
+            'csrf_token' => 'token-valide',
+            'nom' => 'Rakoto',
+            'prenom' => 'Jean',
+            'email' => 'nouveau@vetcare.test',
+        ]);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'set'])
+            ->getMock();
+
+        $session->method('get')->willReturnCallback(
+            static function (string $key) {
+                if ($key === 'csrf_token') {
+                    return 'token-valide';
+                }
+
+                if ($key === 'utilisateur') {
+                    return ['id' => 1];
+                }
+
+                return null;
+            }
+        );
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/profil');
+
+        $controller = new ProfilController($app, $db, $session);
+        $controller->updateInfos();
+
+        $ligne = $db->fetchRow('SELECT email, email_en_attente FROM utilisateurs WHERE id = ?', [1]);
+        $this->assertNotNull($ligne);
+
+        $donnees = $ligne->getData();
+        $this->assertSame('jean.veto@vetcare.test', $donnees['email']);
+        $this->assertSame('nouveau@vetcare.test', $donnees['email_en_attente']);
+
+        $this->assertSame(1, (int) $db->fetchField('SELECT COUNT(*) FROM jetons_verification_email'));
+        $this->assertFileExists($this->repertoireMails . '/mails.log');
+        $this->assertStringContainsString(
+            'verifier-email/',
+            (string) file_get_contents($this->repertoireMails . '/mails.log')
+        );
+    }
+
+    public function testRenvoyerVerificationEnvoieUnLienVersLAdresseActuelle(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $request = new Request();
+        $request->data = new Collection(['csrf_token' => 'token-valide']);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request', 'halt', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'set'])
+            ->getMock();
+
+        $session->method('get')->willReturnCallback(
+            static function (string $key) {
+                if ($key === 'csrf_token') {
+                    return 'token-valide';
+                }
+
+                if ($key === 'utilisateur') {
+                    return ['id' => 1];
+                }
+
+                return null;
+            }
+        );
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/profil');
+
+        $controller = new ProfilController($app, $db, $session);
+        $controller->renvoyerVerification();
+
+        $this->assertSame(1, (int) $db->fetchField('SELECT COUNT(*) FROM jetons_verification_email'));
+        $this->assertStringContainsString(
+            'jean.veto@vetcare.test',
+            (string) file_get_contents($this->repertoireMails . '/mails.log')
+        );
     }
 
     public function testUpdateMotDePasseRejectsIncompletePasswordChange(): void

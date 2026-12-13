@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\AdminController;
+use App\Utils\MailSimule;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\net\Request;
@@ -17,6 +18,26 @@ use Tests\Support\VetCareDatabase;
 class AdminControllerTest extends TestCase
 {
     use VetCareDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        MailSimule::$repertoire = sys_get_temp_dir() . '/vetcare-mails-admin';
+    }
+
+    protected function tearDown(): void
+    {
+        MailSimule::$repertoire = '';
+
+        $fichier = sys_get_temp_dir() . '/vetcare-mails-admin/mails.log';
+
+        if (is_file($fichier)) {
+            unlink($fichier);
+        }
+
+        parent::tearDown();
+    }
 
     public function testComptesRejectsNonAdministrator(): void
     {

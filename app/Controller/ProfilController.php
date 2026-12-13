@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\PhotoStorage;
+use App\Utils\VerificationEmail;
 use flight\Engine;
 use flight\database\SimplePdo;
 use flight\net\Request;
@@ -37,7 +38,7 @@ class ProfilController
         }
 
         $utilisateur = $this->db->fetchRow(
-            'SELECT id, nom, prenom, email, role, photo, date_creation
+            'SELECT id, nom, prenom, email, role, photo, email_verifie_at, email_en_attente, date_creation
              FROM utilisateurs WHERE id = ?',
             [$utilisateurSession['id']]
         );
@@ -95,8 +96,8 @@ class ProfilController
         }
 
         $emailExistant = $this->db->fetchRow(
-            'SELECT id FROM utilisateurs WHERE email = ? AND id != ?',
-            [$email, $id]
+            'SELECT id FROM utilisateurs WHERE (email = ? OR email_en_attente = ?) AND id != ?',
+            [$email, $email, $id]
         );
 
         if ($emailExistant) {
@@ -104,11 +105,21 @@ class ProfilController
             return;
         }
 
+        $emailActuel = (string) ($ancienUtilisateur['email'] ?? '');
+        $emailEnAttente = $ancienUtilisateur['email_en_attente'] ?? null;
+        $emailChange = $email !== $emailActuel;
+
         $donnees = [
             'nom' => $nom,
             'prenom' => $prenom,
-            'email' => $email,
         ];
+
+        if ($emailChange) {
+            // La nouvelle adresse reste en attente jusqu'au clic sur le lien reçu.
+            $donnees['email_en_attente'] = $email;
+        } elseif (is_string($emailEnAttente) && $emailEnAttente !== '') {
+            $donnees['email_en_attente'] = null;
+        }
 
         // Photo de profil : nouvelle image ou conservation de l'ancienne
         [$cheminPhoto, $erreurPhoto] = PhotoStorage::enregistrer(
@@ -132,6 +143,16 @@ class ProfilController
         }
 
         $this->db->update('utilisateurs', $donnees, 'id = ?', [$id]);
+
+        if ($emailChange) {
+            VerificationEmail::demander(
+                $this->db,
+                $this->app->request()->getBaseUrl(),
+                $id,
+                $email,
+                $id
+            );
+        }
 
         // Mise à jour de la session sans modifier le rôle
         $this->session->set('utilisateur', [
@@ -209,6 +230,43 @@ class ProfilController
         );
 
         $this->session->regenerate();
+
+        $this->app->redirect('/profil');
+    }
+
+    /**
+     * Renvoie le lien de vérification vers l'adresse en attente ou actuelle.
+     */
+    public function renvoyerVerification(): void
+    {
+        $this->verifierToken();
+
+        $id = $this->utilisateurConnecte();
+
+        if ($id === null) {
+            return;
+        }
+
+        $utilisateur = $this->db->fetchRow(
+            'SELECT email, email_en_attente FROM utilisateurs WHERE id = ?',
+            [$id]
+        );
+
+        if (!$utilisateur) {
+            $this->app->halt(404, 'Utilisateur introuvable.');
+            return;
+        }
+
+        $donnees = $utilisateur->getData();
+        $email = (string) ($donnees['email_en_attente'] ?? $donnees['email'] ?? '');
+
+        VerificationEmail::demander(
+            $this->db,
+            $this->app->request()->getBaseUrl(),
+            $id,
+            $email,
+            $id
+        );
 
         $this->app->redirect('/profil');
     }

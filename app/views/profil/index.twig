@@ -22,6 +22,24 @@
     <h1>Mon profil</h1>
     <p class="muted">Deux formulaires séparés : vos informations d'un côté, votre mot de passe de l'autre.</p>
 
+    {% if not utilisateur.email_verifie_at %}
+        <section class="card">
+            <h2>Adresse e-mail non vérifiée</h2>
+            <p>
+                Un lien de vérification a été envoyé à
+                <strong>{{ utilisateur.email_en_attente ?? utilisateur.email }}</strong>.
+                Ouvrez ce lien pour confirmer l'adresse.
+            </p>
+
+            <form method="POST" action="{{ base_url }}profil/email/renvoyer">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <div class="page-actions">
+                    <button type="submit">Renvoyer le lien</button>
+                </div>
+            </form>
+        </section>
+    {% endif %}
+
     <section class="card">
         <h2>Informations personnelles</h2>
 
@@ -66,6 +84,13 @@
                 <label for="email">Adresse email</label>
                 <input type="email" id="email" name="email"
                        value="{{ utilisateur.email }}" required>
+                {% if utilisateur.email_en_attente %}
+                    <p class="muted">
+                        Nouvelle adresse en attente de confirmation :
+                        {{ utilisateur.email_en_attente }}
+                    </p>
+                {% endif %}
+                <p class="muted">Changer l'adresse email demande de confirmer la nouvelle adresse par un lien reçu.</p>
             </div>
 
             <div class="page-actions">
