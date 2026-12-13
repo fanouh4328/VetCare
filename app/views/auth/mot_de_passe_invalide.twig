@@ -1,0 +1,18 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Lien invalide — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Lien invalide</h1>
+
+    <p class="flash flash-error" role="alert">{{ message }}</p>
+
+    <p>
+        <a href="{{ base_url }}mot-de-passe-oublie">Demander un nouveau lien</a> ·
+        <a href="{{ base_url }}login">Retour à la connexion</a>
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Nouveau mot de passe — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Nouveau mot de passe</h1>
+
+    {% if error %}
+        <p class="flash flash-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <p>Choisissez un mot de passe d'au moins 8 caractères.</p>
+
+    <form class="search-form" method="POST" action="{{ base_url }}reinitialiser/{{ jeton }}">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <label for="mot_de_passe">Nouveau mot de passe :</label>
+        <input type="password" id="mot_de_passe" name="mot_de_passe" required minlength="8" autocomplete="new-password">
+
+        <label for="confirmation_mot_de_passe">Confirmer le mot de passe :</label>
+        <input type="password" id="confirmation_mot_de_passe" name="confirmation_mot_de_passe" required minlength="8" autocomplete="new-password">
+
+        <button type="submit">Enregistrer</button>
+    </form>
+
+    <p><a href="{{ base_url }}login">Retour à la connexion</a></p>
+</div>
+{% endblock %}
