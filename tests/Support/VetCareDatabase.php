@@ -29,6 +29,8 @@ trait VetCareDatabase
                 mot_de_passe TEXT NOT NULL,
                 role TEXT NOT NULL,
                 photo TEXT,
+                email_verifie_at TEXT,
+                email_en_attente TEXT,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -109,6 +111,30 @@ trait VetCareDatabase
                 entite_id INTEGER NOT NULL,
                 details TEXT,
                 date_action TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE jetons_mot_de_passe (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                utilisateur_id INTEGER NOT NULL,
+                jeton_hash TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL,
+                expire_at TEXT NOT NULL,
+                utilise_at TEXT,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE jetons_verification_email (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                utilisateur_id INTEGER NOT NULL,
+                jeton_hash TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL,
+                expire_at TEXT NOT NULL,
+                utilise_at TEXT,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 

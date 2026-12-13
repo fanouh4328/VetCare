@@ -30,6 +30,8 @@ CREATE TABLE utilisateurs (
     mot_de_passe TEXT NOT NULL,
     role TEXT NOT NULL,
     photo TEXT,
+    email_verifie_at TEXT,
+    email_en_attente TEXT,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -126,6 +128,21 @@ CREATE TABLE journal_actions (
     date_action TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Jetons de réinitialisation du mot de passe
+CREATE TABLE jetons_mot_de_passe (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL,
+    expire_at TEXT NOT NULL,
+    utilise_at TEXT,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id)
+        REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
 -- Index
 CREATE INDEX idx_animaux_proprietaire
     ON animaux(proprietaire_id);
@@ -145,6 +162,27 @@ CREATE INDEX idx_mouvements_stock_utilisateur
 CREATE INDEX idx_journal_actions_entite
     ON journal_actions(entite, entite_id);
 
+CREATE INDEX idx_jetons_mot_de_passe_email
+    ON jetons_mot_de_passe(email, date_creation);
+
+-- Jetons de vérification de l'adresse e-mail
+CREATE TABLE jetons_verification_email (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL,
+    expire_at TEXT NOT NULL,
+    utilise_at TEXT,
+    date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id)
+        REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE INDEX idx_jetons_verification_email_email
+    ON jetons_verification_email(email, date_creation);
+
 -- Migrations deja integrees dans ce schema
 INSERT INTO _migrations (name, applied_at) VALUES
 ('20240803000000_create_posts.sql', CURRENT_TIMESTAMP),
@@ -152,4 +190,6 @@ INSERT INTO _migrations (name, applied_at) VALUES
 ('20261215120000_stock.sql', CURRENT_TIMESTAMP),
 ('20261216100000_photos.sql', CURRENT_TIMESTAMP),
 ('20261217100000_corbeille_journal.sql', CURRENT_TIMESTAMP),
-('20261217170000_corbeille_animaux.sql', CURRENT_TIMESTAMP);
+('20261217170000_corbeille_animaux.sql', CURRENT_TIMESTAMP),
+('20261212190000_mot_de_passe_oublie.sql', CURRENT_TIMESTAMP),
+('20261212200000_verification_email.sql', CURRENT_TIMESTAMP);
