@@ -36,10 +36,16 @@ class MedicamentController
     {
         $query = $this->app->request()->query->getData();
         $search = trim((string) ($query['q'] ?? ''));
+        $alerteBas = ($query['alerte'] ?? '') === 'bas';
 
         // Les médicaments de la corbeille restent hors de la liste.
         $sql = 'SELECT * FROM medicaments WHERE deleted_at IS NULL';
         $params = [];
+
+        // Filtre « stock bas » : la quantité a atteint ou passé son seuil.
+        if ($alerteBas) {
+            $sql .= ' AND quantite <= seuil_alerte';
+        }
 
         if ($search !== '') {
             $pattern = '%' . $this->escapeLike($search) . '%';
@@ -55,6 +61,7 @@ class MedicamentController
         $this->app->render('medicaments/index', [
             'medicaments' => $this->db->fetchAll($sql, $params),
             'search' => $search,
+            'alerteBas' => $alerteBas,
             'csrfToken' => $this->newCsrfToken(),
         ]);
     }

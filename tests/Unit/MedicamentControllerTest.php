@@ -58,6 +58,26 @@ class MedicamentControllerTest extends TestCase
         $controller->index();
     }
 
+    public function testIndexFiltersMedicamentsWithLowStock(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $this->addMedicament($db, 'Paracétamol', 20, 5);
+        $this->addMedicament($db, 'Amoxicilline', 3, 5);
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWithQuery(['alerte' => 'bas']));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('medicaments/index', $this->callback(static function (array $data): bool {
+                return count($data['medicaments']) === 1
+                    && $data['medicaments'][0]->getData()['nom'] === 'Amoxicilline'
+                    && $data['alerteBas'] === true;
+            }));
+
+        $controller = new MedicamentController($app, $db, $this->mockSession());
+        $controller->index();
+    }
+
     public function testCreateRendersTheForm(): void
     {
         $db = $this->createVetCareDatabase();
