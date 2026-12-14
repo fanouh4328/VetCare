@@ -335,10 +335,7 @@
                 if (!form || form.tagName !== 'FORM') {
                     return;
                 }
-
-                // Confirmation demandée par le formulaire (attribut data-confirm).
-                // Les gestionnaires inline sont bloqués par la CSP, donc ce test est ici.
-                var question = form.getAttribute('data-confirm');
+                 var question = form.getAttribute('data-confirm');
                 if (question && !window.confirm(question)) {
                     evenement.preventDefault();
                     return;
