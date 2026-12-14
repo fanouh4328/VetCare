@@ -58,6 +58,12 @@
             <textarea id="notes" name="notes">{{ values.notes }}</textarea>
         </div>
 
+        <div>
+            <label for="prix">Prix de la consultation (Ar)</label>
+            <input type="text" id="prix" name="prix" value="{{ values.prix }}">
+            {% if errors.prix %}<p class="error">{{ errors.prix }}</p>{% endif %}
+        </div>
+
         <div class="page-actions">
             <button type="submit">Enregistrer</button>
             <a href="{{ base_url }}consultations/{{ consultationId }}">Annuler</a>

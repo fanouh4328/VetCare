@@ -1,0 +1,121 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Nouvelle facture — VetCare{% endblock %}
+
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <script nonce="{{ csp_nonce }}">
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.ligne-medicament').forEach(function (select) {
+                select.addEventListener('change', function () {
+                    var option = this.options[this.selectedIndex];
+                    var prix = option.getAttribute('data-prix');
+                    var row = this.closest('tr');
+                    if (row && prix !== null) {
+                        var input = row.querySelector('input[name="prix_unitaire[]"]');
+                        if (input) {
+                            input.value = prix;
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Factures', 'url': base_url ~ 'factures'},
+        {'libelle': 'Nouvelle facture', 'url': null}
+    ]} %}
+
+    <h1>Nouvelle facture</h1>
+
+    <form method="POST" action="{{ base_url }}factures">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="consultation_id">Consultation (optionnel)</label>
+            <select id="consultation_id" name="consultation_id">
+                <option value="">— Aucune —</option>
+                {% for consultation in consultations %}
+                    <option value="{{ consultation.id }}" {% if values.consultation_id == consultation.id %}selected{% endif %}>
+                        {{ consultation.date_consultation|date('d/m/Y') }} — {{ consultation.animal_nom }} ({{ consultation.proprietaire_nom }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="proprietaire_id">Propriétaire (optionnel)</label>
+            <select id="proprietaire_id" name="proprietaire_id">
+                <option value="">— Aucun —</option>
+                {% for proprietaire in proprietaires %}
+                    <option value="{{ proprietaire.id }}" {% if values.proprietaire_id == proprietaire.id %}selected{% endif %}>
+                        {{ proprietaire.nom }} {{ proprietaire.prenom }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <h2>Lignes de la facture</h2>
+
+        {% if errors.lignes %}<p class="flash-error">{{ errors.lignes }}</p>{% endif %}
+
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Médicament</th>
+                    <th>Description</th>
+                    <th>Quantité</th>
+                    <th>Prix unitaire (Ar)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        <td>
+                            <select class="ligne-medicament">
+                                <option value="">— Manuel —</option>
+                                {% for medicament in medicaments %}
+                                    <option value="{{ medicament.id }}" data-prix="{{ medicament.prix }}">
+                                        {{ medicament.nom }} ({{ medicament.prix|number_format(2, ',', ' ') }} Ar)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" name="description[]" value="{{ ligne.description }}" required>
+                        </td>
+                        <td>
+                            <input type="number" name="quantite[]" min="1" step="1" value="{{ ligne.quantite }}" required>
+                        </td>
+                        <td>
+                            <input type="text" name="prix_unitaire[]" value="{{ ligne.prix_unitaire }}" required>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+        <div>
+            <label for="statut">Statut</label>
+            <select id="statut" name="statut">
+                <option value="brouillon" {% if values.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+                <option value="payee" {% if values.statut == 'payee' %}selected{% endif %}>Payée</option>
+            </select>
+            {% if errors.statut %}<p class="flash-error">{{ errors.statut }}</p>{% endif %}
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer la facture</button>
+            <a href="{{ base_url }}factures">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

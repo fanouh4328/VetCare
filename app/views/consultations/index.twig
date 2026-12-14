@@ -104,6 +104,10 @@
                         <td>
                             <div class="row-actions">
                                 <a href="{{ base_url }}consultations/{{ consultation.id }}">Détails</a>
+                                <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/facturer" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button type="submit" class="btn">Facturer</button>
+                                </form>
                                 <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier</a>
 
                                 <form method="POST"

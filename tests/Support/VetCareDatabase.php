@@ -83,6 +83,7 @@ trait VetCareDatabase
                 diagnostic TEXT,
                 traitement TEXT,
                 notes TEXT,
+                prix REAL NOT NULL DEFAULT 0,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -120,6 +121,31 @@ trait VetCareDatabase
                 entite_id INTEGER NOT NULL,
                 details TEXT,
                 date_action TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE factures (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                numero TEXT NOT NULL UNIQUE,
+                consultation_id INTEGER,
+                proprietaire_id INTEGER,
+                date_facture TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                total REAL NOT NULL DEFAULT 0,
+                statut TEXT NOT NULL DEFAULT \'brouillon\',
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE lignes_facture (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                facture_id INTEGER NOT NULL,
+                description TEXT NOT NULL,
+                quantite INTEGER NOT NULL DEFAULT 1,
+                prix_unitaire REAL NOT NULL DEFAULT 0,
+                total REAL NOT NULL DEFAULT 0,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 

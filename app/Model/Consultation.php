@@ -17,6 +17,7 @@ use flight\ActiveRecord;
  * @property string|null $diagnostic
  * @property string|null $traitement
  * @property string|null $notes
+ * @property float       $prix
  * @property string      $date_creation
  *
  * @link https://docs.flightphp.com/awesome-plugins/active-record

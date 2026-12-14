@@ -1,0 +1,60 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Factures — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Factures', 'url': null}
+    ]} %}
+
+    <h1>Factures</h1>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}factures/create">Nouvelle facture</a>
+    </div>
+
+    {% if factures is empty %}
+        <p>Aucune facture enregistrée.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Date</th>
+                    <th>Propriétaire</th>
+                    <th>Animal</th>
+                    <th>Total</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for facture in factures %}
+                    <tr>
+                        <td><a href="{{ base_url }}factures/{{ facture.id }}">{{ facture.numero }}</a></td>
+                        <td>{{ facture.date_facture|date('d/m/Y') }}</td>
+                        <td>{{ facture.proprietaire_nom ?: '—' }} {{ facture.proprietaire_prenom ?: '' }}</td>
+                        <td>{{ facture.animal_nom ?: '—' }}</td>
+                        <td>{{ facture.total|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ facture.statut }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}factures/{{ facture.id }}">Voir</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>
+</div>
+{% endblock %}

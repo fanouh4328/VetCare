@@ -1,0 +1,92 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Facture {{ facture.numero }} — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Factures', 'url': base_url ~ 'factures'},
+        {'libelle': facture.numero, 'url': null}
+    ]} %}
+
+    <h1>Facture {{ facture.numero }}</h1>
+
+    <dl>
+        <dt>Date</dt>
+        <dd>{{ facture.date_facture|date('d/m/Y H:i') }}</dd>
+
+        <dt>Propriétaire</dt>
+        <dd>{{ facture.proprietaire_nom ?: '—' }} {{ facture.proprietaire_prenom ?: '' }}</dd>
+
+        <dt>Animal</dt>
+        <dd>{{ facture.animal_nom ?: '—' }} ({{ facture.animal_espece ?: '—' }})</dd>
+
+        <dt>Consultation</dt>
+        <dd>
+            {% if facture.consultation_id %}
+                {{ facture.consultation_motif ?: '—' }} du {{ facture.consultation_date|date('d/m/Y') }}
+            {% else %}
+                —
+            {% endif %}
+        </dd>
+
+        <dt>Statut</dt>
+        <dd>{{ facture.statut }}</dd>
+
+        <dt>Total</dt>
+        <dd>{{ facture.total|number_format(2, ',', ' ') }} Ar</dd>
+    </dl>
+
+    <h2>Lignes</h2>
+    {% if lignes is empty %}
+        <p class="muted">Aucune ligne.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Quantité</th>
+                    <th>Prix unitaire</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        <td>{{ ligne.description }}</td>
+                        <td>{{ ligne.quantite }}</td>
+                        <td>{{ ligne.prix_unitaire|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ ligne.total|number_format(2, ',', ' ') }} Ar</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <div class="page-actions">
+        <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/statut">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <select name="statut">
+                <option value="brouillon" {% if facture.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+                <option value="payee" {% if facture.statut == 'payee' %}selected{% endif %}>Payée</option>
+            </select>
+            <button type="submit">Mettre à jour le statut</button>
+        </form>
+
+        <a href="{{ base_url }}factures/{{ facture.id }}/export">Exporter en CSV</a>
+
+        <a href="{{ base_url }}factures">Liste des factures</a>
+
+        <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/delete" data-confirm="Voulez-vous vraiment supprimer cette facture ?">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit" class="danger">Supprimer cette facture</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

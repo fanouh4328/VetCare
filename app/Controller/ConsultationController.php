@@ -164,6 +164,7 @@ class ConsultationController
             'diagnostic' => '',
             'traitement' => '',
             'notes' => '',
+            'prix' => '0',
         ], []);
     }
 
@@ -204,6 +205,7 @@ class ConsultationController
         $consultation->diagnostic = $values['diagnostic'] !== '' ? $values['diagnostic'] : null;
         $consultation->traitement = $values['traitement'] !== '' ? $values['traitement'] : null;
         $consultation->notes = $values['notes'] !== '' ? $values['notes'] : null;
+        $consultation->prix = (float) str_replace(',', '.', $values['prix']);
         $consultation->save();
 
         $this->setFlash('success', 'Consultation ajoutée avec succès.');
@@ -235,6 +237,7 @@ class ConsultationController
                 'diagnostic' => (string) $consultation->diagnostic,
                 'traitement' => (string) $consultation->traitement,
                 'notes' => (string) $consultation->notes,
+                'prix' => (string) $consultation->prix,
             ],
             [],
             (int) $id
@@ -279,6 +282,7 @@ class ConsultationController
         $consultation->diagnostic = $values['diagnostic'] !== '' ? $values['diagnostic'] : null;
         $consultation->traitement = $values['traitement'] !== '' ? $values['traitement'] : null;
         $consultation->notes = $values['notes'] !== '' ? $values['notes'] : null;
+        $consultation->prix = (float) str_replace(',', '.', $values['prix']);
         $consultation->save();
 
         $this->setFlash('success', 'Consultation modifiée avec succès.');
@@ -396,6 +400,7 @@ class ConsultationController
             'diagnostic' => trim((string) ($data['diagnostic'] ?? '')),
             'traitement' => trim((string) ($data['traitement'] ?? '')),
             'notes' => trim((string) ($data['notes'] ?? '')),
+            'prix' => trim((string) ($data['prix'] ?? '0')),
         ];
     }
 
@@ -422,6 +427,11 @@ class ConsultationController
 
         if ($values['motif'] === '') {
             $errors['motif'] = 'Le motif est obligatoire.';
+        }
+
+        $prix = str_replace(',', '.', $values['prix']);
+        if (!is_numeric($prix) || (float) $prix < 0) {
+            $errors['prix'] = 'Le prix doit être un nombre positif ou zéro.';
         }
 
         return $errors;

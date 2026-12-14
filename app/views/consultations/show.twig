@@ -66,11 +66,18 @@
 
         <dt>Notes</dt>
         <dd>{{ consultation.notes ?: '—' }}</dd>
+
+        <dt>Prix</dt>
+        <dd>{{ consultation.prix|number_format(2, ',', ' ') }} Ar</dd>
     </dl>
 
     <div class="page-actions">
         <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier cette consultation</a>
         <a href="{{ base_url }}consultations">Liste des consultations</a>
+        <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/facturer" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit">Créer une facture</button>
+        </form>
         <form method="POST"
               action="{{ base_url }}consultations/{{ consultation.id }}/delete"
               data-confirm="Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.">

@@ -15,6 +15,7 @@ use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\ConsultationController;
 use App\Controller\CorbeilleController;
+use App\Controller\FactureController;
 use App\Controller\HomeController;
 use App\Controller\MedicamentController;
 use App\Controller\MotDePasseOublieController;
@@ -102,7 +103,17 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->get('/consultations/@id:[0-9]+', [ConsultationController::class, 'show']);
                 $router->get('/consultations/@id:[0-9]+/edit', [ConsultationController::class, 'edit']);
                 $router->post('/consultations/@id:[0-9]+/delete', [ConsultationController::class, 'destroy']);
+                $router->post('/consultations/@id:[0-9]+/facturer', [FactureController::class, 'createFromConsultation']);
                 $router->post('/consultations/@id:[0-9]+', [ConsultationController::class, 'update']);
+
+                // Factures : liste, détail, création, statut, suppression
+                $router->get('/factures', [FactureController::class, 'index']);
+                $router->get('/factures/create', [FactureController::class, 'create']);
+                $router->post('/factures', [FactureController::class, 'store']);
+                $router->get('/factures/@id:[0-9]+', [FactureController::class, 'show']);
+                $router->get('/factures/@id:[0-9]+/export', [FactureController::class, 'exportCsv']);
+                $router->post('/factures/@id:[0-9]+/statut', [FactureController::class, 'updateStatut']);
+                $router->post('/factures/@id:[0-9]+/delete', [FactureController::class, 'destroy']);
 
                 // Stock de médicaments : liste, ajout, détail, modification, suppression, mouvements
                 $router->get('/medicaments', [MedicamentController::class, 'index']);
