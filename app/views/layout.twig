@@ -1,5 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+{% set langue = session_user.langue|default('fr') %}
+{% set textes = {
+    'fr': {'accueil': 'Accueil', 'proprietaires': 'Propriétaires', 'animaux': 'Animaux', 'consultations': 'Consultations', 'medicaments': 'Médicaments', 'corbeille': 'Corbeille', 'tableau': 'Tableau de bord', 'administration': 'Administration', 'journal': 'Journal', 'profil': 'Mon profil', 'preferences': 'Préférences', 'deconnexion': 'Déconnexion'},
+    'mg': {'accueil': 'Fandraisana', 'proprietaires': 'Tompony', 'animaux': 'Biby', 'consultations': 'Fitsaboana', 'medicaments': 'Fanafody', 'corbeille': 'Fako', 'tableau': 'Tabilao', 'administration': 'Fitantanana', 'journal': 'Tantara', 'profil': 'Ny momba ahy', 'preferences': 'Safidy', 'deconnexion': 'Hiala'},
+    'en': {'accueil': 'Home', 'proprietaires': 'Owners', 'animaux': 'Animals', 'consultations': 'Consultations', 'medicaments': 'Medicines', 'corbeille': 'Trash', 'tableau': 'Dashboard', 'administration': 'Administration', 'journal': 'Log', 'profil': 'My profile', 'preferences': 'Preferences', 'deconnexion': 'Log out'},
+    'es': {'accueil': 'Inicio', 'proprietaires': 'Propietarios', 'animaux': 'Animales', 'consultations': 'Consultas', 'medicaments': 'Medicamentos', 'corbeille': 'Papelera', 'tableau': 'Panel', 'administration': 'Administración', 'journal': 'Registro', 'profil': 'Mi perfil', 'preferences': 'Preferencias', 'deconnexion': 'Salir'}
+} %}
+{% set t = textes[langue] is defined ? textes[langue] : textes.fr %}
+<html lang="{{ textes[langue] is defined ? langue : 'fr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -130,26 +138,28 @@
     <header>
         <a class="brand" href="{{ base_url }}" aria-label="VetCare"><img src="{{ base_url }}img/logo.png" alt="VetCare"></a>
         <nav>
-            <a href="{{ base_url }}">Accueil</a>
+            <a href="{{ base_url }}">{{ t.accueil }}</a>
 
             {% if session_user %}
                 {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
-                    <a href="{{ base_url }}proprietaires">Propriétaires</a>
-                    <a href="{{ base_url }}animaux">Animaux</a>
-                    <a href="{{ base_url }}consultations">Consultations</a>
-                    <a href="{{ base_url }}medicaments">Médicaments</a>
-                    <a href="{{ base_url }}corbeille">Corbeille</a>
+                    <a href="{{ base_url }}proprietaires">{{ t.proprietaires }}</a>
+                    <a href="{{ base_url }}animaux">{{ t.animaux }}</a>
+                    <a href="{{ base_url }}consultations">{{ t.consultations }}</a>
+                    <a href="{{ base_url }}medicaments">{{ t.medicaments }}</a>
+                    <a href="{{ base_url }}corbeille">{{ t.corbeille }}</a>
                 {% endif %}
 
                 {% if session_user.role in ['admin', 'administrateur'] %}
-                    <a href="{{ base_url }}admin/comptes">Administration</a>
-                    <a href="{{ base_url }}admin/journal">Journal</a>
+                    <a href="{{ base_url }}admin/tableau-bord">{{ t.tableau }}</a>
+                    <a href="{{ base_url }}admin/comptes">{{ t.administration }}</a>
+                    <a href="{{ base_url }}admin/journal">{{ t.journal }}</a>
                 {% endif %}
 
-                <a href="{{ base_url }}profil">Mon profil</a>
+                <a href="{{ base_url }}profil">{{ t.profil }}</a>
+                <a href="{{ base_url }}preferences">{{ t.preferences }}</a>
                 <form method="POST" action="{{ base_url }}logout">
                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-                    <button type="submit">Déconnexion</button>
+                    <button type="submit">{{ t.deconnexion }}</button>
                 </form>
             {% endif %}
         </nav>

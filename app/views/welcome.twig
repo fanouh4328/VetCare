@@ -3,6 +3,7 @@
 {% block title %}Accueil — VetCare{% endblock %}
 
 {% block head %}
+{% include 'vetcare/_ui.twig' %}
 <style nonce="{{ csp_nonce }}">
     :root {
         --bg: #f7f3ee;
@@ -330,9 +331,62 @@
         .account { align-items: flex-start; }
     }
 </style>
+
+<style nonce="{{ csp_nonce }}">
+    .home-section-title {
+        margin: 1.5rem 0 0.75rem;
+        font-size: 0.78rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #a98b74;
+        font-weight: 700;
+    }
+    .home-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.9rem;
+    }
+    .home-card {
+        display: block;
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        border-radius: 18px;
+        padding: 1rem 1.1rem;
+        color: #3b2a20;
+        text-decoration: none;
+        transition: box-shadow 0.15s ease;
+    }
+    .home-card:hover { box-shadow: 0 8px 22px rgba(139, 90, 60, 0.12); }
+    .home-card .icon { font-size: 1.3rem; }
+    .home-card h2 { margin: 0.35rem 0 0.25rem; font-size: 1.5rem; }
+    .home-card p { margin: 0; color: #8a7565; font-size: 0.85rem; }
+    .home-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #ffffff;
+        border: 1px solid #ece3d8;
+        font-size: 0.9rem;
+    }
+    .home-table th, .home-table td {
+        padding: 0.6rem 0.8rem;
+        text-align: left;
+        border-bottom: 1px solid #f1e9e0;
+    }
+    .home-table th {
+        background: #fbf7f2;
+        color: #8a7565;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+    .home-table tr:last-child td { border-bottom: 0; }
+    .home-empty { color: #8a7565; font-size: 0.9rem; }
+</style>
 {% endblock %}
 
 {% block body %}
+{% import 'vetcare/langues.twig' as L %}
+{% set lg = session_user.langue|default('fr') %}
 <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Ouvrir ou fermer le menu">
 <div class="shell">
     <aside class="side">
@@ -343,23 +397,24 @@
             <label class="burger" for="nav-toggle" title="Ouvrir ou fermer le menu" aria-label="Ouvrir ou fermer le menu">☰</label>
         </div>
 
-        <a class="item active" href="{{ base_url }}" title="Accueil"><span class="ic">⌂</span> <span class="lbl">Accueil</span></a>
-        <a class="item" href="{{ base_url }}proprietaires" title="Propriétaires"><span class="ic">👤</span> <span class="lbl">Propriétaires</span></a>
-        <a class="item" href="{{ base_url }}animaux" title="Animaux"><span class="ic">🐾</span> <span class="lbl">Animaux</span></a>
-        <a class="item" href="{{ base_url }}consultations" title="Consultations"><span class="ic">📋</span> <span class="lbl">Consultations</span></a>
-        <a class="item" href="{{ base_url }}medicaments" title="Médicaments"><span class="ic">💊</span> <span class="lbl">Médicaments</span></a>
+        <a class="item active" href="{{ base_url }}" title="{{ L.t(lg, 'accueil') }}"><span class="ic">⌂</span> <span class="lbl">{{ L.t(lg, 'accueil') }}</span></a>
+        <a class="item" href="{{ base_url }}proprietaires" title="{{ L.t(lg, 'proprietaires') }}"><span class="ic">👤</span> <span class="lbl">{{ L.t(lg, 'proprietaires') }}</span></a>
+        <a class="item" href="{{ base_url }}animaux" title="{{ L.t(lg, 'animaux') }}"><span class="ic">🐾</span> <span class="lbl">{{ L.t(lg, 'animaux') }}</span></a>
+        <a class="item" href="{{ base_url }}consultations" title="{{ L.t(lg, 'consultations') }}"><span class="ic">📋</span> <span class="lbl">{{ L.t(lg, 'consultations') }}</span></a>
+        <a class="item" href="{{ base_url }}medicaments" title="{{ L.t(lg, 'medicaments') }}"><span class="ic">💊</span> <span class="lbl">{{ L.t(lg, 'medicaments') }}</span></a>
 
         {% if session_user and session_user.role in ['admin', 'administrateur'] %}
-            <a class="item" href="{{ base_url }}admin/comptes" title="Administration"><span class="ic">🛡</span> <span class="lbl">Administration</span></a>
+            <a class="item" href="{{ base_url }}admin/comptes" title="{{ L.t(lg, 'administration') }}"><span class="ic">🛡</span> <span class="lbl">{{ L.t(lg, 'administration') }}</span></a>
         {% endif %}
 
         {% if session_user %}
             <div class="bottom">
                 <div class="sep"></div>
-                <a class="item" href="{{ base_url }}profil" title="Mon profil"><span class="ic">⚙</span> <span class="lbl">Mon profil</span></a>
+                <a class="item" href="{{ base_url }}preferences" title="{{ L.t(lg, 'preferences') }}"><span class="ic">🌐</span> <span class="lbl">{{ L.t(lg, 'preferences') }}</span></a>
+                <a class="item" href="{{ base_url }}profil" title="{{ L.t(lg, 'profil') }}"><span class="ic">⚙</span> <span class="lbl">{{ L.t(lg, 'profil') }}</span></a>
                 <form method="POST" action="{{ base_url }}logout">
                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-                    <button type="submit" title="Déconnexion"><span class="ic">⎋</span> <span class="lbl">Déconnexion</span></button>
+                    <button type="submit" title="{{ L.t(lg, 'deconnexion') }}"><span class="ic">⎋</span> <span class="lbl">{{ L.t(lg, 'deconnexion') }}</span></button>
                 </form>
             </div>
         {% endif %}
@@ -368,7 +423,7 @@
     <div class="content">
         <div class="topbar">
             <form method="GET" action="{{ base_url }}proprietaires">
-                <input type="search" name="recherche" placeholder="Rechercher un propriétaire…" aria-label="Rechercher un propriétaire">
+                <input type="search" name="recherche" placeholder="{{ L.t(lg, 'recherche') }}" aria-label="{{ L.t(lg, 'recherche') }}">
             </form>
             {% if session_user %}
                 <span class="who">{{ session_user.prenom }} {{ session_user.nom }}</span>
@@ -387,43 +442,43 @@
                 <a class="card c1" href="{{ base_url }}proprietaires">
                     <span class="icon">👤</span>
                     <span class="txt">
-                        <h2>Propriétaires</h2>
-                        <p>Fiches et coordonnées des propriétaires.</p>
+                        <h2>{{ L.t(lg, 'proprietaires') }}</h2>
+                        <p>{{ L.t(lg, 'desc_proprietaires') }}</p>
                     </span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </a>
                 <a class="card c2" href="{{ base_url }}animaux">
                     <span class="icon">🐾</span>
                     <span class="txt">
-                        <h2>Animaux</h2>
-                        <p>Suivi des animaux et de leurs informations.</p>
+                        <h2>{{ L.t(lg, 'animaux') }}</h2>
+                        <p>{{ L.t(lg, 'desc_animaux') }}</p>
                     </span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </a>
                 <a class="card c3" href="{{ base_url }}consultations">
                     <span class="icon">📋</span>
                     <span class="txt">
-                        <h2>Consultations</h2>
-                        <p>Historique et suivi des consultations.</p>
+                        <h2>{{ L.t(lg, 'consultations') }}</h2>
+                        <p>{{ L.t(lg, 'desc_consultations') }}</p>
                     </span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </a>
                 <a class="card c4" href="{{ base_url }}medicaments">
                     <span class="icon">💊</span>
                     <span class="txt">
-                        <h2>Médicaments</h2>
-                        <p>Stock, seuils d'alerte et mouvements.</p>
+                        <h2>{{ L.t(lg, 'medicaments') }}</h2>
+                        <p>{{ L.t(lg, 'desc_medicaments') }}</p>
                     </span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </a>
                 <div class="account">
                     <span class="icon"><img src="{% if session_user.photo %}{{ base_url }}uploads/{{ session_user.photo }}{% else %}{{ base_url }}img/koto.png{% endif %}" alt="Photo de profil"></span>
                     <span class="txt">
-                        <h2>Votre compte</h2>
+                        <h2>{{ L.t(lg, 'votre_compte') }}</h2>
                         {% if session_user %}<p class="role">{{ session_user.role }}</p>{% endif %}
                     </span>
-                    <a class="btn" href="{{ base_url }}profil">Mon profil</a>
-                    <a class="btn ghost" href="{{ base_url }}consultations">Mes consultations</a>
+                    <a class="btn" href="{{ base_url }}profil">{{ L.t(lg, 'profil') }}</a>
+                    <a class="btn ghost" href="{{ base_url }}consultations">{{ L.t(lg, 'mes_consultations') }}</a>
                 </div>
             </div>
 
@@ -431,6 +486,50 @@
                 <img src="{{ base_url }}img/3.png" alt="Chien et chat suivis par VetCare">
             </div>
         </div>
+        <p class="home-section-title">{{ L.t(lg, 'chiffres') }}</p>
+        <div class="home-grid">
+            <a class="home-card" href="{{ base_url }}proprietaires">
+                <div class="icon">👤</div>
+                <h2>{{ stats.proprietaires }}</h2>
+                <p>{{ L.t(lg, 'stat_proprietaires') }}</p>
+            </a>
+            <a class="home-card" href="{{ base_url }}animaux">
+                <div class="icon">🐾</div>
+                <h2>{{ stats.animaux }}</h2>
+                <p>{{ L.t(lg, 'stat_animaux') }}</p>
+            </a>
+            <a class="home-card" href="{{ base_url }}consultations">
+                <div class="icon">📋</div>
+                <h2>{{ stats.consultations }}</h2>
+                <p>{{ L.t(lg, 'stat_consultations') }}</p>
+            </a>
+        </div>
+
+        <p class="home-section-title">{{ L.t(lg, 'dernieres') }}</p>
+        {% if dernieresConsultations is empty %}
+            <p class="home-empty">{{ L.t(lg, 'aucune') }}</p>
+        {% else %}
+            <table class="home-table">
+                <thead>
+                    <tr>
+                        <th>{{ L.t(lg, 'date') }}</th>
+                        <th>{{ L.t(lg, 'animal') }}</th>
+                        <th>{{ L.t(lg, 'proprietaire') }}</th>
+                        <th>{{ L.t(lg, 'motif') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for consultation in dernieresConsultations %}
+                        <tr>
+                            <td>{{ consultation.date_consultation|date('d/m/Y H:i') }}</td>
+                            <td><a href="{{ base_url }}animaux/{{ consultation.animal_id }}">{{ consultation.animal_nom }}</a></td>
+                            <td>{{ consultation.proprietaire_nom }} {{ consultation.proprietaire_prenom }}</td>
+                            <td>{{ consultation.motif }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

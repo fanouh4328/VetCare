@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Config;
+use flight\database\SimplePdo;
 use flight\Engine;
 
 /**
@@ -20,13 +21,17 @@ class HomeController
     /** @var Config */
     private $config;
 
+    /** @var SimplePdo|null */
+    private $db;
+
     /**
      * @param Engine $app
      */
-    public function __construct(Engine $app, Config $config)
+    public function __construct(Engine $app, Config $config, ?SimplePdo $db = null)
     {
         $this->app = $app;
         $this->config = $config;
+        $this->db = $db;
     }
 
     public function index(): void
@@ -35,6 +40,49 @@ class HomeController
             'message' => 'You are gonna do great things!',
             'env' => $this->config->env(),
             'debug' => $this->config->isDebug(),
+            'stats' => $this->stats(),
+            'dernieresConsultations' => $this->dernieresConsultations(),
         ]);
+    }
+
+    /**
+     * Compteurs du tableau de bord.
+     *
+     * @return array{proprietaires: int, animaux: int, consultations: int}
+     */
+    private function stats(): array
+    {
+        if ($this->db === null) {
+            return ['proprietaires' => 0, 'animaux' => 0, 'consultations' => 0];
+        }
+
+        return [
+            'proprietaires' => (int) $this->db->fetchField('SELECT COUNT(*) FROM proprietaires', []),
+            'animaux' => (int) $this->db->fetchField('SELECT COUNT(*) FROM animaux', []),
+            'consultations' => (int) $this->db->fetchField('SELECT COUNT(*) FROM consultations', []),
+        ];
+    }
+
+    /**
+     * Les 5 dernières consultations.
+     *
+     * @return array<int, mixed>
+     */
+    private function dernieresConsultations(): array
+    {
+        if ($this->db === null) {
+            return [];
+        }
+
+        return $this->db->fetchAll(
+            'SELECT c.id, c.date_consultation, c.motif,'
+            . ' a.nom AS animal_nom, a.id AS animal_id,'
+            . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
+            . ' FROM consultations c'
+            . ' INNER JOIN animaux a ON a.id = c.animal_id'
+            . ' INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
+            . ' ORDER BY c.date_consultation DESC, c.id DESC'
+            . ' LIMIT 5'
+        );
     }
 }

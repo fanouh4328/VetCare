@@ -183,6 +183,18 @@ CREATE TABLE jetons_verification_email (
 CREATE INDEX idx_jetons_verification_email_email
     ON jetons_verification_email(email, date_creation);
 
+-- Preferences de l'utilisateur : langue et notifications
+CREATE TABLE preferences_utilisateur (
+    utilisateur_id INTEGER PRIMARY KEY,
+    langue TEXT NOT NULL DEFAULT 'fr',
+    notifications INTEGER NOT NULL DEFAULT 1,
+    date_modification TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id)
+        REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
 -- Migrations deja integrees dans ce schema
 INSERT INTO _migrations (name, applied_at) VALUES
 ('20240803000000_create_posts.sql', CURRENT_TIMESTAMP),
@@ -192,4 +204,5 @@ INSERT INTO _migrations (name, applied_at) VALUES
 ('20261217100000_corbeille_journal.sql', CURRENT_TIMESTAMP),
 ('20261217170000_corbeille_animaux.sql', CURRENT_TIMESTAMP),
 ('20261212190000_mot_de_passe_oublie.sql', CURRENT_TIMESTAMP),
-('20261212200000_verification_email.sql', CURRENT_TIMESTAMP);
+('20261212200000_verification_email.sql', CURRENT_TIMESTAMP),
+('20261218090000_preferences_utilisateur.sql', CURRENT_TIMESTAMP);
