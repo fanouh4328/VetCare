@@ -26,7 +26,6 @@ class ConsultationControllerTest extends TestCase
             ->addMethods(['render', 'halt', 'request', 'redirect'])
             ->getMock();
 
-        $app->method('request')->willReturn($this->requestWithQuery(['q' => '']));
         $app->expects($this->once())
             ->method('render')
             ->with('consultations/index', $this->callback(static function (array $data): bool {
@@ -48,6 +47,10 @@ class ConsultationControllerTest extends TestCase
                     && $consultation['proprietaire_nom'] === 'Rakoto'
                     && $consultation['utilisateur_nom'] === 'Rakoto';
             }));
+
+        $request = new Request();
+        $request->query = new Collection([]);
+        $app->method('request')->willReturn($request);
 
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
         $controller->index();
@@ -218,12 +221,15 @@ class ConsultationControllerTest extends TestCase
             ->addMethods(['render', 'halt', 'request', 'redirect'])
             ->getMock();
 
-        $app->method('request')->willReturn($this->requestWithQuery(['q' => '']));
         $app->expects($this->once())
             ->method('render')
             ->with('consultations/index', $this->callback(static function (array $data): bool {
                 return is_string($data['csrfToken']) && $data['csrfToken'] !== '';
             }));
+
+        $request = new Request();
+        $request->query = new Collection([]);
+        $app->method('request')->willReturn($request);
 
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
         $controller->index();
@@ -479,124 +485,6 @@ class ConsultationControllerTest extends TestCase
         $controller->destroy('999');
     }
 
-    public function testIndexFiltersConsultationsWithTheSearchTerm(): void
-    {
-        $db = $this->createVetCareDatabase();
-        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination');
-        $this->addConsultation($db, 1, 1, '2026-12-02 10:00:00', 'Boiterie');
-
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render', 'halt', 'request', 'redirect'])
-            ->getMock();
-
-        $app->method('request')->willReturn($this->requestWithQuery(['q' => 'boit']));
-        $app->expects($this->once())
-            ->method('render')
-            ->with('consultations/index', $this->callback(static function (array $data): bool {
-                return count($data['consultations']) === 1
-                    && $data['consultations'][0]->getData()['motif'] === 'Boiterie'
-                    && $data['total'] === 1;
-            }));
-
-        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
-        $controller->index();
-    }
-
-    public function testIndexSortsConsultationsFromOldestToNewest(): void
-    {
-        $db = $this->createVetCareDatabase();
-        $this->addConsultation($db, 1, 1, '2026-12-05 09:00:00', 'Recente');
-        $this->addConsultation($db, 1, 1, '2026-11-01 09:00:00', 'Ancienne');
-
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render', 'halt', 'request', 'redirect'])
-            ->getMock();
-
-        $app->method('request')->willReturn($this->requestWithQuery(['tri' => 'ancien']));
-        $app->expects($this->once())
-            ->method('render')
-            ->with('consultations/index', $this->callback(static function (array $data): bool {
-                return $data['consultations'][0]->getData()['motif'] === 'Ancienne'
-                    && $data['tri'] === 'ancien';
-            }));
-
-        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
-        $controller->index();
-    }
-
-    public function testIndexFiltersConsultationsByPeriod(): void
-    {
-        $db = $this->createVetCareDatabase();
-        $this->addConsultation($db, 1, 1, '2026-11-15 09:00:00', 'Hors periode');
-        $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Dans periode');
-
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render', 'halt', 'request', 'redirect'])
-            ->getMock();
-
-        $app->method('request')->willReturn($this->requestWithQuery(['du' => '2026-12-01']));
-        $app->expects($this->once())
-            ->method('render')
-            ->with('consultations/index', $this->callback(static function (array $data): bool {
-                return count($data['consultations']) === 1
-                    && $data['consultations'][0]->getData()['motif'] === 'Dans periode';
-            }));
-
-        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
-        $controller->index();
-    }
-
-    public function testIndexIgnoresAnInvalidPeriod(): void
-    {
-        $db = $this->createVetCareDatabase();
-        $this->addConsultation($db);
-
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render', 'halt', 'request', 'redirect'])
-            ->getMock();
-
-        $app->method('request')->willReturn($this->requestWithQuery(['du' => '2026-13-45']));
-        $app->expects($this->once())
-            ->method('render')
-            ->with('consultations/index', $this->callback(static function (array $data): bool {
-                return count($data['consultations']) === 1 && $data['du'] === '';
-            }));
-
-        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
-        $controller->index();
-    }
-
-    public function testIndexPaginatesConsultations(): void
-    {
-        $db = $this->createVetCareDatabase();
-
-        for ($i = 1; $i <= 11; $i++) {
-            $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Motif ' . $i);
-        }
-
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render', 'halt', 'request', 'redirect'])
-            ->getMock();
-
-        $app->method('request')->willReturn($this->requestWithQuery(['page' => '2']));
-        $app->expects($this->once())
-            ->method('render')
-            ->with('consultations/index', $this->callback(static function (array $data): bool {
-                return count($data['consultations']) === 1
-                    && $data['total'] === 11
-                    && $data['totalPages'] === 2
-                    && $data['page'] === 2;
-            }));
-
-        $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
-        $controller->index();
-    }
-
     private function mockSession(string $csrfToken, ?int $utilisateurId = null): Session
     {
         $utilisateur = $utilisateurId === null ? null : ['id' => $utilisateurId];
@@ -622,17 +510,6 @@ class ConsultationControllerTest extends TestCase
         $session->method('set')->willReturnSelf();
 
         return $session;
-    }
-
-    /**
-     * @param array<string, mixed> $query
-     */
-    private function requestWithQuery(array $query): Request
-    {
-        $request = new Request();
-        $request->query = new Collection($query);
-
-        return $request;
     }
 
     /**

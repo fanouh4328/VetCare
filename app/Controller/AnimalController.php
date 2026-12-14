@@ -89,7 +89,7 @@ class AnimalController
 
         $offset = ($page - 1) * self::PER_PAGE;
 
-        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance,'
+        $sql = 'SELECT a.id, a.proprietaire_id, a.nom, a.espece, a.race, a.sexe, a.date_naissance, a.photo,'
             . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom'
             . $from . $where
             . ' ORDER BY a.nom, a.id LIMIT ? OFFSET ?';
