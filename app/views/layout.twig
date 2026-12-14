@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 {% set langue = session_user.langue|default('fr') %}
 {% set textes = {
-    'fr': {'accueil': 'Accueil', 'proprietaires': 'Propriétaires', 'animaux': 'Animaux', 'consultations': 'Consultations', 'medicaments': 'Médicaments', 'corbeille': 'Corbeille', 'tableau': 'Tableau de bord', 'administration': 'Administration', 'journal': 'Journal', 'profil': 'Mon profil', 'preferences': 'Préférences', 'deconnexion': 'Déconnexion'},
-    'mg': {'accueil': 'Fandraisana', 'proprietaires': 'Tompony', 'animaux': 'Biby', 'consultations': 'Fitsaboana', 'medicaments': 'Fanafody', 'corbeille': 'Fako', 'tableau': 'Tabilao', 'administration': 'Fitantanana', 'journal': 'Tantara', 'profil': 'Ny momba ahy', 'preferences': 'Safidy', 'deconnexion': 'Hiala'},
-    'en': {'accueil': 'Home', 'proprietaires': 'Owners', 'animaux': 'Animals', 'consultations': 'Consultations', 'medicaments': 'Medicines', 'corbeille': 'Trash', 'tableau': 'Dashboard', 'administration': 'Administration', 'journal': 'Log', 'profil': 'My profile', 'preferences': 'Preferences', 'deconnexion': 'Log out'},
-    'es': {'accueil': 'Inicio', 'proprietaires': 'Propietarios', 'animaux': 'Animales', 'consultations': 'Consultas', 'medicaments': 'Medicamentos', 'corbeille': 'Papelera', 'tableau': 'Panel', 'administration': 'Administración', 'journal': 'Registro', 'profil': 'Mi perfil', 'preferences': 'Preferencias', 'deconnexion': 'Salir'}
+    'fr': {'accueil': 'Accueil', 'proprietaires': 'Propriétaires', 'animaux': 'Animaux', 'consultations': 'Consultations', 'medicaments': 'Médicaments', 'corbeille': 'Corbeille', 'tableau': 'Tableau de bord', 'administration': 'Administration', 'journal': 'Journal', 'profil': 'Mon profil', 'preferences': 'Préférences', 'deconnexion': 'Déconnexion', 'hors_ligne': 'Vous êtes hors ligne. Vos saisies sont conservées.', 'echec_reseau': 'Envoi impossible : pas de connexion. Vos saisies sont conservées.', 'reessayer': 'Réessayer'},
+    'mg': {'accueil': 'Fandraisana', 'proprietaires': 'Tompony', 'animaux': 'Biby', 'consultations': 'Fitsaboana', 'medicaments': 'Fanafody', 'corbeille': 'Fako', 'tableau': 'Tabilao', 'administration': 'Fitantanana', 'journal': 'Tantara', 'profil': 'Ny momba ahy', 'preferences': 'Safidy', 'deconnexion': 'Hiala', 'hors_ligne': 'Tsy misy fifandraisana amin’ ny Internet ianao. Voatahiry ny zavatra nosoratanao.', 'echec_reseau': 'Tsy afaka nandefa : tsy misy fifandraisana. Voatahiry ny zavatra nosoratanao.', 'reessayer': 'Hamerina'},
+    'en': {'accueil': 'Home', 'proprietaires': 'Owners', 'animaux': 'Animals', 'consultations': 'Consultations', 'medicaments': 'Medicines', 'corbeille': 'Trash', 'tableau': 'Dashboard', 'administration': 'Administration', 'journal': 'Log', 'profil': 'My profile', 'preferences': 'Preferences', 'deconnexion': 'Log out', 'hors_ligne': 'You are offline. Your entries are kept.', 'echec_reseau': 'Not sent: no connection. Your entries are kept.', 'reessayer': 'Try again'},
+    'es': {'accueil': 'Inicio', 'proprietaires': 'Propietarios', 'animaux': 'Animales', 'consultations': 'Consultas', 'medicaments': 'Medicamentos', 'corbeille': 'Papelera', 'tableau': 'Panel', 'administration': 'Administración', 'journal': 'Registro', 'profil': 'Mi perfil', 'preferences': 'Preferencias', 'deconnexion': 'Salir', 'hors_ligne': 'Está sin conexión. Sus datos se conservan.', 'echec_reseau': 'No se pudo enviar: sin conexión. Sus datos se conservan.', 'reessayer': 'Reintentar'}
 } %}
 {% set t = textes[langue] is defined ? textes[langue] : textes.fr %}
 <html lang="{{ textes[langue] is defined ? langue : 'fr' }}">
@@ -32,14 +32,23 @@
         }
         a { color: var(--accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
+        /* En-tête : une ligne marque + compte, puis une barre d'onglets. */
         header {
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 1.5rem;
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-            flex-wrap: wrap;
             background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+        .entete-inner {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 0.7rem 1.5rem 0;
+        }
+        .entete-haut {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem 1.25rem;
+            flex-wrap: wrap;
+            padding-bottom: 0.7rem;
         }
         header .brand {
             display: flex;
@@ -47,50 +56,106 @@
         }
         header .brand img {
             display: block;
-            width: 84px;
+            width: 72px;
             height: auto;
             border-radius: 6px;
         }
         header .brand:hover { text-decoration: none; opacity: 0.85; }
-        header nav {
+
+        /* Compte : nom, préférences, déconnexion, en liens discrets. */
+        .compte {
             display: flex;
-            gap: 0.35rem 1rem;
             align-items: center;
+            gap: 0.2rem;
             flex-wrap: wrap;
-            font-size: 0.95rem;
+            font-size: 0.88rem;
         }
-        header nav .nav-sep {
-            width: 1px;
-            height: 1.1rem;
-            background: var(--border);
-        }
-        header nav form { margin: 0; }
-        header nav a {
-            padding: 0.38rem 0.8rem;
-            border: 1px solid var(--border);
-            border-radius: 999px;
-            background: #f7f1ea;
-            color: #6b5646;
-            font-weight: 600;
-        }
-        header nav a:hover {
-            background: #efe5d9;
-            border-color: #e2d5c6;
-            color: #5a3e2b;
-            text-decoration: none;
-        }
-        header nav button {
-            padding: 0.4rem 0.85rem;
-            background: #f7f1ea;
-            color: #5a3e2b;
-            border: 1px solid var(--border);
-            border-radius: 999px;
+        .compte form { margin: 0; }
+        .compte a,
+        .compte button {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.6rem;
+            border: 0;
+            border-radius: 8px;
+            background: none;
+            color: var(--muted);
             font: inherit;
-            font-size: 0.9rem;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
         }
-        header nav button:hover { background: #efe5d9; border-color: #e2d5c6; color: #5a3e2b; }
+        .compte a:hover,
+        .compte button:hover {
+            background: #f7f1ea;
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .compte button:hover { color: #a33a3a; }
+        .compte .avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #efe5d9;
+            color: var(--accent);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .compte .compte-nom {
+            color: var(--text);
+            font-weight: 600;
+            max-width: 12rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Navigation en onglets : une seule rangée, défilement horizontal. */
+        header nav.onglets {
+            display: flex;
+            align-items: center;
+            gap: 0.1rem;
+            font-size: 0.92rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        header nav.onglets::-webkit-scrollbar { display: none; }
+        header nav.onglets .onglet {
+            display: inline-block;
+            padding: 0.55rem 0.8rem;
+            border-bottom: 2px solid transparent;
+            border-radius: 10px 10px 0 0;
+            color: var(--muted);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        header nav.onglets .onglet:hover {
+            background: #f9f4ee;
+            color: var(--accent);
+            text-decoration: none;
+        }
+        header nav.onglets .onglet.est-actif {
+            border-bottom-color: var(--accent);
+            background: #f9f4ee;
+            color: var(--accent);
+        }
+        header nav.onglets .onglet-sep {
+            flex: 0 0 auto;
+            width: 1px;
+            height: 1.1rem;
+            margin: 0 0.6rem;
+            background: var(--border);
+        }
+
+        @media (max-width: 640px) {
+            .entete-inner { padding: 0.6rem 1rem 0; }
+            header .brand img { width: 60px; }
+            .compte .compte-nom { display: none; }
+        }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -131,41 +196,204 @@
         main .result-count { color: var(--muted); font-size: 0.9rem; }
         main .back-link { display: inline-block; margin-top: 1rem; }
         main .danger { background: #b5384a; border-color: #b5384a; }
+        .offline-bar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: #5a3e2b;
+            color: #ffffff;
+            padding: 0.6rem 1.5rem;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .offline-bar[hidden] { display: none; }
+        main .erreur-reseau {
+            border: 1px solid #e0a0a8;
+            background: #fbeeef;
+            color: #a33a3a;
+            border-radius: 12px;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.9rem;
+            margin: 0.75rem 0 0;
+        }
+        main .erreur-reseau button {
+            margin-left: 0.5rem;
+            padding: 0.25rem 0.7rem;
+            border: 1px solid #a33a3a;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #a33a3a;
+            font: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
     </style>
     {% block head %}{% endblock %}
 </head>
-<body>
+<body data-hors-ligne="{{ t.hors_ligne }}" data-echec-reseau="{{ t.echec_reseau }}" data-reessayer="{{ t.reessayer }}">
+    <div id="bandeau-hors-ligne" class="offline-bar" role="alert" hidden>{{ t.hors_ligne }}</div>
     <header>
-        <a class="brand" href="{{ base_url }}" aria-label="VetCare"><img src="{{ base_url }}img/logo.png" alt="VetCare"></a>
-        <nav>
-            <a href="{{ base_url }}">{{ t.accueil }}</a>
+        <div class="entete-inner">
+            <div class="entete-haut">
+                <a class="brand" href="{{ base_url }}" aria-label="VetCare"><img src="{{ base_url }}img/logo.png" alt="VetCare"></a>
 
-            {% if session_user %}
-                {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
-                    <a href="{{ base_url }}proprietaires">{{ t.proprietaires }}</a>
-                    <a href="{{ base_url }}animaux">{{ t.animaux }}</a>
-                    <a href="{{ base_url }}consultations">{{ t.consultations }}</a>
-                    <a href="{{ base_url }}medicaments">{{ t.medicaments }}</a>
-                    <a href="{{ base_url }}corbeille">{{ t.corbeille }}</a>
+                {% if session_user %}
+                    <div class="compte">
+                        <a href="{{ base_url }}profil">
+                            <span class="avatar" aria-hidden="true">{{ session_user.prenom|default('')|slice(0, 1) }}{{ session_user.nom|default('')|slice(0, 1) }}</span>
+                            <span class="compte-nom">{{ session_user.prenom }} {{ session_user.nom }}</span>
+                        </a>
+                        <a href="{{ base_url }}preferences">{{ t.preferences }}</a>
+                        <form method="POST" action="{{ base_url }}logout">
+                            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                            <button type="submit">{{ t.deconnexion }}</button>
+                        </form>
+                    </div>
                 {% endif %}
+            </div>
 
-                {% if session_user.role in ['admin', 'administrateur'] %}
-                    <a href="{{ base_url }}admin/tableau-bord">{{ t.tableau }}</a>
-                    <a href="{{ base_url }}admin/comptes">{{ t.administration }}</a>
-                    <a href="{{ base_url }}admin/journal">{{ t.journal }}</a>
+            <nav class="onglets" aria-label="Navigation principale">
+                <a class="onglet" href="{{ base_url }}" data-cible="{{ base_url|trim('/', 'right') }}">{{ t.accueil }}</a>
+
+                {% if session_user %}
+                    {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
+                        <a class="onglet" href="{{ base_url }}proprietaires" data-cible="{{ base_url }}proprietaires">{{ t.proprietaires }}</a>
+                        <a class="onglet" href="{{ base_url }}animaux" data-cible="{{ base_url }}animaux">{{ t.animaux }}</a>
+                        <a class="onglet" href="{{ base_url }}consultations" data-cible="{{ base_url }}consultations">{{ t.consultations }}</a>
+                        <a class="onglet" href="{{ base_url }}medicaments" data-cible="{{ base_url }}medicaments">{{ t.medicaments }}</a>
+                        <a class="onglet" href="{{ base_url }}corbeille" data-cible="{{ base_url }}corbeille">{{ t.corbeille }}</a>
+                    {% endif %}
+
+                    {% if session_user.role in ['admin', 'administrateur'] %}
+                        <span class="onglet-sep" aria-hidden="true"></span>
+                        <a class="onglet" href="{{ base_url }}admin/tableau-bord" data-cible="{{ base_url }}admin/tableau-bord">{{ t.tableau }}</a>
+                        <a class="onglet" href="{{ base_url }}admin/comptes" data-cible="{{ base_url }}admin/comptes">{{ t.administration }}</a>
+                        <a class="onglet" href="{{ base_url }}admin/journal" data-cible="{{ base_url }}admin/journal">{{ t.journal }}</a>
+                    {% endif %}
                 {% endif %}
-
-                <a href="{{ base_url }}profil">{{ t.profil }}</a>
-                <a href="{{ base_url }}preferences">{{ t.preferences }}</a>
-                <form method="POST" action="{{ base_url }}logout">
-                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-                    <button type="submit">{{ t.deconnexion }}</button>
-                </form>
-            {% endif %}
-        </nav>
+            </nav>
+        </div>
     </header>
     <main>
         {% block body %}{% endblock %}
     </main>
+    <script nonce="{{ csp_nonce }}">
+        // Gestion de la perte de connexion : bandeau, message, saisie gardée, nouvel essai.
+        (function () {
+            var corps = document.body;
+            var bandeau = document.getElementById('bandeau-hors-ligne');
+            var texteEchec = corps.getAttribute('data-echec-reseau') || '';
+            var texteReessayer = corps.getAttribute('data-reessayer') || '';
+
+            function enLigne() {
+                return navigator.onLine !== false;
+            }
+
+            function majBandeau() {
+                if (bandeau) {
+                    bandeau.hidden = enLigne();
+                }
+            }
+
+            function retirerMessage(form) {
+                var message = form.querySelector('.erreur-reseau');
+                if (message) {
+                    message.parentNode.removeChild(message);
+                }
+            }
+
+            function afficherMessage(form) {
+                retirerMessage(form);
+                var message = document.createElement('p');
+                message.className = 'erreur-reseau';
+                message.setAttribute('role', 'alert');
+                message.appendChild(document.createTextNode(texteEchec + ' '));
+
+                var bouton = document.createElement('button');
+                bouton.type = 'button';
+                bouton.textContent = texteReessayer;
+                bouton.addEventListener('click', function () {
+                    retirerMessage(form);
+                    form.setAttribute('data-envoi-en-cours', '0');
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                });
+                message.appendChild(bouton);
+                form.appendChild(message);
+                if (typeof message.scrollIntoView === 'function') {
+                    message.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            // Un envoi hors ligne est bloqué : la page reste, donc la saisie est gardée.
+            document.addEventListener('submit', function (evenement) {
+                var form = evenement.target;
+                if (!form || form.tagName !== 'FORM') {
+                    return;
+                }
+
+                if (!enLigne()) {
+                    evenement.preventDefault();
+                    afficherMessage(form);
+                    return;
+                }
+
+                // Empêche un second envoi du même formulaire (pas de doublon).
+                if (form.getAttribute('data-envoi-en-cours') === '1') {
+                    evenement.preventDefault();
+                    return;
+                }
+                form.setAttribute('data-envoi-en-cours', '1');
+                retirerMessage(form);
+            });
+
+            // Retour arrière du navigateur : le formulaire redevient utilisable.
+            window.addEventListener('pageshow', function () {
+                var forms = document.querySelectorAll('form[data-envoi-en-cours]');
+                for (var i = 0; i < forms.length; i++) {
+                    forms[i].setAttribute('data-envoi-en-cours', '0');
+                }
+                majBandeau();
+            });
+
+            window.addEventListener('offline', majBandeau);
+            window.addEventListener('online', majBandeau);
+            majBandeau();
+        })();
+
+        // Onglet actif : le lien dont l'adresse correspond le mieux à la page.
+        (function () {
+            var liens = document.querySelectorAll('nav.onglets a.onglet');
+            var chemin = window.location.pathname.replace(/\/+$/, '');
+            var actif = null;
+            var longueur = -1;
+
+            for (var i = 0; i < liens.length; i++) {
+                var cible = liens[i].getAttribute('data-cible') || '';
+                var correspond = cible === ''
+                    ? chemin === ''
+                    : (chemin === cible || chemin.indexOf(cible + '/') === 0);
+
+                if (correspond && cible.length > longueur) {
+                    actif = liens[i];
+                    longueur = cible.length;
+                }
+            }
+
+            if (actif) {
+                actif.className += ' est-actif';
+                actif.setAttribute('aria-current', 'page');
+
+                // Petit écran : on amène l'onglet actif dans la zone visible.
+                if (typeof actif.scrollIntoView === 'function') {
+                    actif.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }
+            }
+        })();
+    </script>
 </body>
 </html>
