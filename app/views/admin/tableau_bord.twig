@@ -1,0 +1,457 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Tableau de bord admin — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .page-actions + .dash-cards { margin-top: 1.75rem; }
+    main .dash-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 1rem;
+        margin: 0 0 1.75rem;
+    }
+    main .dash-card {
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--panel);
+    }
+    main .dash-card .dash-label {
+        display: block;
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+    main .dash-card .dash-value {
+        display: block;
+        margin-top: 0.35rem;
+        color: var(--accent);
+        font-size: 1.9rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+    main .dash-card .dash-note {
+        display: block;
+        margin-top: 0.35rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+    main .dash-card.is-alert { border-color: #e0a0a8; background: #fbeeef; }
+    main .dash-card.is-alert .dash-value { color: #b5384a; }
+
+    main .dash-section { margin-top: 2rem; }
+    main .dash-section h2 {
+        margin: 0 0 0.75rem;
+        font-size: 0.95rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    /* Diagramme rond + légende */
+    main .dash-donut-wrap {
+        display: flex;
+        gap: 2rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+    main .dash-donut {
+        position: relative;
+        flex: 0 0 auto;
+        width: 200px;
+        height: 200px;
+        border-radius: 50%;
+    }
+    main .dash-donut::after {
+        content: "";
+        position: absolute;
+        inset: 32px;
+        border-radius: 50%;
+        background: var(--panel);
+    }
+    main .dash-donut .dash-donut-center {
+        position: absolute;
+        inset: 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        z-index: 1;
+    }
+    main .dash-donut .dash-donut-center strong {
+        color: var(--accent);
+        font-size: 1.6rem;
+        line-height: 1.1;
+    }
+    main .dash-donut .dash-donut-center span {
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    main .dash-legend {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.55rem;
+        min-width: 15rem;
+    }
+    main .dash-legend li {
+        display: grid;
+        grid-template-columns: 14px 1fr auto;
+        gap: 0.6rem;
+        align-items: center;
+        font-size: 0.92rem;
+    }
+    main .dash-legend .swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+    }
+    main .dash-legend .legend-value {
+        color: var(--muted);
+        font-size: 0.86rem;
+        white-space: nowrap;
+    }
+
+    /* Diagrammes en barres horizontales */
+    main .dash-bars { display: grid; gap: 0.7rem; }
+    main .dash-bar-row {
+        display: grid;
+        grid-template-columns: 11rem 1fr 6.5rem;
+        gap: 0.75rem;
+        align-items: center;
+    }
+    main .dash-bar-label {
+        color: var(--text);
+        font-size: 0.9rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    main .dash-bar-track {
+        display: block;
+        height: 14px;
+        border-radius: 999px;
+        background: #f3eee7;
+        overflow: hidden;
+    }
+    main .dash-bar-fill {
+        display: block;
+        height: 100%;
+        min-width: 2px;
+        border-radius: 999px;
+        background: var(--accent);
+    }
+    main .dash-bar-value {
+        color: var(--muted);
+        font-size: 0.85rem;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    /* Couleurs fixes par rôle */
+    main .swatch.role-utilisateur { background: #c9b39f; }
+    main .swatch.role-gestionnaire { background: #a9784f; }
+    main .swatch.role-administrateur { background: #6b4226; }
+
+    /* Largeurs calculées en PHP, écrites dans ce bloc autorisé par la CSP */
+    main .dash-donut { background: {{ donutRoles }}; }
+    {% for role in repartitionRoles %}
+        main .bar-role-{{ role.code }} { width: {{ role.pourcentage }}%; }
+    {% endfor %}
+    {% for ligne in consultationsParMois %}
+        main .bar-mois-{{ loop.index }} { width: {{ ligne.pourcentage }}%; }
+    {% endfor %}
+    {% for ligne in animauxParEspece %}
+        main .bar-espece-{{ loop.index }} { width: {{ ligne.pourcentage }}%; }
+    {% endfor %}
+    {% for ligne in consultationsParVeterinaire %}
+        main .bar-veto-{{ loop.index }} { width: {{ ligne.pourcentage }}%; }
+    {% endfor %}
+</style>
+{% endblock %}
+
+{% block body %}
+{% set libellesActions = {
+    'creation': 'Créé',
+    'modification': 'Modifié',
+    'corbeille': 'Mis à la corbeille',
+    'restauration': 'Restauré',
+    'suppression_definitive': 'Supprimé définitivement',
+    'compte_creation': 'Compte créé',
+    'compte_modification': 'Compte modifié',
+    'compte_suppression': 'Compte supprimé',
+    'connexion': 'Connexion',
+    'deconnexion': 'Déconnexion',
+    'mot_de_passe_demande': 'Demande de réinitialisation',
+    'mot_de_passe_reinitialise': 'Mot de passe réinitialisé',
+    'email_verification_demande': 'Lien de vérification envoyé',
+    'email_verifie': 'Adresse e-mail vérifiée',
+    'entree_stock': 'Entrée de stock',
+    'sortie_stock': 'Sortie de stock'
+} %}
+
+{% set libellesEntites = {
+    'proprietaire': 'Propriétaire',
+    'animal': 'Animal',
+    'consultation': 'Consultation',
+    'medicament': 'Médicament',
+    'utilisateur': 'Compte'
+} %}
+
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Administration', 'url': null}
+    ]} %}
+
+    <h1>Tableau de bord</h1>
+
+    {% include 'vetcare/_flash.twig' %}
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}admin/comptes">Comptes</a>
+        <a class="btn" href="{{ base_url }}admin/comptes/create">Créer un compte</a>
+        <a class="btn" href="{{ base_url }}admin/journal">Journal des actions</a>
+        <a class="btn" href="{{ base_url }}admin/roles">Rôles</a>
+    </div>
+
+    <div class="dash-cards">
+        <div class="dash-card">
+            <span class="dash-label">Comptes</span>
+            <span class="dash-value">{{ totalComptes }}</span>
+            <span class="dash-note">Comptes utilisateurs.</span>
+        </div>
+
+        <div class="dash-card">
+            <span class="dash-label">Consultations</span>
+            <span class="dash-value">{{ totalConsultations }}</span>
+            <span class="dash-note">Consultations enregistrées.</span>
+        </div>
+
+        <div class="dash-card">
+            <span class="dash-label">Animaux</span>
+            <span class="dash-value">{{ totalAnimaux }}</span>
+            <span class="dash-note">Animaux suivis (hors corbeille).</span>
+        </div>
+
+        <div class="dash-card">
+            <span class="dash-label">Actions au journal</span>
+            <span class="dash-value">{{ totalActions }}</span>
+            <span class="dash-note">
+                {{ pourcentageActionsRecentes|number_format(1, ',', ' ') }} % sur les
+                {{ fenetreJours }} derniers jours.
+            </span>
+        </div>
+
+        <div class="dash-card{% if stockEnAlerte > 0 %} is-alert{% endif %}">
+            <span class="dash-label">Stock en alerte</span>
+            <span class="dash-value">{{ stockEnAlerte }}</span>
+            <span class="dash-note">
+                {% if stockEnAlerte > 0 %}
+                    Médicament{% if stockEnAlerte > 1 %}s{% endif %} sous le seuil.
+                {% else %}
+                    Aucun médicament sous le seuil.
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    <div class="dash-section">
+        <h2>Comptes par rôle</h2>
+
+        <div class="dash-donut-wrap">
+            <div class="dash-donut" role="img"
+                 aria-label="Répartition des {{ totalComptes }} comptes par rôle">
+                <span class="dash-donut-center">
+                    <strong>{{ totalComptes }}</strong>
+                    <span>compte{% if totalComptes > 1 %}s{% endif %}</span>
+                </span>
+            </div>
+
+            <ul class="dash-legend">
+                {% for role in repartitionRoles %}
+                    <li>
+                        <span class="swatch role-{{ role.code }}"></span>
+                        <span>{{ role.libelle }}</span>
+                        <span class="legend-value">
+                            {{ role.pourcentage|number_format(1, ',', ' ') }} %
+                            ({{ role.total }})
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rôle</th>
+                    <th>Comptes</th>
+                    <th>Part</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for role in repartitionRoles %}
+                    <tr>
+                        <td>{{ role.libelle }}</td>
+                        <td>{{ role.total }}</td>
+                        <td>{{ role.pourcentage|number_format(1, ',', ' ') }} %</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+        <p class="muted">Les parts sont arrondies : leur somme peut ne pas faire exactement 100 %.</p>
+    </div>
+
+    <div class="dash-section">
+        <h2>Consultations par mois</h2>
+        {% if consultationsParMois is empty %}
+            <p class="muted">Aucune consultation enregistrée.</p>
+        {% else %}
+            <div class="dash-bars">
+                {% for ligne in consultationsParMois %}
+                    <div class="dash-bar-row">
+                        <span class="dash-bar-label">{{ ligne.libelle }}</span>
+                        <span class="dash-bar-track">
+                            <span class="dash-bar-fill bar-mois-{{ loop.index }}"></span>
+                        </span>
+                        <span class="dash-bar-value">
+                            {{ ligne.total }}
+                            · {{ ligne.pourcentage|number_format(1, ',', ' ') }} %
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="muted">Seuls les mois avec au moins une consultation sont affichés, du plus récent au plus ancien.</p>
+        {% endif %}
+    </div>
+
+    <div class="dash-section">
+        <h2>Animaux par espèce</h2>
+        {% if animauxParEspece is empty %}
+            <p class="muted">Aucun animal enregistré.</p>
+        {% else %}
+            <div class="dash-bars">
+                {% for ligne in animauxParEspece %}
+                    <div class="dash-bar-row">
+                        <span class="dash-bar-label">{{ ligne.libelle }}</span>
+                        <span class="dash-bar-track">
+                            <span class="dash-bar-fill bar-espece-{{ loop.index }}"></span>
+                        </span>
+                        <span class="dash-bar-value">
+                            {{ ligne.total }}
+                            · {{ ligne.pourcentage|number_format(1, ',', ' ') }} %
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="dash-section">
+        <h2>Consultations par vétérinaire</h2>
+        {% if consultationsParVeterinaire is empty %}
+            <p class="muted">Aucune consultation enregistrée.</p>
+        {% else %}
+            <div class="dash-bars">
+                {% for ligne in consultationsParVeterinaire %}
+                    <div class="dash-bar-row">
+                        <span class="dash-bar-label">{{ ligne.libelle }}</span>
+                        <span class="dash-bar-track">
+                            <span class="dash-bar-fill bar-veto-{{ loop.index }}"></span>
+                        </span>
+                        <span class="dash-bar-value">
+                            {{ ligne.total }}
+                            · {{ ligne.pourcentage|number_format(1, ',', ' ') }} %
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="dash-section">
+        <h2>Dernières actions</h2>
+        {% if dernieresActions is empty %}
+            <p class="muted">Aucune action enregistrée.</p>
+        {% else %}
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Utilisateur</th>
+                        <th>Action</th>
+                        <th>Module</th>
+                        <th>Détails</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in dernieresActions %}
+                        <tr>
+                            <td>{{ ligne.date_action }}</td>
+                            <td>
+                                {% if ligne.utilisateur_nom %}
+                                    {{ ligne.utilisateur_prenom }} {{ ligne.utilisateur_nom }}
+                                {% else %}
+                                    <span class="muted">Compte supprimé</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ libellesActions[ligne.action] ?? ligne.action }}</td>
+                            <td>
+                                {{ libellesEntites[ligne.entite] ?? ligne.entite }}
+                                <span class="muted">#{{ ligne.entite_id }}</span>
+                            </td>
+                            <td>{{ ligne.details }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="dash-section">
+        <h2>Derniers comptes créés</h2>
+        {% if derniersComptes is empty %}
+            <p class="muted">Aucun compte enregistré.</p>
+        {% else %}
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>E-mail</th>
+                        <th>Rôle</th>
+                        <th>Créé le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for compte in derniersComptes %}
+                        <tr>
+                            <td>{{ compte.nom }}</td>
+                            <td>{{ compte.prenom }}</td>
+                            <td>{{ compte.email }}</td>
+                            <td>{{ compte.role_normalise }}</td>
+                            <td>{{ compte.date_creation }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
