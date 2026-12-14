@@ -30,6 +30,7 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_flash.twig' %}
     {% include 'vetcare/_ariane.twig' with {'fil': [
         {'libelle': 'Accueil', 'url': base_url},
         {'libelle': 'Médicaments', 'url': base_url ~ 'medicaments'},

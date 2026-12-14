@@ -100,7 +100,7 @@
                                 {% if estAdmin %}
                                     <form method="POST"
                                           action="{{ base_url }}{{ type }}/{{ ligne.id }}/supprimer"
-                                          onsubmit="return confirm('Supprimer définitivement ? Cette action est irréversible.');">
+                                          data-confirm="Supprimer définitivement ? Cette action est irréversible.">
                                         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                         <button type="submit" class="danger">Supprimer définitivement</button>
                                     </form>

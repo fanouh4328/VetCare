@@ -63,6 +63,7 @@ class MedicamentController
             'search' => $search,
             'alerteBas' => $alerteBas,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -117,6 +118,8 @@ class MedicamentController
                 . ', seuil ' . $values['seuil_alerte']
                 . ', prix ' . $values['prix']
         );
+
+        $this->setFlash('success', 'Médicament ajouté avec succès.');
 
         $this->app->redirect('/medicaments/' . $medicamentId);
     }
@@ -205,6 +208,8 @@ class MedicamentController
             $details
         );
 
+        $this->setFlash('success', 'Médicament modifié avec succès.');
+
         $this->app->redirect('/medicaments/' . $medicamentId);
     }
 
@@ -241,6 +246,8 @@ class MedicamentController
             $medicamentId,
             'Médicament : ' . (string) $medicament->nom
         );
+
+        $this->setFlash('success', 'Médicament déplacé dans la corbeille.');
 
         $this->app->redirect('/medicaments');
     }
@@ -279,6 +286,8 @@ class MedicamentController
             $medicamentId,
             'Médicament : ' . (string) $medicament->nom
         );
+
+        $this->setFlash('success', 'Médicament restauré.');
 
         $this->app->redirect('/corbeille?type=medicaments');
     }
@@ -338,6 +347,8 @@ class MedicamentController
             $medicamentId,
             'Médicament : ' . $nomMedicament
         );
+
+        $this->setFlash('success', 'Médicament supprimé définitivement.');
 
         $this->app->redirect('/corbeille?type=medicaments');
     }
@@ -412,7 +423,42 @@ class MedicamentController
         $medicament->quantite = $nouveauStock;
         $medicament->save();
 
+        $this->setFlash(
+            'success',
+            $type === 'entree' ? 'Entrée de stock enregistrée.' : 'Sortie de stock enregistrée.'
+        );
+
         $this->app->redirect('/medicaments/' . $medicamentId);
+    }
+
+    /**
+     * Message à afficher une seule fois, après une redirection.
+     *
+     * @return array{type: string, message: string}|null
+     */
+    private function consumeFlash(): ?array
+    {
+        $message = $this->session->get('flash_message');
+
+        if (!is_string($message) || $message === '') {
+            return null;
+        }
+
+        $type = $this->session->get('flash_type');
+
+        $this->session->delete('flash_message');
+        $this->session->delete('flash_type');
+
+        return [
+            'type' => is_string($type) && $type !== '' ? $type : 'success',
+            'message' => $message,
+        ];
+    }
+
+    private function setFlash(string $type, string $message): void
+    {
+        $this->session->set('flash_type', $type);
+        $this->session->set('flash_message', $message);
     }
 
     private function renderShow(int $medicamentId, ?string $error): void
@@ -440,6 +486,7 @@ class MedicamentController
             ),
             'error' => $error,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -454,6 +501,7 @@ class MedicamentController
             'values' => $values,
             'errors' => $errors,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 

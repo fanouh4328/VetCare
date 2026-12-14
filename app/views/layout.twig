@@ -336,6 +336,14 @@
                     return;
                 }
 
+                // Confirmation demandée par le formulaire (attribut data-confirm).
+                // Les gestionnaires inline sont bloqués par la CSP, donc ce test est ici.
+                var question = form.getAttribute('data-confirm');
+                if (question && !window.confirm(question)) {
+                    evenement.preventDefault();
+                    return;
+                }
+
                 if (!enLigne()) {
                     evenement.preventDefault();
                     afficherMessage(form);

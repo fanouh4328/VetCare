@@ -6,6 +6,7 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_flash.twig' %}
     <h1>Modifier la consultation</h1>
 
     <form method="POST" action="{{ base_url }}consultations/{{ consultationId }}">

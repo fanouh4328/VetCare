@@ -110,6 +110,7 @@ class AnimalController
             'totalPages' => $totalPages,
             'total' => $total,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -182,6 +183,8 @@ class AnimalController
         }
 
         $animal->save();
+
+        $this->setFlash('success', 'Animal ajouté avec succès.');
 
         $this->app->redirect('/animaux/' . $animal->id);
     }
@@ -287,6 +290,8 @@ class AnimalController
 
         $animal->save();
 
+        $this->setFlash('success', 'Animal modifié avec succès.');
+
         $this->app->redirect('/animaux/' . $animalId);
     }
 
@@ -325,6 +330,8 @@ class AnimalController
             'Animal : ' . (string) $animal->nom
         );
 
+        $this->setFlash('success', 'Animal déplacé dans la corbeille.');
+
         $this->app->redirect('/animaux');
     }
 
@@ -362,6 +369,8 @@ class AnimalController
             $animalId,
             'Animal : ' . (string) $animal->nom
         );
+
+        $this->setFlash('success', 'Animal restauré.');
 
         $this->app->redirect('/corbeille?type=animaux');
     }
@@ -428,7 +437,39 @@ class AnimalController
             'Animal : ' . $nomAnimal
         );
 
+        $this->setFlash('success', 'Animal supprimé définitivement.');
+
         $this->app->redirect('/corbeille?type=animaux');
+    }
+
+    /**
+     * Message à afficher une seule fois, après une redirection.
+     *
+     * @return array{type: string, message: string}|null
+     */
+    private function consumeFlash(): ?array
+    {
+        $message = $this->session->get('flash_message');
+
+        if (!is_string($message) || $message === '') {
+            return null;
+        }
+
+        $type = $this->session->get('flash_type');
+
+        $this->session->delete('flash_message');
+        $this->session->delete('flash_type');
+
+        return [
+            'type' => is_string($type) && $type !== '' ? $type : 'success',
+            'message' => $message,
+        ];
+    }
+
+    private function setFlash(string $type, string $message): void
+    {
+        $this->session->set('flash_type', $type);
+        $this->session->set('flash_message', $message);
     }
 
     /**
@@ -455,6 +496,7 @@ class AnimalController
             'consultations' => $this->consultationsFor($animalId),
             'error' => $error,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -497,6 +539,7 @@ class AnimalController
             'values' => $values,
             'errors' => $errors,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 

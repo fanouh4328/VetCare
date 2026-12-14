@@ -6,6 +6,7 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_flash.twig' %}
     {% include 'vetcare/_ariane.twig' with {'fil': [
         {'libelle': 'Accueil', 'url': base_url},
         {'libelle': 'Consultations', 'url': null}
@@ -106,7 +107,7 @@
 
                                 <form method="POST"
                                       action="{{ base_url }}consultations/{{ consultation.id }}/delete"
-                                      onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.');">
+                                      data-confirm="Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.">
                                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                     <button type="submit" class="danger">Supprimer</button>
                                 </form>
