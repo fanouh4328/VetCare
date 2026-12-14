@@ -10,6 +10,7 @@
 /** @var \App\Utils\Config $config */
 
 use App\Controller\AdminController;
+use App\Controller\AdminTableauBordController;
 use App\Controller\AnimalController;
 use App\Controller\AuthController;
 use App\Controller\ConsultationController;
@@ -17,6 +18,7 @@ use App\Controller\CorbeilleController;
 use App\Controller\HomeController;
 use App\Controller\MedicamentController;
 use App\Controller\MotDePasseOublieController;
+use App\Controller\PreferencesController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ProprietaireController;
@@ -57,6 +59,10 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->post('/profil/infos', [ProfilController::class, 'updateInfos']);
             $router->post('/profil/mot-de-passe', [ProfilController::class, 'updateMotDePasse']);
             $router->post('/profil/email/renvoyer', [ProfilController::class, 'renvoyerVerification']);
+
+            // Préférences de l'utilisateur connecté (langue, notifications)
+            $router->get('/preferences', [PreferencesController::class, 'index']);
+            $router->post('/preferences', [PreferencesController::class, 'enregistrer']);
 
             // Posts
             $router->get('/posts', [PostController::class, 'index']);
@@ -119,6 +125,7 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->post('/medicaments/@id:[0-9]+/supprimer', [MedicamentController::class, 'supprimerDefinitivement']);
 
                 // Administration
+                $router->get('/admin/tableau-bord', [AdminTableauBordController::class, 'index']);
                 $router->get('/admin/comptes', [AdminController::class, 'comptes']);
                 $router->get('/admin/comptes/create', [AdminController::class, 'createCompte']);
                 $router->post('/admin/comptes', [AdminController::class, 'storeCompte']);

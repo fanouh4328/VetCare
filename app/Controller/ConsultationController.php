@@ -127,6 +127,7 @@ class ConsultationController
             'totalPages' => $totalPages,
             'total' => $total,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -147,6 +148,7 @@ class ConsultationController
         $this->app->render('consultations/show', [
             'consultation' => $consultation,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 
@@ -203,6 +205,8 @@ class ConsultationController
         $consultation->traitement = $values['traitement'] !== '' ? $values['traitement'] : null;
         $consultation->notes = $values['notes'] !== '' ? $values['notes'] : null;
         $consultation->save();
+
+        $this->setFlash('success', 'Consultation ajoutée avec succès.');
 
         $this->app->redirect('/consultations/' . $consultation->id);
     }
@@ -277,6 +281,8 @@ class ConsultationController
         $consultation->notes = $values['notes'] !== '' ? $values['notes'] : null;
         $consultation->save();
 
+        $this->setFlash('success', 'Consultation modifiée avec succès.');
+
         $this->app->redirect('/consultations/' . $consultationId);
     }
 
@@ -304,6 +310,8 @@ class ConsultationController
 
         $consultation->delete();
 
+        $this->setFlash('success', 'Consultation supprimée.');
+
         $this->app->redirect('/consultations');
     }
 
@@ -325,6 +333,36 @@ class ConsultationController
     }
 
     /**
+     * Message à afficher une seule fois, après une redirection.
+     *
+     * @return array{type: string, message: string}|null
+     */
+    private function consumeFlash(): ?array
+    {
+        $message = $this->session->get('flash_message');
+
+        if (!is_string($message) || $message === '') {
+            return null;
+        }
+
+        $type = $this->session->get('flash_type');
+
+        $this->session->delete('flash_message');
+        $this->session->delete('flash_type');
+
+        return [
+            'type' => is_string($type) && $type !== '' ? $type : 'success',
+            'message' => $message,
+        ];
+    }
+
+    private function setFlash(string $type, string $message): void
+    {
+        $this->session->set('flash_type', $type);
+        $this->session->set('flash_message', $message);
+    }
+
+    /**
      * @param array<string, string> $values
      * @param array<string, string> $errors
      */
@@ -340,6 +378,7 @@ class ConsultationController
             'values' => $values,
             'errors' => $errors,
             'csrfToken' => $this->newCsrfToken(),
+            'flash' => $this->consumeFlash(),
         ]);
     }
 

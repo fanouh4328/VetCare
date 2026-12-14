@@ -1,0 +1,66 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Préférences — VetCare{% endblock %}
+
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <style nonce="{{ csp_nonce }}">
+        main .choix { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.35rem 0 0.9rem; }
+        main .choix label { display: inline-flex; gap: 0.4rem; align-items: center; }
+        main .notifications { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 1rem; }
+        main .hint { color: var(--muted); font-size: 0.9rem; }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Préférences', 'url': null}
+    ]} %}
+
+    <h1>Préférences</h1>
+
+    {% include 'vetcare/_flash.twig' %}
+
+    <form method="POST" action="{{ base_url }}preferences">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <fieldset>
+            <legend>Langue des libellés principaux</legend>
+            <p class="hint">Le menu et les libellés principaux changent de langue. Le reste des pages reste en français.</p>
+            <div class="choix">
+                <label>
+                    <input type="radio" name="langue" value="fr" {% if langue == 'fr' %}checked{% endif %}>
+                    Français
+                </label>
+                <label>
+                    <input type="radio" name="langue" value="mg" {% if langue == 'mg' %}checked{% endif %}>
+                    Malagasy
+                </label>
+                <label>
+                    <input type="radio" name="langue" value="en" {% if langue == 'en' %}checked{% endif %}>
+                    English
+                </label>
+                <label>
+                    <input type="radio" name="langue" value="es" {% if langue == 'es' %}checked{% endif %}>
+                    Español
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Notifications</legend>
+            <label class="notifications">
+                <input type="checkbox" name="notifications" value="1" {% if notifications %}checked{% endif %}>
+                Recevoir les notifications de la clinique
+            </label>
+        </fieldset>
+
+        <div class="page-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="back-link" href="{{ base_url }}profil">Retour au profil</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

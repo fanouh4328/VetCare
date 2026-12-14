@@ -87,7 +87,7 @@
     {% if animaux is empty %}
         <form method="POST"
               action="{{ base_url }}proprietaires/{{ id }}/delete"
-              onsubmit="return confirm('Voulez-vous vraiment supprimer ce propriétaire ? Cette action est définitive.');">
+              data-confirm="Voulez-vous vraiment supprimer ce propriétaire ? Cette action est définitive.">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
             <button type="submit" class="danger">Supprimer ce propriétaire</button>
         </form>

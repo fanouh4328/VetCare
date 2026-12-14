@@ -41,6 +41,8 @@
     }
     main .dash-card.is-alert { border-color: #e0a0a8; background: #fbeeef; }
     main .dash-card.is-alert .dash-value { color: #b5384a; }
+    main a.dash-card { display: block; text-decoration: none; color: inherit; }
+    main a.dash-card:hover { border-color: #a9784f; }
 
     main .dash-section { margin-top: 2rem; }
     main .dash-section h2 {
@@ -189,6 +191,7 @@
     'compte_modification': 'Compte modifié',
     'compte_suppression': 'Compte supprimé',
     'connexion': 'Connexion',
+    'connexion_echec': 'Connexion échouée',
     'deconnexion': 'Déconnexion',
     'mot_de_passe_demande': 'Demande de réinitialisation',
     'mot_de_passe_reinitialise': 'Mot de passe réinitialisé',
@@ -251,7 +254,8 @@
             </span>
         </div>
 
-        <div class="dash-card{% if stockEnAlerte > 0 %} is-alert{% endif %}">
+        <a class="dash-card{% if stockEnAlerte > 0 %} is-alert{% endif %}"
+           href="{{ base_url }}medicaments?alerte=bas">
             <span class="dash-label">Stock en alerte</span>
             <span class="dash-value">{{ stockEnAlerte }}</span>
             <span class="dash-note">
@@ -261,7 +265,7 @@
                     Aucun médicament sous le seuil.
                 {% endif %}
             </span>
-        </div>
+        </a>
     </div>
 
     <div class="dash-section">

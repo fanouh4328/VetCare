@@ -103,7 +103,7 @@
                                 {% if compte.id != utilisateurId %}
                                     <form method="POST"
                                           action="{{ base_url }}admin/comptes/{{ compte.id }}/delete"
-                                          onsubmit="return confirm('Supprimer définitivement ce compte ? Cette action est irréversible.');">
+                                          data-confirm="Supprimer définitivement ce compte ? Cette action est irréversible.">
                                         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                         <button type="submit" class="danger">Supprimer</button>
                                     </form>

@@ -116,9 +116,10 @@
         gap: 0.6rem;
         align-items: center;
         flex-wrap: wrap;
-        margin: 1.25rem 0 0;
+        margin: 1.25rem 0 1.5rem;
     }
     main .page-actions form { margin: 0; }
+    main .page-actions .back-link { margin-top: 0; }
 
     main .row-actions {
         display: flex;
@@ -140,12 +141,17 @@
     /* Filtres empilés verticalement : rien ne dépasse de la page */
     main .search-form {
         display: grid;
-        gap: 0.5rem;
+        gap: 0.6rem;
         align-items: start;
         justify-items: start;
         max-width: 30rem;
-        margin: 0 0 1.25rem;
+        margin: 0 0 1.5rem;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: #fbf7f2;
     }
+    main .search-form > button { margin-top: 0.15rem; }
     main .search-form > label { margin: 0; font-size: 0.85rem; color: var(--muted); }
     main .search-form input,
     main .search-form select { width: 100%; max-width: 100%; }
@@ -227,6 +233,9 @@
         margin: 0;
         white-space: pre-line;
     }
+
+    /* Bouton isolé en bas de page : on le détache du texte au-dessus. */
+    main .back-link { margin-top: 1.5rem; }
 
     main .error {
         margin: 0.25rem 0 0;

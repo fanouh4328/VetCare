@@ -43,6 +43,34 @@ class AuthControllerTest extends TestCase
         $this->assertSame(1, (int) $ligne->getData()['utilisateur_id']);
     }
 
+    public function testLoginSavesTheLanguageChosenOnTheLoginPage(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $db->runQuery(
+            'UPDATE utilisateurs SET mot_de_passe = ? WHERE id = 1',
+            [password_hash('password123', PASSWORD_DEFAULT)]
+        );
+
+        $app = $this->createApp([
+            'csrf_token' => 'jeton',
+            'email' => 'jean.veto@vetcare.test',
+            'mot_de_passe' => 'password123',
+            'langue' => 'mg',
+        ]);
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/');
+
+        $controller = new AuthController($app, $db, $this->mockSession(false));
+        $controller->login();
+
+        $langue = $db->fetchField(
+            'SELECT langue FROM preferences_utilisateur WHERE utilisateur_id = 1'
+        );
+        $this->assertSame('mg', $langue);
+    }
+
     public function testLoginRefusedWritesNoJournalLine(): void
     {
         $db = $this->createVetCareDatabase();

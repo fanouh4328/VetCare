@@ -439,8 +439,9 @@ class AdminController
         }
 
         if ($module === 'connexions') {
-            $conditions[] = 'e.action IN (?, ?)';
+            $conditions[] = 'e.action IN (?, ?, ?)';
             $parametres[] = Journal::ACTION_CONNEXION;
+            $parametres[] = Journal::ACTION_CONNEXION_ECHEC;
             $parametres[] = Journal::ACTION_DECONNEXION;
         } elseif (isset($modules[$module])) {
             $conditions[] = 'e.entite = ?';

@@ -31,6 +31,7 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_flash.twig' %}
     {% include 'vetcare/_ariane.twig' with {'fil': [
         {'libelle': 'Accueil', 'url': base_url},
         {'libelle': 'Médicaments', 'url': null}
@@ -41,6 +42,11 @@
     <div class="page-actions">
         <a class="btn btn-primary" href="{{ base_url }}medicaments/create">Ajouter un médicament</a>
         <a class="btn" href="{{ base_url }}corbeille?type=medicaments">Corbeille</a>
+        {% if alerteBas %}
+            <a class="btn" href="{{ base_url }}medicaments">Voir tout le stock</a>
+        {% else %}
+            <a class="btn" href="{{ base_url }}medicaments?alerte=bas">⚠ Voir le stock bas</a>
+        {% endif %}
     </div>
 
     <form class="search-form" method="GET" action="{{ base_url }}medicaments">
@@ -51,19 +57,26 @@
             placeholder="Nom ou description"
             aria-label="Rechercher un médicament"
         >
+        {% if alerteBas %}<input type="hidden" name="alerte" value="bas">{% endif %}
         <button type="submit">Rechercher</button>
-        {% if search %}
+        {% if search or alerteBas %}
             <a href="{{ base_url }}medicaments">Réinitialiser</a>
         {% endif %}
     </form>
 
-    {% if search %}
+    {% if alerteBas %}
+        <p class="muted">
+            {{ medicaments|length }} médicament(s) sous le seuil d'alerte{% if search %} pour « {{ search }} »{% endif %}.
+        </p>
+    {% elseif search %}
         <p class="muted">{{ medicaments|length }} résultat(s) pour « {{ search }} ».</p>
     {% endif %}
 
     {% if medicaments is empty %}
         {% if search %}
             <p>Aucun médicament ne correspond à cette recherche.</p>
+        {% elseif alerteBas %}
+            <p>Aucun médicament sous le seuil d'alerte.</p>
         {% else %}
             <p>Aucun médicament enregistré.</p>
         {% endif %}
@@ -93,7 +106,7 @@
                         <td>{{ medicament.prix|number_format(2, ',', ' ') }} Ar</td>
                         <td>
                             {% if enAlerte %}
-                                <span class="stock-alerte">Stock bas</span>
+                                <span class="stock-alerte">⚠ Stock bas</span>
                             {% else %}
                                 <span class="stock-ok">OK</span>
                             {% endif %}

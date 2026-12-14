@@ -36,6 +36,15 @@ trait VetCareDatabase
         );
 
         $db->exec(
+            'CREATE TABLE preferences_utilisateur (
+                utilisateur_id INTEGER PRIMARY KEY,
+                langue TEXT NOT NULL DEFAULT \'fr\',
+                notifications INTEGER NOT NULL DEFAULT 1,
+                date_modification TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
             'CREATE TABLE proprietaires (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nom TEXT NOT NULL,
