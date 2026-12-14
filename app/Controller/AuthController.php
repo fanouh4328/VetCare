@@ -65,6 +65,17 @@ public function login(): void
     $donneesUtilisateur = $utilisateur?->getData() ?? [];
 
     if (!$utilisateur || !password_verify($motDePasse, (string) ($donneesUtilisateur['mot_de_passe'] ?? ''))) {
+        $utilisateurId = (int) ($donneesUtilisateur['id'] ?? 0);
+
+        Journal::noter(
+            $this->db,
+            $utilisateurId > 0 ? $utilisateurId : null,
+            Journal::ACTION_CONNEXION_ECHEC,
+            'utilisateur',
+            $utilisateurId > 0 ? $utilisateurId : 0,
+            'Tentative de connexion échouée pour ' . $email
+        );
+
         $this->app->render('auth/login', [
             'csrfToken' => $sessionToken,
             'error' => 'Email ou mot de passe incorrect.',

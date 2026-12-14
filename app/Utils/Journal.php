@@ -19,6 +19,7 @@ final class Journal
     public const ACTION_COMPTE_MODIFICATION = 'compte_modification';
     public const ACTION_COMPTE_SUPPRESSION = 'compte_suppression';
     public const ACTION_CONNEXION = 'connexion';
+    public const ACTION_CONNEXION_ECHEC = 'connexion_echec';
     public const ACTION_DECONNEXION = 'deconnexion';
     public const ACTION_CREATION = 'creation';
     public const ACTION_MODIFICATION = 'modification';
