@@ -6,6 +6,12 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Animaux', 'url': base_url ~ 'animaux'},
+        {'libelle': animal.nom, 'url': null}
+    ]} %}
+
     <h1>{{ animal.nom }}</h1>
 
     {% if animal.photo %}
@@ -56,11 +62,58 @@
         <dd>{{ animal.proprietaire_adresse ?: '—' }}</dd>
     </dl>
 
+    <h2>Historique des consultations</h2>
+
+    {% if consultations is empty %}
+        <p>Aucune consultation enregistrée pour cet animal.</p>
+        <p><a href="{{ base_url }}consultations/new">Ajouter une consultation</a></p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Motif</th>
+                    <th>Diagnostic</th>
+                    <th>Vétérinaire</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for consultation in consultations %}
+                    <tr>
+                        <td>
+                            {% if consultation.date_consultation %}
+                                {{ consultation.date_consultation|date('d/m/Y H:i') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ consultation.motif }}</td>
+                        <td>{{ consultation.diagnostic ?: '—' }}</td>
+                        <td>
+                            {% if consultation.utilisateur_nom %}
+                                {{ consultation.utilisateur_nom }} {{ consultation.utilisateur_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ base_url }}consultations/{{ consultation.id }}">Détails</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
     <div class="page-actions">
         <a href="{{ base_url }}animaux/{{ animal.id }}/edit">Modifier cet animal</a>
         <a href="{{ base_url }}animaux">Liste des animaux</a>
         <a href="{{ base_url }}consultations">Liste des consultations</a>
-        <form method="POST" action="{{ base_url }}animaux/{{ animal.id }}/delete">
+        <form method="POST"
+              action="{{ base_url }}animaux/{{ animal.id }}/delete"
+              onsubmit="return confirm('Voulez-vous vraiment supprimer cet animal ? Cette action est définitive.');">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
             <button type="submit" class="danger">Supprimer cet animal</button>
         </form>

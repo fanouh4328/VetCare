@@ -382,6 +382,34 @@ class AnimalControllerTest extends TestCase
         $controller->index();
     }
 
+    public function testIndexPassesThePhotoOfEachAnimal(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $db->runQuery(
+            'UPDATE animaux SET photo = ? WHERE id = 1',
+            ['animaux/milo.jpg']
+        );
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'halt', 'request', 'redirect'])
+            ->getMock();
+
+        $app->method('request')->willReturn($this->requestWithQuery([]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('animals/index', $this->callback(static function (array $data): bool {
+                $first = $data['animaux'][0] ?? null;
+
+                return $first instanceof Collection
+                    && $first->getData()['photo'] === 'animaux/milo.jpg';
+            }));
+
+        $controller = new AnimalController($app, $db, $this->mockSession('token'));
+        $controller->index();
+    }
+
     public function testIndexFiltersAnimalsWithTheSearchTerm(): void
     {
         $db = $this->createVetCareDatabase();
