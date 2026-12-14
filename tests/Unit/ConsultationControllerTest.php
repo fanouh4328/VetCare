@@ -48,6 +48,10 @@ class ConsultationControllerTest extends TestCase
                     && $consultation['utilisateur_nom'] === 'Rakoto';
             }));
 
+        $request = new Request();
+        $request->query = new Collection([]);
+        $app->method('request')->willReturn($request);
+
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
         $controller->index();
     }
@@ -222,6 +226,10 @@ class ConsultationControllerTest extends TestCase
             ->with('consultations/index', $this->callback(static function (array $data): bool {
                 return is_string($data['csrfToken']) && $data['csrfToken'] !== '';
             }));
+
+        $request = new Request();
+        $request->query = new Collection([]);
+        $app->method('request')->willReturn($request);
 
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1));
         $controller->index();

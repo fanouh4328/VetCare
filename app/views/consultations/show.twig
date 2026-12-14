@@ -6,6 +6,12 @@
 
 {% block body %}
 <div class="card">
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Consultations', 'url': base_url ~ 'consultations'},
+        {'libelle': 'Consultation du ' ~ consultation.date_consultation|date('d/m/Y'), 'url': null}
+    ]} %}
+
     <h1>Consultation du {{ consultation.date_consultation|date('d/m/Y H:i') }}</h1>
 
     <h2>Animal</h2>
@@ -64,7 +70,9 @@
     <div class="page-actions">
         <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier cette consultation</a>
         <a href="{{ base_url }}consultations">Liste des consultations</a>
-        <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/delete">
+        <form method="POST"
+              action="{{ base_url }}consultations/{{ consultation.id }}/delete"
+              onsubmit="return confirm('Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.');">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
             <button type="submit" class="danger">Supprimer cette consultation</button>
         </form>

@@ -16,6 +16,9 @@ use flight\util\Collection;
  */
 class ConsultationController
 {
+    /** Nombre de consultations affichées par page. */
+    private const PER_PAGE = 10;
+
     /** @var Engine */
     private $app;
 
@@ -33,24 +36,96 @@ class ConsultationController
     }
 
     /**
-     * Liste des consultations, de la plus récente à la plus ancienne.
+     * Liste des consultations : recherche, période, tri et pagination.
      */
     public function index(): void
     {
-        $consultations = $this->db->fetchAll(
-            'SELECT c.id, c.animal_id, c.date_consultation, c.motif, c.diagnostic, c.traitement,'
+        $query = $this->app->request()->query->getData();
+
+        $search = trim((string) ($query['q'] ?? ''));
+
+        if (strlen($search) > 100) {
+            $search = substr($search, 0, 100);
+        }
+
+        $du = $this->dateFilter($query['du'] ?? null);
+        $au = $this->dateFilter($query['au'] ?? null);
+
+        $tri = (string) ($query['tri'] ?? 'recent');
+
+        if (!in_array($tri, ['recent', 'ancien'], true)) {
+            $tri = 'recent';
+        }
+
+        $page = max(1, (int) ($query['page'] ?? 1));
+
+        $conditions = [];
+        $params = [];
+
+        if ($search !== '') {
+            $pattern = '%' . $this->escapeLike($search) . '%';
+
+            $conditions[] = "(c.motif LIKE ? ESCAPE '\\'"
+                . " OR c.diagnostic LIKE ? ESCAPE '\\'"
+                . " OR c.traitement LIKE ? ESCAPE '\\'"
+                . " OR a.nom LIKE ? ESCAPE '\\'"
+                . " OR p.nom LIKE ? ESCAPE '\\'"
+                . " OR p.prenom LIKE ? ESCAPE '\\')";
+
+            $params = [$pattern, $pattern, $pattern, $pattern, $pattern, $pattern];
+        }
+
+        if ($du !== null) {
+            $conditions[] = 'date(c.date_consultation) >= ?';
+            $params[] = $du;
+        }
+
+        if ($au !== null) {
+            $conditions[] = 'date(c.date_consultation) <= ?';
+            $params[] = $au;
+        }
+
+        $from = ' FROM consultations c'
+            . ' INNER JOIN animaux a ON a.id = c.animal_id'
+            . ' INNER JOIN proprietaires p ON p.id = a.proprietaire_id';
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        $total = (int) $this->db->fetchField('SELECT COUNT(*)' . $from . $where, $params);
+        $totalPages = (int) ceil($total / self::PER_PAGE);
+
+        if ($totalPages > 0 && $page > $totalPages) {
+            $page = $totalPages;
+        }
+
+        $offset = ($page - 1) * self::PER_PAGE;
+
+        $ordre = $tri === 'ancien'
+            ? ' ORDER BY c.date_consultation ASC, c.id ASC'
+            : ' ORDER BY c.date_consultation DESC, c.id DESC';
+
+        $sql = 'SELECT c.id, c.animal_id, c.date_consultation, c.motif, c.diagnostic, c.traitement,'
             . ' a.nom AS animal_nom, a.espece AS animal_espece,'
             . ' p.nom AS proprietaire_nom, p.prenom AS proprietaire_prenom,'
             . ' u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
-            . ' FROM consultations c'
-            . ' INNER JOIN animaux a ON a.id = c.animal_id'
-            . ' INNER JOIN proprietaires p ON p.id = a.proprietaire_id'
+            . $from
             . ' LEFT JOIN utilisateurs u ON u.id = c.utilisateur_id'
-            . ' ORDER BY c.date_consultation DESC, c.id DESC'
-        );
+            . $where
+            . $ordre
+            . ' LIMIT ? OFFSET ?';
 
         $this->app->render('consultations/index', [
-            'consultations' => $consultations,
+            'consultations' => $this->db->fetchAll(
+                $sql,
+                array_merge($params, [self::PER_PAGE, $offset])
+            ),
+            'search' => $search,
+            'du' => $du ?? '',
+            'au' => $au ?? '',
+            'tri' => $tri,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
             'csrfToken' => $this->newCsrfToken(),
         ]);
     }
@@ -321,6 +396,40 @@ class ConsultationController
         );
 
         return $count > 0;
+    }
+
+    /**
+     * Neutralise les jokers LIKE pour qu'ils soient cherchés littéralement.
+     */
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /**
+     * Valide un filtre de date AAAA-MM-JJ et le renvoie, sinon null.
+     *
+     * @param mixed $value
+     */
+    private function dateFilter($value): ?string
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        $date = DateTime::createFromFormat('Y-m-d', $value);
+
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return null;
+        }
+
+        return $value;
     }
 
     /**
