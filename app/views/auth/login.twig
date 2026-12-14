@@ -111,6 +111,24 @@
         background: #ffffff;
     }
 
+    .login-lang label {
+        display: block;
+        margin-bottom: 0.25rem;
+        color: #8a7565;
+        font-size: 0.8rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+    .login-lang select {
+        width: 100%;
+        padding: 0.65rem 0.75rem;
+        border-radius: 12px;
+        border: 1px solid #ece3d8;
+        background: #f3eee7;
+        color: #2b2b2b;
+        font: inherit;
+    }
+
     .login-btn {
         width: 100%;
         padding: 0.85rem;
@@ -190,6 +208,16 @@
                     <path d="m17 6 3 3"></path>
                 </svg>
                 <input type="password" id="mot_de_passe" name="mot_de_passe" placeholder="••••••" required autocomplete="current-password">
+            </div>
+
+            <div class="login-field login-lang">
+                <label for="langue">Langue / Language</label>
+                <select id="langue" name="langue">
+                    <option value="fr" {% if langue == 'fr' %}selected{% endif %}>Français</option>
+                    <option value="mg" {% if langue == 'mg' %}selected{% endif %}>Malagasy</option>
+                    <option value="en" {% if langue == 'en' %}selected{% endif %}>English</option>
+                    <option value="es" {% if langue == 'es' %}selected{% endif %}>Español</option>
+                </select>
             </div>
 
             <button type="submit" class="login-btn">SE CONNECTER</button>
