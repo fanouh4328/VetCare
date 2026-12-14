@@ -1,0 +1,108 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Prendre un rendez-vous — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .creneaux {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+        gap: 0.6rem;
+        max-width: 34rem;
+        margin: 0 0 1.5rem;
+    }
+    main .creneaux button { width: 100%; }
+    main .creneaux button:disabled {
+        background: #e9e1d7;
+        color: #9a8b7c;
+        border: 1px solid var(--border);
+        cursor: not-allowed;
+        filter: none;
+    }
+    main .creneaux-legende { margin: 0 0 0.75rem; font-size: 0.88rem; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Consultations', 'url': base_url ~ 'consultations'},
+        {'libelle': 'Rendez-vous', 'url': null}
+    ]} %}
+
+    <h1>Prendre un rendez-vous</h1>
+
+    <form class="search-form" method="GET" action="{{ base_url }}consultations/rendez-vous">
+        <label for="date">Jour</label>
+        <input type="date" id="date" name="date" value="{{ date }}">
+        <button type="submit">Voir les horaires</button>
+    </form>
+
+    <p class="muted">
+        {{ dateLisible }} —
+        {% if creneauxLibres > 0 %}
+            {{ creneauxLibres }} horaire{% if creneauxLibres > 1 %}s{% endif %} libre{% if creneauxLibres > 1 %}s{% endif %}
+        {% else %}
+            aucun horaire libre
+        {% endif %}
+    </p>
+
+    {% if animaux is empty %}
+        <p class="flash-error">
+            Aucun animal enregistré : il faut d'abord créer un animal avant de prendre un rendez-vous.
+        </p>
+    {% endif %}
+
+    <form method="POST" action="{{ base_url }}consultations/rendez-vous">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <input type="hidden" name="date" value="{{ date }}">
+
+        <div>
+            <label for="animal_id">Animal</label>
+            <select id="animal_id" name="animal_id" required>
+                <option value="">— Choisir un animal —</option>
+                {% for animal in animaux %}
+                    <option value="{{ animal.id }}" {% if values.animal_id == animal.id %}selected{% endif %}>
+                        {{ animal.nom }} ({{ animal.espece }}) — {{ animal.proprietaire_nom }} {{ animal.proprietaire_prenom }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.animal_id %}<p class="error">{{ errors.animal_id }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="motif">Motif</label>
+            <input type="text" id="motif" name="motif" value="{{ values.motif }}">
+        </div>
+
+        <div>
+            <label>Horaire</label>
+            {% if errors.heure %}<p class="error">{{ errors.heure }}</p>{% endif %}
+            <p class="creneaux-legende">
+                Cliquez sur un horaire libre pour fixer le rendez-vous.
+                Les horaires grisés sont déjà pris ou déjà passés.
+            </p>
+
+            {% if creneaux is empty %}
+                <p>Aucun horaire pour ce jour.</p>
+            {% else %}
+                <div class="creneaux">
+                    {% for creneau in creneaux %}
+                        <button
+                            type="submit"
+                            name="heure"
+                            value="{{ creneau.heure }}"
+                            {% if not creneau.libre %}disabled{% endif %}
+                        >{{ creneau.heure }}</button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </form>
+
+    <a class="back-link" href="{{ base_url }}consultations">Retour aux consultations</a>
+</div>
+{% endblock %}
