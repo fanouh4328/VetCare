@@ -15,9 +15,12 @@
     <h1>Consultations</h1>
 
     <div class="page-actions">
-        <a class="btn btn-primary" href="{{ base_url }}consultations/new">Ajouter une consultation</a>
+        {% if session_user.role != 'secretaire' %}
+            <a class="btn btn-primary" href="{{ base_url }}consultations/new">Ajouter une consultation</a>
+        {% endif %}
         <a class="btn" href="{{ base_url }}consultations/rendez-vous">Prendre un rendez-vous</a>
         <a class="btn" href="{{ base_url }}animaux">Voir les animaux</a>
+        <a class="btn" href="{{ base_url }}consultations/suivi-rendez-vous">Suivi des rendez-vous</a>
     </div>
 
     <form class="search-form" method="GET" action="{{ base_url }}consultations">
@@ -74,6 +77,7 @@
                     <th>Propriétaire</th>
                     <th>Vétérinaire</th>
                     <th>Motif</th>
+                    <th>Statut</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -101,6 +105,7 @@
                             {% endif %}
                         </td>
                         <td>{{ consultation.motif }}</td>
+                        <td>{{ statuts[consultation.statut]|default(consultation.statut) }}</td>
                         <td>
                             <div class="row-actions">
                                 <a href="{{ base_url }}consultations/{{ consultation.id }}">Détails</a>
@@ -108,14 +113,16 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                                     <button type="submit" class="btn">Facturer</button>
                                 </form>
-                                <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier</a>
+                                {% if session_user.role != 'secretaire' %}
+                                    <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier</a>
 
-                                <form method="POST"
-                                      action="{{ base_url }}consultations/{{ consultation.id }}/delete"
-                                      data-confirm="Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.">
-                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-                                    <button type="submit" class="danger">Supprimer</button>
-                                </form>
+                                    <form method="POST"
+                                          action="{{ base_url }}consultations/{{ consultation.id }}/delete"
+                                          data-confirm="Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                        <button type="submit" class="danger">Supprimer</button>
+                                    </form>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>

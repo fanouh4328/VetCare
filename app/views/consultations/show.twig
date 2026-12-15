@@ -55,8 +55,14 @@
             {% endif %}
         </dd>
 
+        <dt>Statut</dt>
+        <dd>{{ statuts[consultation.statut]|default(consultation.statut) }}</dd>
+
         <dt>Motif</dt>
         <dd>{{ consultation.motif }}</dd>
+
+        <dt>Symptômes</dt>
+        <dd>{{ consultation.symptomes ?: '—' }}</dd>
 
         <dt>Diagnostic</dt>
         <dd>{{ consultation.diagnostic ?: '—' }}</dd>
@@ -64,26 +70,146 @@
         <dt>Traitement</dt>
         <dd>{{ consultation.traitement ?: '—' }}</dd>
 
-        <dt>Notes</dt>
+        <dt>Observations</dt>
         <dd>{{ consultation.notes ?: '—' }}</dd>
+
+        <dt>Remarque / suivi</dt>
+        <dd>{{ consultation.remarque ?: '—' }}</dd>
+
+        <dt>Rappel (retour)</dt>
+        <dd>
+            {% if consultation.rappel_date %}
+                {{ consultation.rappel_date|date('d/m/Y') }}
+            {% else %}
+                —
+            {% endif %}
+        </dd>
 
         <dt>Prix</dt>
         <dd>{{ consultation.prix|number_format(2, ',', ' ') }} Ar</dd>
     </dl>
 
+    <h2>Prescriptions</h2>
+
+    {% if prescriptions is empty %}
+        <p>Aucune prescription pour cette consultation.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Médicament</th>
+                    <th>Dosage</th>
+                    <th>Fréquence</th>
+                    <th>Durée</th>
+                    <th>Quantité</th>
+                    <th>Validation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in prescriptions %}
+                    <tr>
+                        <td>{{ ligne.medicament_nom }}</td>
+                        <td>{{ ligne.dosage }}</td>
+                        <td>{{ ligne.frequence }}</td>
+                        <td>{{ ligne.duree }}</td>
+                        <td>{{ ligne.quantite }}</td>
+                        <td>
+                            {% if ligne.valide %}
+                                Validée
+                            {% else %}
+                                En attente de validation
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    {% if peutPrescrire and prescriptions is not empty and prescriptionAValider %}
+        <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/prescriptions/valider" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit">Valider la prescription</button>
+        </form>
+    {% endif %}
+
+    {% if peutAjouterPrescription %}
+        <h2>Ajouter un médicament à la prescription</h2>
+        <p class="muted">Choisissez un médicament de la liste, ou saisissez son nom : le secrétariat l'ajoutera ensuite à la liste des médicaments.</p>
+
+        <form class="search-form" method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/prescriptions">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <label for="medicament_id">Médicament de la liste (optionnel)</label>
+            <select id="medicament_id" name="medicament_id">
+                <option value="">— Autre médicament (saisir ci-dessous) —</option>
+                {% for medicament in medicaments %}
+                    <option value="{{ medicament.id }}">{{ medicament.nom }} (stock : {{ medicament.quantite }})</option>
+                {% endfor %}
+            </select>
+            <label for="medicament_nom_libre">Nom du médicament (si absent de la liste)</label>
+            <input type="text" id="medicament_nom_libre" name="medicament_nom_libre" placeholder="Exemple : Amoxicilline 500 mg">
+            <label for="dosage">Dosage</label>
+            <input type="text" id="dosage" name="dosage" placeholder="Exemple : 1 comprimé" required>
+            <label for="frequence">Fréquence</label>
+            <input type="text" id="frequence" name="frequence" placeholder="Exemple : 2 fois par jour" required>
+            <label for="duree">Durée</label>
+            <input type="text" id="duree" name="duree" placeholder="Exemple : 5 jours" required>
+            <label for="quantite">Quantité</label>
+            <input type="number" id="quantite" name="quantite" min="1" value="1" required>
+            <button type="submit">Ajouter à la prescription</button>
+        </form>
+
+        {% if peutPrescrire and consultation.statut != 'termine' %}
+            <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/statut" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <input type="hidden" name="source" value="fiche">
+                <input type="hidden" name="statut" value="termine">
+                <button type="submit">Marquer la consultation comme terminée</button>
+            </form>
+        {% endif %}
+    {% endif %}
+
+    {% if statutsModifiables is not empty %}
+        <h2>Statut du rendez-vous</h2>
+        <form class="search-form" method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/statut">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <input type="hidden" name="source" value="fiche">
+            <label for="statut">Changer le statut</label>
+            <select id="statut" name="statut">
+                {% for code, libelle in statutsModifiables %}
+                    <option value="{{ code }}" {% if consultation.statut == code %}selected{% endif %}>{{ libelle }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Mettre à jour le statut</button>
+        </form>
+    {% endif %}
+
     <div class="page-actions">
-        <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier cette consultation</a>
+        {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
+            <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier cette consultation</a>
+        {% endif %}
         <a href="{{ base_url }}consultations">Liste des consultations</a>
-        <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/facturer" style="display:inline">
-            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-            <button type="submit">Créer une facture</button>
-        </form>
-        <form method="POST"
-              action="{{ base_url }}consultations/{{ consultation.id }}/delete"
-              data-confirm="Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.">
-            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-            <button type="submit" class="danger">Supprimer cette consultation</button>
-        </form>
+        {% if session_user.role in ['veterinaire', 'secretaire', 'gestionnaire', 'admin', 'administrateur'] %}
+            <a href="{{ base_url }}consultations/{{ consultation.id }}/export-pdf">Exporter en PDF</a>
+        {% endif %}
+        {% if facture %}
+            <a href="{{ base_url }}factures/{{ facture.id }}">Voir la facture n° {{ facture.numero }}</a>
+        {% elseif session_user.role in ['veterinaire', 'secretaire', 'gestionnaire', 'admin', 'administrateur'] %}
+            <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/facturer" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <button type="submit">Créer une facture</button>
+            </form>
+        {% endif %}
+        {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
+            <form method="POST"
+                  action="{{ base_url }}consultations/{{ consultation.id }}/delete"
+                  data-confirm="Voulez-vous vraiment supprimer cette consultation ? Cette action est définitive.">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <button type="submit" class="danger">Supprimer cette consultation</button>
+            </form>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

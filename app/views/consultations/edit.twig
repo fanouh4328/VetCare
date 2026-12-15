@@ -44,6 +44,11 @@
         </div>
 
         <div>
+            <label for="symptomes">Symptômes</label>
+            <textarea id="symptomes" name="symptomes">{{ values.symptomes }}</textarea>
+        </div>
+
+        <div>
             <label for="diagnostic">Diagnostic</label>
             <textarea id="diagnostic" name="diagnostic">{{ values.diagnostic }}</textarea>
         </div>
@@ -54,8 +59,19 @@
         </div>
 
         <div>
-            <label for="notes">Notes</label>
+            <label for="notes">Observations</label>
             <textarea id="notes" name="notes">{{ values.notes }}</textarea>
+        </div>
+
+        <div>
+            <label for="remarque">Remarque / suivi</label>
+            <textarea id="remarque" name="remarque" placeholder="Exemple : revenir dans 1 mois pour un contrôle">{{ values.remarque }}</textarea>
+        </div>
+
+        <div>
+            <label for="rappel_date">Date de rappel (retour du patient)</label>
+            <input type="date" id="rappel_date" name="rappel_date" value="{{ values.rappel_date }}">
+            {% if errors.rappel_date %}<p class="error">{{ errors.rappel_date }}</p>{% endif %}
         </div>
 
         <div>
