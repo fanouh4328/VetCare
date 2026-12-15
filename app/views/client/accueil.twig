@@ -50,9 +50,6 @@
             Ajoutez votre fiche client avec la même adresse e-mail pour voir vos animaux.
         </p>
 
-        <div class="page-actions">
-            <a class="btn btn-primary" href="{{ base_url }}client/clients/create">Ajouter un client</a>
-        </div>
     {% else %}
         <p class="muted">
             Client : {{ client.prenom }} {{ client.nom }}
@@ -147,12 +144,6 @@
             </table>
             </div>
         {% endif %}
-
-        <div class="page-actions">
-            <a class="btn btn-primary" href="{{ base_url }}client/animaux/create">Ajouter un animal</a>
-            <a class="btn" href="{{ base_url }}client/rendez-vous">Prendre un rendez-vous</a>
-            <a class="btn" href="{{ base_url }}client/clients/create">Ajouter un client</a>
-        </div>
     {% endif %}
 </div>
 {% endblock %}
