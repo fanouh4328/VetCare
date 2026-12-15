@@ -682,7 +682,7 @@ class ConsultationControllerTest extends TestCase
         $this->assertSame('en_attente', $statut);
     }
 
-    public function testChangerStatutAllowsTheSecretaryToConfirm(): void
+    public function testChangerStatutRefusesTheSecretary(): void
     {
         $db = $this->createVetCareDatabase();
         $this->addConsultation($db, 1, 1, '2026-12-01 09:00:00', 'Vaccination', 'en_attente');
@@ -697,14 +697,15 @@ class ConsultationControllerTest extends TestCase
             'statut' => 'confirme',
         ]));
         $app->expects($this->once())
-            ->method('redirect')
-            ->with('/consultations/suivi-rendez-vous');
+            ->method('halt')
+            ->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
 
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1, 'secretaire'));
         $controller->changerStatut('1');
 
         $statut = (string) $db->fetchField('SELECT statut FROM consultations WHERE id = 1');
-        $this->assertSame('confirme', $statut);
+        $this->assertSame('en_attente', $statut);
     }
 
     public function testChangerStatutRejectsAnUnknownStatut(): void
@@ -887,7 +888,7 @@ class ConsultationControllerTest extends TestCase
         $this->assertSame(2, (int) $ligne['quantite']);
     }
 
-    public function testAjouterPrescriptionAllowsTheSecretary(): void
+    public function testAjouterPrescriptionRefusesTheSecretary(): void
     {
         $db = $this->createVetCareDatabase();
         $this->addConsultation($db);
@@ -907,15 +908,15 @@ class ConsultationControllerTest extends TestCase
             'quantite' => '10',
         ]));
         $app->expects($this->once())
-            ->method('redirect')
-            ->with('/consultations/1');
+            ->method('halt')
+            ->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
 
         $controller = new ConsultationController($app, $db, $this->mockSession('token', 1, 'secretaire'));
         $controller->ajouterPrescription('1');
 
         $count = (int) $db->fetchField('SELECT COUNT(*) FROM prescriptions');
-        $this->assertSame(1, $count);
-        $this->assertSame(0, (int) $db->fetchField('SELECT valide FROM prescriptions'));
+        $this->assertSame(0, $count);
     }
 
     public function testValiderPrescriptionMarksTheLinesAsValidated(): void

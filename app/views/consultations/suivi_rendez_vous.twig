@@ -38,9 +38,8 @@
     <h1>Suivi des rendez-vous</h1>
 
     <div class="page-actions">
-        <a class="btn btn-primary" href="{{ base_url }}consultations/rendez-vous">Prendre un rendez-vous</a>
-        {% if session_user.role == 'secretaire' %}
-            <a class="btn" href="{{ base_url }}secretaire/tableau-bord">Tableau de bord</a>
+        {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
+            <a class="btn btn-primary" href="{{ base_url }}consultations/rendez-vous">Prendre un rendez-vous</a>
         {% endif %}
     </div>
 
@@ -91,7 +90,9 @@
                         <td>{{ statuts[c.statut]|default(c.statut) }}</td>
                         <td>
                             <div class="row-actions">
-                                <a href="{{ base_url }}consultations/{{ c.id }}">Détails</a>
+                                {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
+                                    <a href="{{ base_url }}consultations/{{ c.id }}">Détails</a>
+                                {% endif %}
                                 {% if c.statut == 'en_attente' and statutsModifiables.confirme is defined %}
                                     <form class="statut-form" method="POST" action="{{ base_url }}consultations/{{ c.id }}/statut">
                                         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
@@ -121,6 +122,8 @@
         </div>
     {% endif %}
 
-    <a class="back-link" href="{{ base_url }}consultations">Retour aux consultations</a>
+    {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
+        <a class="back-link" href="{{ base_url }}consultations">Retour aux consultations</a>
+    {% endif %}
 </div>
 {% endblock %}

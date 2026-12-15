@@ -966,13 +966,6 @@ class ConsultationController
             return Consultation::STATUTS;
         }
 
-        if ($role === 'secretaire') {
-            return array_intersect_key(
-                Consultation::STATUTS,
-                array_flip(Consultation::STATUTS_ADMINISTRATIFS)
-            );
-        }
-
         return [];
     }
 
@@ -1000,14 +993,14 @@ class ConsultationController
     }
 
     /**
-     * Le vétérinaire, le secrétaire et l'administrateur peuvent ajouter une
-     * ligne de prescription. La validation reste réservée au vétérinaire.
+     * Le vétérinaire et l'administrateur peuvent ajouter une ligne de
+     * prescription. La validation reste réservée au vétérinaire.
      */
     private function peutAjouterPrescription(): bool
     {
         return in_array(
             $this->roleUtilisateur(),
-            ['veterinaire', 'secretaire', 'gestionnaire', 'admin', 'administrateur'],
+            ['veterinaire', 'gestionnaire', 'admin', 'administrateur'],
             true
         );
     }

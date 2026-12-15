@@ -191,12 +191,12 @@
             <a href="{{ base_url }}consultations/{{ consultation.id }}/edit">Modifier cette consultation</a>
         {% endif %}
         <a href="{{ base_url }}consultations">Liste des consultations</a>
-        {% if session_user.role in ['veterinaire', 'secretaire', 'gestionnaire', 'admin', 'administrateur'] %}
+        {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
             <a href="{{ base_url }}consultations/{{ consultation.id }}/export-pdf">Exporter en PDF</a>
         {% endif %}
         {% if facture %}
             <a href="{{ base_url }}factures/{{ facture.id }}">Voir la facture n° {{ facture.numero }}</a>
-        {% elseif session_user.role in ['veterinaire', 'secretaire', 'gestionnaire', 'admin', 'administrateur'] %}
+        {% elseif session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
             <form method="POST" action="{{ base_url }}consultations/{{ consultation.id }}/facturer" style="display:inline">
                 <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
                 <button type="submit">Créer une facture</button>
