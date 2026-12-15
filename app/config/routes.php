@@ -101,25 +101,11 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->post('/animaux/@id:[0-9]+/restaurer', [AnimalController::class, 'restaurer']);
                 $router->post('/animaux/@id:[0-9]+', [AnimalController::class, 'update']);
 
-                // Consultations : liste, détail, suivi des rendez-vous, statut et export PDF
-                $router->get('/consultations', [ConsultationController::class, 'index']);
-                $router->get('/consultations/@id:[0-9]+', [ConsultationController::class, 'show']);
+                // Suivi des rendez-vous en lecture seule (vétérinaire et secrétariat)
                 $router->get('/consultations/suivi-rendez-vous', [ConsultationController::class, 'suiviRendezVous']);
-                $router->post('/consultations/@id:[0-9]+/statut', [ConsultationController::class, 'changerStatut']);
-                $router->post('/consultations/@id:[0-9]+/prescriptions', [ConsultationController::class, 'ajouterPrescription']);
-                $router->get('/consultations/@id:[0-9]+/export-pdf', [ConsultationController::class, 'exportPdf']);
-                $router->post('/consultations/@id:[0-9]+/facturer', [FactureController::class, 'createFromConsultation']);
 
-                // Lecture d'une facture (le vétérinaire consulte la facture qu'il a créée)
+                // Lecture d'une facture (vétérinaire et secrétariat)
                 $router->get('/factures/@id:[0-9]+', [FactureController::class, 'show']);
-
-                // Rendez-vous (créneaux) : prise de rendez-vous
-                $router->get('/consultations/rendez-vous', [RendezVousController::class, 'index']);
-                $router->post('/consultations/rendez-vous', [RendezVousController::class, 'reserver']);
-
-                // Tableau de bord et planning du vétérinaire (et de l'accueil secrétariat)
-                $router->get('/veterinaire/tableau-bord', [VeterinaireController::class, 'index']);
-                $router->get('/veterinaire/planning', [VeterinaireController::class, 'planning']);
 
                 // Stock de médicaments : liste et détail (tout le personnel soignant)
                 $router->get('/medicaments', [MedicamentController::class, 'index']);
@@ -127,6 +113,24 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->post('/medicaments/@id:[0-9]+/restaurer', [MedicamentController::class, 'restaurer']);
 
             }, [GestionnaireMiddleware::class]);
+
+            // Consultations : liste, détail, statut et export PDF
+            $router->group('', function (Router $router) {
+                $router->get('/consultations', [ConsultationController::class, 'index']);
+                $router->get('/consultations/@id:[0-9]+', [ConsultationController::class, 'show']);
+                $router->post('/consultations/@id:[0-9]+/statut', [ConsultationController::class, 'changerStatut']);
+                $router->post('/consultations/@id:[0-9]+/prescriptions', [ConsultationController::class, 'ajouterPrescription']);
+                $router->get('/consultations/@id:[0-9]+/export-pdf', [ConsultationController::class, 'exportPdf']);
+                $router->post('/consultations/@id:[0-9]+/facturer', [FactureController::class, 'createFromConsultation']);
+
+                // Rendez-vous (créneaux) : prise de rendez-vous
+                $router->get('/consultations/rendez-vous', [RendezVousController::class, 'index']);
+                $router->post('/consultations/rendez-vous', [RendezVousController::class, 'reserver']);
+
+                // Tableau de bord et planning du vétérinaire
+                $router->get('/veterinaire/tableau-bord', [VeterinaireController::class, 'index']);
+                $router->get('/veterinaire/planning', [VeterinaireController::class, 'planning']);
+            }, [VeterinaireMiddleware::class]);
 
             // Consultations : création, modification, suppression et prescriptions (vétérinaire)
             $router->group('', function (Router $router) {

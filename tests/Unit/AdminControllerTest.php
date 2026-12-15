@@ -334,11 +334,18 @@ class AdminControllerTest extends TestCase
                     return false;
                 }
 
-                $premiere = $lignes[0];
+                $origines = array_map(
+                    static function ($ligne): string {
+                        return $ligne instanceof Collection
+                            ? (string) $ligne->getData()['origine']
+                            : '';
+                    },
+                    $lignes
+                );
 
                 return $data['total'] === 2
-                    && $premiere instanceof Collection
-                    && $premiere->getData()['origine'] === 'stock';
+                    && in_array('stock', $origines, true)
+                    && in_array('journal', $origines, true);
             }));
 
         $controller = new AdminController($app, $db, $this->mockSession('administrateur', 1));
