@@ -5,6 +5,7 @@
 {% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+{% set libellesStatut = {'brouillon': 'Brouillon', 'partielle': 'Partiellement payée', 'payee': 'Payée'} %}
 <div class="card">
     {% include 'vetcare/_flash.twig' %}
     {% include 'vetcare/_ariane.twig' with {'fil': [
@@ -16,7 +17,13 @@
 
     <div class="page-actions">
         <a class="btn btn-primary" href="{{ base_url }}factures/create">Nouvelle facture</a>
+        <a class="btn" href="{{ base_url }}paiements">Historique des paiements</a>
+        <a class="btn" href="{{ base_url }}secretaire/clients">Clients</a>
     </div>
+
+    {% if proprietaireId %}
+        <p class="muted">Filtre actif : factures d'un seul client. <a href="{{ base_url }}factures">Voir toutes les factures</a></p>
+    {% endif %}
 
     {% if factures is empty %}
         <p>Aucune facture enregistrée.</p>
@@ -30,6 +37,9 @@
                     <th>Propriétaire</th>
                     <th>Animal</th>
                     <th>Total</th>
+                    <th>Payé</th>
+                    <th>Reste à payer</th>
+                    <th>Mode</th>
                     <th>Statut</th>
                     <th>Actions</th>
                 </tr>
@@ -42,10 +52,14 @@
                         <td>{{ facture.proprietaire_nom ?: '—' }} {{ facture.proprietaire_prenom ?: '' }}</td>
                         <td>{{ facture.animal_nom ?: '—' }}</td>
                         <td>{{ facture.total|number_format(2, ',', ' ') }} Ar</td>
-                        <td>{{ facture.statut }}</td>
+                        <td>{{ facture.montant_paye|default(0)|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ facture.reste_a_payer|default(facture.total)|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ modesPaiement[facture.mode_paiement]|default(facture.mode_paiement ?: '—') }}</td>
+                        <td>{{ libellesStatut[facture.statut]|default(facture.statut) }}</td>
                         <td>
                             <div class="row-actions">
                                 <a href="{{ base_url }}factures/{{ facture.id }}">Voir</a>
+                                <a href="{{ base_url }}factures/{{ facture.id }}/edit">Modifier</a>
                             </div>
                         </td>
                     </tr>

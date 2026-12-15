@@ -5,6 +5,8 @@
 {% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
 
 {% block body %}
+{% set libellesStatut = {'brouillon': 'Brouillon', 'partielle': 'Partiellement payée', 'payee': 'Payée'} %}
+{% set estStaffFacturation = session_user.role in ['secretaire', 'gestionnaire', 'admin', 'administrateur'] %}
 <div class="card">
     {% include 'vetcare/_flash.twig' %}
     {% include 'vetcare/_ariane.twig' with {'fil': [
@@ -35,10 +37,19 @@
         </dd>
 
         <dt>Statut</dt>
-        <dd>{{ facture.statut }}</dd>
+        <dd>{{ libellesStatut[facture.statut]|default(facture.statut) }}</dd>
+
+        <dt>Mode de paiement</dt>
+        <dd>{{ modesPaiement[facture.mode_paiement]|default(facture.mode_paiement ?: '—') }}</dd>
 
         <dt>Total</dt>
         <dd>{{ facture.total|number_format(2, ',', ' ') }} Ar</dd>
+
+        <dt>Montant payé</dt>
+        <dd>{{ montantPaye|number_format(2, ',', ' ') }} Ar</dd>
+
+        <dt>Reste à payer</dt>
+        <dd>{{ resteAPayer|number_format(2, ',', ' ') }} Ar</dd>
     </dl>
 
     <h2>Lignes</h2>
@@ -69,24 +80,99 @@
         </div>
     {% endif %}
 
+    <h2>Paiements</h2>
+
+    {% if paiements is empty %}
+        <p class="muted">Aucun paiement enregistré.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Montant</th>
+                    <th>Mode de paiement</th>
+                    <th>Encaissé par</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for paiement in paiements %}
+                    <tr>
+                        <td>{{ paiement.date_paiement|date('d/m/Y H:i') }}</td>
+                        <td>{{ paiement.montant|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ modesPaiement[paiement.mode_paiement]|default(paiement.mode_paiement ?: '—') }}</td>
+                        <td>
+                            {% if paiement.utilisateur_nom %}
+                                {{ paiement.utilisateur_nom }} {{ paiement.utilisateur_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    {% if estStaffFacturation %}
+        {% if resteAPayer > 0 %}
+            <h2>Enregistrer un paiement</h2>
+            <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/paiements">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <div>
+                    <label for="montant">Montant reçu (Ar)</label>
+                    <input type="number" id="montant" name="montant" min="0.01" step="0.01"
+                           max="{{ resteAPayer }}" value="{{ resteAPayer|number_format(2, '.', '') }}" required>
+                </div>
+                <div>
+                    <label for="mode_paiement">Mode de paiement</label>
+                    <select id="mode_paiement" name="mode_paiement">
+                        {% for code, libelle in modesPaiement %}
+                            <option value="{{ code }}" {% if facture.mode_paiement == code %}selected{% endif %}>{{ libelle }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="page-actions">
+                    <button type="submit">Enregistrer le paiement</button>
+                </div>
+            </form>
+        {% else %}
+            <p class="muted">Facture entièrement payée.</p>
+        {% endif %}
+    {% else %}
+        <p class="muted">Lecture seule : l'encaissement et l'export CSV sont réservés au secrétariat.</p>
+    {% endif %}
+
     <div class="page-actions">
-        <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/statut">
-            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-            <select name="statut">
-                <option value="brouillon" {% if facture.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
-                <option value="payee" {% if facture.statut == 'payee' %}selected{% endif %}>Payée</option>
-            </select>
-            <button type="submit">Mettre à jour le statut</button>
-        </form>
+        {% if estStaffFacturation %}
+            <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/statut">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <select name="statut">
+                    <option value="brouillon" {% if facture.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+                    <option value="partielle" {% if facture.statut == 'partielle' %}selected{% endif %}>Partiellement payée</option>
+                    <option value="payee" {% if facture.statut == 'payee' %}selected{% endif %}>Payée</option>
+                </select>
+                <button type="submit">Mettre à jour le statut</button>
+            </form>
 
-        <a href="{{ base_url }}factures/{{ facture.id }}/export">Exporter en CSV</a>
+            <a href="{{ base_url }}factures/{{ facture.id }}/edit">Modifier les lignes</a>
 
-        <a href="{{ base_url }}factures">Liste des factures</a>
+            <a href="{{ base_url }}factures/{{ facture.id }}/export">Exporter en CSV</a>
 
-        <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/delete" data-confirm="Voulez-vous vraiment supprimer cette facture ?">
-            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-            <button type="submit" class="danger">Supprimer cette facture</button>
-        </form>
+            <a href="{{ base_url }}factures">Liste des factures</a>
+        {% endif %}
+
+        {% if facture.consultation_id %}
+            <a href="{{ base_url }}consultations/{{ facture.consultation_id }}">Voir la consultation</a>
+        {% endif %}
+
+        {% if estStaffFacturation %}
+            <form method="POST" action="{{ base_url }}factures/{{ facture.id }}/delete" data-confirm="Voulez-vous vraiment supprimer cette facture ?">
+                <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                <button type="submit" class="danger">Supprimer cette facture</button>
+            </form>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,199 @@
+{% set formAction = factureId ? base_url ~ 'factures/' ~ factureId : base_url ~ 'factures' %}
+<script nonce="{{ csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        var tbody = document.getElementById('lignes-facture');
+        var modele = document.getElementById('modele-ligne');
+        var boutonAjouter = document.getElementById('ajouter-ligne');
+
+        if (!tbody || !modele || !boutonAjouter) {
+            return;
+        }
+
+        function lierLigne(row) {
+            var select = row.querySelector('.ligne-medicament');
+            if (select) {
+                select.addEventListener('change', function () {
+                    var option = this.options[this.selectedIndex];
+                    var prix = option ? option.getAttribute('data-prix') : null;
+                    var nom = option ? option.getAttribute('data-nom') : null;
+                    if (prix !== null) {
+                        var inputPrix = row.querySelector('input[name="prix_unitaire[]"]');
+                        if (inputPrix) {
+                            inputPrix.value = prix;
+                        }
+                    }
+                    if (nom) {
+                        var inputDescription = row.querySelector('input[name="description[]"]');
+                        if (inputDescription && inputDescription.value.trim() === '') {
+                            inputDescription.value = nom;
+                        }
+                    }
+                });
+            }
+        }
+
+        Array.prototype.forEach.call(tbody.querySelectorAll('tr'), lierLigne);
+
+        boutonAjouter.addEventListener('click', function () {
+            var contenu = modele.content ? modele.content.firstElementChild : null;
+            if (!contenu) {
+                return;
+            }
+            var clone = contenu.cloneNode(true);
+            tbody.appendChild(clone);
+            lierLigne(clone);
+        });
+
+        tbody.addEventListener('click', function (evenement) {
+            var bouton = evenement.target && evenement.target.closest
+                ? evenement.target.closest('.retirer-ligne')
+                : null;
+            if (!bouton) {
+                return;
+            }
+            var row = bouton.closest('tr');
+            if (!row) {
+                return;
+            }
+            if (tbody.querySelectorAll('tr').length <= 1) {
+                var champs = row.querySelectorAll('input');
+                Array.prototype.forEach.call(champs, function (champ) {
+                    champ.value = champ.name === 'quantite[]' || champ.name === 'prix_unitaire[]' ? '1' : '';
+                });
+                return;
+            }
+            row.remove();
+        });
+    });
+</script>
+
+<form method="POST" action="{{ formAction }}">
+    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+    <div>
+        <label for="consultation_id">Consultation (optionnel)</label>
+        <select id="consultation_id" name="consultation_id">
+            <option value="">— Aucune —</option>
+            {% for consultation in consultations %}
+                <option value="{{ consultation.id }}" {% if values.consultation_id == consultation.id %}selected{% endif %}>
+                    {{ consultation.date_consultation|date('d/m/Y') }} — {{ consultation.animal_nom }} ({{ consultation.proprietaire_nom }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label for="proprietaire_id">Propriétaire (optionnel)</label>
+        <select id="proprietaire_id" name="proprietaire_id">
+            <option value="">— Aucun —</option>
+            {% for proprietaire in proprietaires %}
+                <option value="{{ proprietaire.id }}" {% if values.proprietaire_id == proprietaire.id %}selected{% endif %}>
+                    {{ proprietaire.nom }} {{ proprietaire.prenom }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label for="mode_paiement">Mode de paiement</label>
+        <select id="mode_paiement" name="mode_paiement">
+            {% for code, libelle in modesPaiement %}
+                <option value="{{ code }}" {% if values.mode_paiement == code %}selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        {% if errors.mode_paiement %}<p class="error">{{ errors.mode_paiement }}</p>{% endif %}
+    </div>
+
+    <h2>Lignes de la facture</h2>
+    <p class="muted">Ajoutez les médicaments, sachets ou autres articles. Retirez une ligne si le client ne la prend pas.</p>
+
+    {% if errors.lignes %}<p class="flash-error">{{ errors.lignes }}</p>{% endif %}
+
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Médicament</th>
+                <th>Description</th>
+                <th>Quantité</th>
+                <th>Prix unitaire (Ar)</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="lignes-facture">
+            {% for ligne in lignes %}
+                <tr>
+                    <td>
+                        <select class="ligne-medicament" aria-label="Choisir un médicament">
+                            <option value="">— Manuel —</option>
+                            {% for medicament in medicaments %}
+                                <option value="{{ medicament.id }}" data-prix="{{ medicament.prix }}" data-nom="{{ medicament.nom }}">
+                                    {{ medicament.nom }} ({{ medicament.prix|number_format(2, ',', ' ') }} Ar)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" name="description[]" value="{{ ligne.description }}" required>
+                    </td>
+                    <td>
+                        <input type="number" name="quantite[]" min="1" step="1" value="{{ ligne.quantite }}" required>
+                    </td>
+                    <td>
+                        <input type="text" name="prix_unitaire[]" value="{{ ligne.prix_unitaire }}" required>
+                    </td>
+                    <td>
+                        <button type="button" class="retirer-ligne danger">Retirer</button>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+
+    <template id="modele-ligne">
+        <tr>
+            <td>
+                <select class="ligne-medicament" aria-label="Choisir un médicament">
+                    <option value="">— Manuel —</option>
+                    {% for medicament in medicaments %}
+                        <option value="{{ medicament.id }}" data-prix="{{ medicament.prix }}" data-nom="{{ medicament.nom }}">
+                            {{ medicament.nom }} ({{ medicament.prix|number_format(2, ',', ' ') }} Ar)
+                        </option>
+                    {% endfor %}
+                </select>
+            </td>
+            <td>
+                <input type="text" name="description[]" value="" required>
+            </td>
+            <td>
+                <input type="number" name="quantite[]" min="1" step="1" value="1" required>
+            </td>
+            <td>
+                <input type="text" name="prix_unitaire[]" value="0" required>
+            </td>
+            <td>
+                <button type="button" class="retirer-ligne danger">Retirer</button>
+            </td>
+        </tr>
+    </template>
+
+    <div class="page-actions">
+        <button type="button" class="btn" id="ajouter-ligne">Ajouter une ligne</button>
+    </div>
+
+    <div>
+        <label for="statut">Statut</label>
+        <select id="statut" name="statut">
+            <option value="brouillon" {% if values.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+            <option value="partielle" {% if values.statut == 'partielle' %}selected{% endif %}>Partiellement payée</option>
+            <option value="payee" {% if values.statut == 'payee' %}selected{% endif %}>Payée</option>
+        </select>
+        {% if errors.statut %}<p class="error">{{ errors.statut }}</p>{% endif %}
+    </div>
+
+    <div class="page-actions">
+        <button type="submit">Enregistrer la facture</button>
+        <a href="{{ factureId ? base_url ~ 'factures/' ~ factureId : base_url ~ 'factures' }}">Annuler</a>
+    </div>
+</form>

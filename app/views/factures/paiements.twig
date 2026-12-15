@@ -1,0 +1,119 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Historique des paiements — VetCare{% endblock %}
+
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <style nonce="{{ csp_nonce }}">
+        main .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem;
+            margin: 0 0 1.5rem;
+        }
+        main .stat-card {
+            background: #fdfaf6;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 0.9rem 1rem;
+        }
+        main .stat-card .nombre {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1.1;
+        }
+        main .stat-card .libelle {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Factures', 'url': base_url ~ 'factures'},
+        {'libelle': 'Paiements', 'url': null}
+    ]} %}
+
+    <h1>Historique des paiements</h1>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}factures/create">Nouvelle facture</a>
+        <a class="btn" href="{{ base_url }}factures">Factures</a>
+        <a class="btn" href="{{ base_url }}secretaire/clients">Clients</a>
+    </div>
+
+    <div class="stat-grid">
+        {% for code, infos in totauxParMode %}
+            <div class="stat-card">
+                <div class="nombre">{{ infos.total|number_format(0, ',', ' ') }} Ar</div>
+                <div class="libelle">{{ infos.libelle }} — {{ infos.nb }} paiement{% if infos.nb > 1 %}s{% endif %}</div>
+            </div>
+        {% endfor %}
+        <div class="stat-card">
+            <div class="nombre">{{ totalGeneral|number_format(0, ',', ' ') }} Ar</div>
+            <div class="libelle">Total encaissé</div>
+        </div>
+    </div>
+
+    <form class="search-form" method="GET" action="{{ base_url }}paiements">
+        <label for="mode">Mode de paiement</label>
+        <select id="mode" name="mode">
+            <option value="">— Tous —</option>
+            {% for code, libelle in modesPaiement %}
+                <option value="{{ code }}" {% if mode == code %}selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        {% if proprietaireId %}<input type="hidden" name="proprietaire_id" value="{{ proprietaireId }}">{% endif %}
+        <button type="submit">Filtrer</button>
+        {% if mode or proprietaireId %}
+            <a href="{{ base_url }}paiements">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    {% if paiements is empty %}
+        <p class="muted">Aucun paiement enregistré.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Facture</th>
+                    <th>Client</th>
+                    <th>Animal</th>
+                    <th>Montant</th>
+                    <th>Mode</th>
+                    <th>Encaissé par</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for paiement in paiements %}
+                    <tr>
+                        <td>{{ paiement.date_paiement|date('d/m/Y H:i') }}</td>
+                        <td><a href="{{ base_url }}factures/{{ paiement.facture_id }}">N° {{ paiement.facture_numero }}</a></td>
+                        <td>{{ paiement.proprietaire_nom ?: '—' }} {{ paiement.proprietaire_prenom ?: '' }}</td>
+                        <td>{{ paiement.animal_nom ?: '—' }}</td>
+                        <td>{{ paiement.montant|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ modesPaiement[paiement.mode_paiement]|default(paiement.mode_paiement ?: '—') }}</td>
+                        <td>
+                            {% if paiement.utilisateur_nom %}
+                                {{ paiement.utilisateur_nom }} {{ paiement.utilisateur_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <a class="back-link" href="{{ base_url }}factures">Retour aux factures</a>
+</div>
+{% endblock %}
