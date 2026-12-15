@@ -1,0 +1,88 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Rendez-vous — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Rendez-vous', 'url': null}
+    ]} %}
+
+    <h1>Rendez-vous</h1>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}rendez-vous/new">Nouveau rendez-vous</a>
+    </div>
+
+    <form class="search-form" method="GET" action="{{ base_url }}rendez-vous">
+        <label for="statut">Statut</label>
+        <select id="statut" name="statut">
+            <option value="tous" {% if statut == 'tous' %}selected{% endif %}>Tous</option>
+            <option value="demande" {% if statut == 'demande' %}selected{% endif %}>Demande</option>
+            <option value="confirme" {% if statut == 'confirme' %}selected{% endif %}>Confirmé</option>
+            <option value="annule" {% if statut == 'annule' %}selected{% endif %}>Annulé</option>
+            <option value="termine" {% if statut == 'termine' %}selected{% endif %}>Terminé</option>
+        </select>
+
+        <label for="veterinaire_id">Vétérinaire</label>
+        <select id="veterinaire_id" name="veterinaire_id">
+            <option value="">Tous</option>
+            {% for v in veterinaires %}
+                <option value="{{ v.id }}" {% if veterinaireId == v.id %}selected{% endif %}>
+                    {{ v.nom }} {{ v.prenom }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Filtrer</button>
+    </form>
+
+    {% if rendezVous is empty %}
+        <p>Aucun rendez-vous.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Vétérinaire</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rdv in rendezVous %}
+                    <tr>
+                        <td>{{ rdv.date_rdv|date('d/m/Y H:i') }}</td>
+                        <td>{{ rdv.animal_nom }} ({{ rdv.animal_espece }})</td>
+                        <td>{{ rdv.proprietaire_nom }} {{ rdv.proprietaire_prenom }}</td>
+                        <td>
+                            {% if rdv.veterinaire_nom %}
+                                {{ rdv.veterinaire_nom }} {{ rdv.veterinaire_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ rdv.statut }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}rendez-vous/{{ rdv.id }}">Détails</a>
+                                <a href="{{ base_url }}rendez-vous/{{ rdv.id }}/edit">Modifier</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <a class="back-link" href="{{ base_url }}">Retour à l'accueil</a>
+</div>
+{% endblock %}

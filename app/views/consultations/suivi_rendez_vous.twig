@@ -1,0 +1,126 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Suivi des rendez-vous — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .statut-form {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 0;
+    }
+    main .statut-form select {
+        width: auto;
+        max-width: 100%;
+        padding: 0.3rem 0.5rem;
+        font-size: 0.84rem;
+    }
+    main .statut-form button {
+        padding: 0.3rem 0.7rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Consultations', 'url': base_url ~ 'consultations'},
+        {'libelle': 'Suivi rendez-vous', 'url': null}
+    ]} %}
+
+    <h1>Suivi des rendez-vous</h1>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}consultations/rendez-vous">Prendre un rendez-vous</a>
+        {% if session_user.role == 'secretaire' %}
+            <a class="btn" href="{{ base_url }}secretaire/tableau-bord">Tableau de bord</a>
+        {% endif %}
+    </div>
+
+    <form class="search-form" method="GET" action="{{ base_url }}consultations/suivi-rendez-vous">
+        <label for="statut">Statut</label>
+        <select id="statut" name="statut">
+            <option value="tous" {% if statut == 'tous' %}selected{% endif %}>Tous</option>
+            {% for code, libelle in statuts %}
+                <option value="{{ code }}" {% if statut == code %}selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Filtrer</button>
+        {% if statut != 'tous' %}
+            <a href="{{ base_url }}consultations/suivi-rendez-vous">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    {% if rendezVous is empty %}
+        <p>Aucun rendez-vous.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Vétérinaire</th>
+                    <th>Motif</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in rendezVous %}
+                    <tr>
+                        <td>{{ c.date_consultation|date('d/m/Y H:i') }}</td>
+                        <td>{{ c.animal_nom }} ({{ c.animal_espece }})</td>
+                        <td>{{ c.proprietaire_nom }} {{ c.proprietaire_prenom }}</td>
+                        <td>
+                            {% if c.veterinaire_nom %}
+                                {{ c.veterinaire_nom }} {{ c.veterinaire_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ c.motif ?: '—' }}</td>
+                        <td>{{ statuts[c.statut]|default(c.statut) }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}consultations/{{ c.id }}">Détails</a>
+                                {% if c.statut == 'en_attente' and statutsModifiables.confirme is defined %}
+                                    <form class="statut-form" method="POST" action="{{ base_url }}consultations/{{ c.id }}/statut">
+                                        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                        <input type="hidden" name="source" value="suivi">
+                                        <input type="hidden" name="statut" value="confirme">
+                                        <button type="submit">Confirmer l'arrivée</button>
+                                    </form>
+                                {% endif %}
+                                {% if statutsModifiables is not empty %}
+                                    <form class="statut-form" method="POST" action="{{ base_url }}consultations/{{ c.id }}/statut">
+                                        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                        <input type="hidden" name="source" value="suivi">
+                                        <select name="statut" aria-label="Nouveau statut pour le rendez-vous du {{ c.date_consultation|date('d/m/Y H:i') }}">
+                                            {% for code, libelle in statutsModifiables %}
+                                                <option value="{{ code }}" {% if c.statut == code %}selected{% endif %}>{{ libelle }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit">Mettre à jour</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <a class="back-link" href="{{ base_url }}consultations">Retour aux consultations</a>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Modifier rendez-vous — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Rendez-vous', 'url': base_url ~ 'rendez-vous'},
+        {'libelle': 'Modifier', 'url': null}
+    ]} %}
+
+    <h1>Modifier le rendez-vous</h1>
+
+    <form method="POST" action="{{ base_url }}rendez-vous/{{ id }}">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <input type="hidden" name="proprietaire_id" value="{{ values.proprietaire_id }}">
+
+        <div>
+            <label for="animal_id">Animal</label>
+            <select id="animal_id" name="animal_id" required>
+                <option value="">— Choisir un animal —</option>
+                {% for animal in animaux %}
+                    <option value="{{ animal.id }}" {% if values.animal_id == animal.id %}selected{% endif %}>
+                        {{ animal.nom }} ({{ animal.espece }}) — {{ animal.proprietaire_nom }} {{ animal.proprietaire_prenom }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.animal_id %}<p class="error">{{ errors.animal_id }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="veterinaire_id">Vétérinaire</label>
+            <select id="veterinaire_id" name="veterinaire_id">
+                <option value="">— Aucun —</option>
+                {% for v in veterinaires %}
+                    <option value="{{ v.id }}" {% if values.veterinaire_id == v.id %}selected{% endif %}>
+                        {{ v.nom }} {{ v.prenom }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="date_rdv">Date et heure</label>
+            <input type="datetime-local" id="date_rdv" name="date_rdv" value="{{ values.date_rdv }}" required>
+            {% if errors.date_rdv %}<p class="error">{{ errors.date_rdv }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="statut">Statut</label>
+            <select id="statut" name="statut">
+                <option value="demande" {% if values.statut == 'demande' %}selected{% endif %}>Demande</option>
+                <option value="confirme" {% if values.statut == 'confirme' %}selected{% endif %}>Confirmé</option>
+                <option value="annule" {% if values.statut == 'annule' %}selected{% endif %}>Annulé</option>
+                <option value="termine" {% if values.statut == 'termine' %}selected{% endif %}>Terminé</option>
+            </select>
+            {% if errors.statut %}<p class="error">{{ errors.statut }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="motif">Motif</label>
+            <input type="text" id="motif" name="motif" value="{{ values.motif }}">
+        </div>
+
+        <div>
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes">{{ values.notes }}</textarea>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer</button>
+            <a href="{{ base_url }}rendez-vous/{{ id }}">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
