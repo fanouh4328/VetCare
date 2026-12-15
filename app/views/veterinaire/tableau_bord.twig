@@ -1,0 +1,154 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Tableau de bord vétérinaire — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin: 0 0 1.75rem;
+    }
+    main .stat-card {
+        background: #fdfaf6;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+    }
+    main .stat-card .nombre {
+        font-size: 1.9rem;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.1;
+    }
+    main .stat-card .libelle {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Tableau de bord', 'url': null}
+    ]} %}
+
+    <h1>Tableau de bord vétérinaire</h1>
+
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="nombre">{{ rdvAujourdhui }}</div>
+            <div class="libelle">Rendez-vous aujourd'hui</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ enAttente }}</div>
+            <div class="libelle">En attente</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ confirmes }}</div>
+            <div class="libelle">Confirmés</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ enCours }}</div>
+            <div class="libelle">Consultations en cours</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ terminees }}</div>
+            <div class="libelle">Consultations terminées</div>
+        </div>
+    </div>
+
+    <h2>Prochains rendez-vous</h2>
+
+    {% if prochains is empty %}
+        <p>Aucun rendez-vous à venir.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Vétérinaire</th>
+                    <th>Motif</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in prochains %}
+                    <tr>
+                        <td>{{ c.date_consultation|date('d/m/Y H:i') }}</td>
+                        <td>{{ c.animal_nom }} ({{ c.animal_espece }})</td>
+                        <td>{{ c.proprietaire_nom }} {{ c.proprietaire_prenom }}</td>
+                        <td>
+                            {% if c.veterinaire_nom %}
+                                {{ c.veterinaire_nom }} {{ c.veterinaire_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ c.motif ?: '—' }}</td>
+                        <td>{{ statuts[c.statut]|default(c.statut) }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}consultations/{{ c.id }}">Détails</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <h2>Rappels à venir</h2>
+
+    {% if rappels is empty %}
+        <p>Aucun rappel programmé.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date de rappel</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Téléphone</th>
+                    <th>Remarque</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rappels %}
+                    <tr>
+                        <td>{{ r.rappel_date|date('d/m/Y') }}</td>
+                        <td>{{ r.animal_nom }} ({{ r.animal_espece }})</td>
+                        <td>{{ r.proprietaire_nom }} {{ r.proprietaire_prenom }}</td>
+                        <td>{{ r.proprietaire_telephone ?: '—' }}</td>
+                        <td>{{ r.remarque ?: '—' }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}consultations/{{ r.id }}">Détails</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}veterinaire/planning">Mon planning</a>
+        <a class="btn" href="{{ base_url }}consultations/suivi-rendez-vous">Suivi des rendez-vous</a>
+        <a class="btn" href="{{ base_url }}consultations">Liste des consultations</a>
+    </div>
+</div>
+{% endblock %}

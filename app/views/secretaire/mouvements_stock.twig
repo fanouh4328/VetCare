@@ -1,0 +1,139 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mouvements de stock — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .mouvement-entree { color: #2f6b46; font-weight: 600; }
+    main .mouvement-sortie { color: #a33a3a; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Tableau de bord', 'url': base_url ~ 'secretaire/tableau-bord'},
+        {'libelle': 'Mouvements de stock', 'url': null}
+    ]} %}
+
+    <h1>Mouvements de stock</h1>
+
+    <div class="page-actions">
+        <a class="btn" href="{{ base_url }}medicaments">Liste des médicaments</a>
+        <a class="btn" href="{{ base_url }}medicaments?alerte=bas">⚠ Voir le stock bas</a>
+    </div>
+
+    <h2>Enregistrer un mouvement</h2>
+
+    {% if error %}
+        <p class="flash-error"><strong>{{ error }}</strong></p>
+    {% endif %}
+
+    <form method="POST" action="{{ base_url }}stock/mouvements">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="medicament_id">Médicament</label>
+            <select id="medicament_id" name="medicament_id" required>
+                <option value="">— Choisir un médicament —</option>
+                {% for medicament in medicaments %}
+                    <option value="{{ medicament.id }}" {% if values.medicament_id == medicament.id %}selected{% endif %}>
+                        {{ medicament.nom }} (stock : {{ medicament.quantite }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="type">Type</label>
+            <select id="type" name="type" required>
+                <option value="entree" {% if values.type == 'entree' %}selected{% endif %}>Entrée (réapprovisionnement)</option>
+                <option value="sortie" {% if values.type == 'sortie' %}selected{% endif %}>Sortie (utilisation)</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="quantite">Quantité</label>
+            <input type="number" id="quantite" name="quantite" min="1" step="1" value="{{ values.quantite }}" required>
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer le mouvement</button>
+        </div>
+    </form>
+
+    <h2>Filtrer l'historique</h2>
+
+    <form class="search-form" method="GET" action="{{ base_url }}stock/mouvements">
+        <label for="filtre_medicament">Médicament</label>
+        <select id="filtre_medicament" name="medicament_id">
+            <option value="">Tous les médicaments</option>
+            {% for medicament in medicaments %}
+                <option value="{{ medicament.id }}" {% if medicamentId == medicament.id %}selected{% endif %}>
+                    {{ medicament.nom }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="filtre_type">Type</label>
+        <select id="filtre_type" name="type">
+            <option value="" {% if type == '' %}selected{% endif %}>Tous les types</option>
+            <option value="entree" {% if type == 'entree' %}selected{% endif %}>Entrées</option>
+            <option value="sortie" {% if type == 'sortie' %}selected{% endif %}>Sorties</option>
+        </select>
+
+        <button type="submit">Filtrer</button>
+        {% if medicamentId or type %}
+            <a href="{{ base_url }}stock/mouvements">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    <h2>Historique des mouvements</h2>
+
+    {% if mouvements is empty %}
+        <p class="muted">Aucun mouvement enregistré.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Médicament</th>
+                    <th>Type</th>
+                    <th>Quantité</th>
+                    <th>Utilisateur</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mouvement in mouvements %}
+                    <tr>
+                        <td>{{ mouvement.date_mouvement|date('d/m/Y H:i') }}</td>
+                        <td>
+                            <a href="{{ base_url }}medicaments/{{ mouvement.medicament_id }}">{{ mouvement.medicament_nom }}</a>
+                        </td>
+                        <td>
+                            {% if mouvement.type == 'entree' %}
+                                <span class="mouvement-entree">Entrée</span>
+                            {% else %}
+                                <span class="mouvement-sortie">Sortie</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ mouvement.quantite }}</td>
+                        <td>
+                            {% if mouvement.utilisateur_nom %}
+                                {{ mouvement.utilisateur_nom }} {{ mouvement.utilisateur_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
