@@ -1,0 +1,61 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un client — Espace client — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Espace client', 'url': base_url ~ 'client/accueil'},
+        {'libelle': 'Ajouter un client', 'url': null}
+    ]} %}
+
+    <h1>Ajouter un client</h1>
+
+    {% if errors is not empty %}
+        <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
+    {% endif %}
+
+    <form method="POST" action="{{ base_url }}client/clients">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" value="{{ values.nom }}" required>
+            {% if errors.nom %}<p class="error">{{ errors.nom }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="prenom">Prénom</label>
+            <input type="text" id="prenom" name="prenom" value="{{ values.prenom }}" required>
+            {% if errors.prenom %}<p class="error">{{ errors.prenom }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="telephone">Téléphone</label>
+            <input type="text" id="telephone" name="telephone" value="{{ values.telephone }}">
+            {% if errors.telephone %}<p class="error">{{ errors.telephone }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ values.email }}">
+            {% if errors.email %}<p class="error">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="adresse">Adresse</label>
+            <textarea id="adresse" name="adresse">{{ values.adresse }}</textarea>
+            {% if errors.adresse %}<p class="error">{{ errors.adresse }}</p>{% endif %}
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer</button>
+            <a href="{{ base_url }}client/accueil">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

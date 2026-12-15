@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Utils\Config;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 
 /**
  * Welcome page controller — canonical controller example for the skeleton.
@@ -24,18 +25,28 @@ class HomeController
     /** @var SimplePdo|null */
     private $db;
 
+    /** @var Session|null */
+    private $session;
+
     /**
      * @param Engine $app
      */
-    public function __construct(Engine $app, Config $config, ?SimplePdo $db = null)
+    public function __construct(Engine $app, Config $config, ?SimplePdo $db = null, ?Session $session = null)
     {
         $this->app = $app;
         $this->config = $config;
         $this->db = $db;
+        $this->session = $session;
     }
 
     public function index(): void
     {
+        // Un compte client arrive directement dans son espace.
+        if ($this->estClient()) {
+            $this->app->redirect('/client/accueil');
+            return;
+        }
+
         $this->app->render('welcome', [
             'message' => 'You are gonna do great things!',
             'env' => $this->config->env(),
@@ -43,6 +54,21 @@ class HomeController
             'stats' => $this->stats(),
             'dernieresConsultations' => $this->dernieresConsultations(),
         ]);
+    }
+
+    private function estClient(): bool
+    {
+        if ($this->session === null) {
+            return false;
+        }
+
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur)) {
+            return false;
+        }
+
+        return strtolower(trim((string) ($utilisateur['role'] ?? ''))) === 'client';
     }
 
     /**

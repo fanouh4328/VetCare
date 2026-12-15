@@ -1,0 +1,105 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Rendez-vous — Espace client — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Espace client', 'url': base_url ~ 'client/accueil'},
+        {'libelle': 'Rendez-vous', 'url': null}
+    ]} %}
+
+    <h1>Rendez-vous</h1>
+
+    <p class="muted">Client : {{ client.prenom }} {{ client.nom }}</p>
+
+    <h2>Prendre un rendez-vous</h2>
+
+    {% if animaux is empty %}
+        <p>Ajoutez d'abord un animal pour prendre un rendez-vous.</p>
+        <div class="page-actions">
+            <a class="btn btn-primary" href="{{ base_url }}client/animaux/create">Ajouter un animal</a>
+        </div>
+    {% else %}
+        {% if errors is not empty %}
+            <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ base_url }}client/rendez-vous">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+            <div>
+                <label for="animal_id">Animal</label>
+                <select id="animal_id" name="animal_id" required>
+                    <option value="">— Choisir un animal —</option>
+                    {% for animal in animaux %}
+                        <option
+                            value="{{ animal.id }}"
+                            {% if values.animal_id == animal.id %}selected{% endif %}
+                        >
+                            {{ animal.nom }} ({{ animal.espece }})
+                        </option>
+                    {% endfor %}
+                </select>
+                {% if errors.animal_id %}<p class="error">{{ errors.animal_id }}</p>{% endif %}
+            </div>
+
+            <div>
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" value="{{ values.date }}" min="{{ aujourdhui }}" required>
+                {% if errors.date %}<p class="error">{{ errors.date }}</p>{% endif %}
+            </div>
+
+            <div>
+                <label for="heure">Heure</label>
+                <input type="time" id="heure" name="heure" value="{{ values.heure }}" required>
+                {% if errors.heure %}<p class="error">{{ errors.heure }}</p>{% endif %}
+            </div>
+
+            <div>
+                <label for="motif">Motif</label>
+                <input type="text" id="motif" name="motif" value="{{ values.motif }}" placeholder="Ex. : vaccination, contrôle">
+                {% if errors.motif %}<p class="error">{{ errors.motif }}</p>{% endif %}
+            </div>
+
+            <div class="page-actions">
+                <button type="submit">Demander le rendez-vous</button>
+                <a href="{{ base_url }}client/accueil">Retour à l'accueil</a>
+            </div>
+        </form>
+    {% endif %}
+
+    <h2>Mes rendez-vous</h2>
+
+    {% if rendezVous is empty %}
+        <p>Aucun rendez-vous enregistré.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Animal</th>
+                    <th>Motif</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rdv in rendezVous %}
+                    <tr>
+                        <td>{{ rdv.date_consultation|date('d/m/Y H:i') }}</td>
+                        <td>{{ rdv.animal_nom }}</td>
+                        <td>{{ rdv.motif ?: '—' }}</td>
+                        <td>{{ statuts[rdv.statut]|default(rdv.statut) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

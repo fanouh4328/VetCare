@@ -27,6 +27,8 @@ use App\Controller\ProprietaireController;
 use App\Controller\SecretaireController;
 use App\Controller\VerificationEmailController;
 use App\Controller\VeterinaireController;
+use App\Controller\ClientController;
+use App\Middleware\ClientMiddleware;
 use App\Middleware\AdministrateurMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionnaireMiddleware;
@@ -59,6 +61,16 @@ $router->group('', function (Router $router) use ($config, $app) {
 
             // Accueil
             $router->get('/', [HomeController::class, 'index']);
+                        // Espace client : accueil, animaux, clients, rendez-vous
+            $router->group('/client', function (Router $router) {
+                $router->get('/accueil', [ClientController::class, 'index']);
+                $router->get('/animaux/create', [ClientController::class, 'animalCreate']);
+                $router->post('/animaux', [ClientController::class, 'animalStore']);
+                $router->get('/clients/create', [ClientController::class, 'clientCreate']);
+                $router->post('/clients', [ClientController::class, 'clientStore']);
+                $router->get('/rendez-vous', [ClientController::class, 'rendezVous']);
+                $router->post('/rendez-vous', [ClientController::class, 'rdvStore']);
+            }, [ClientMiddleware::class]);
 
             // Profil de l'utilisateur connecté
             $router->get('/profil', [ProfilController::class, 'index']);

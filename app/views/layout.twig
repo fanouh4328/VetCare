@@ -257,6 +257,12 @@
                 <a class="onglet" href="{{ base_url }}" data-cible="{{ base_url|trim('/', 'right') }}">{{ t.accueil }}</a>
 
                 {% if session_user %}
+                    {% if session_user and session_user.role == 'client' %}
+                        <a class="onglet" href="{{ base_url }}client/accueil" data-cible="{{ base_url }}client/accueil">{{ t.accueil }}</a>
+                        <a class="onglet" href="{{ base_url }}client/animaux/create" data-cible="{{ base_url }}client/animaux/create">{{ t.animaux }}</a>
+                        <a class="onglet" href="{{ base_url }}client/clients/create" data-cible="{{ base_url }}client/clients/create">Clients</a>
+                        <a class="onglet" href="{{ base_url }}client/rendez-vous" data-cible="{{ base_url }}client/rendez-vous">Rendez-vous</a>
+                {% endif %}
                     {% if session_user.role == 'secretaire' %}
                         <a class="onglet" href="{{ base_url }}secretaire/tableau-bord" data-cible="{{ base_url }}secretaire/tableau-bord">{{ t.tableau }}</a>
                         <a class="onglet" href="{{ base_url }}consultations/suivi-rendez-vous" data-cible="{{ base_url }}consultations/suivi-rendez-vous">Rendez-vous</a>

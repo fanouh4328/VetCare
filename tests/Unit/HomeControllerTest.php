@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Utils\Config;
 use App\Controller\HomeController;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
@@ -38,6 +39,30 @@ class HomeControllerTest extends TestCase
         ]);
 
         $controller = new HomeController($app, $config);
+        $controller->index();
+    }
+
+    public function testClientIsRedirectedToTheClientSpace(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'redirect'])
+            ->getMock();
+
+        $app->expects($this->never())->method('render');
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/client/accueil');
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->getMock();
+        $session->method('get')->willReturn(['id' => 2, 'role' => 'client']);
+
+        $config = new Config(['app' => ['env' => 'testing', 'debug' => true]]);
+
+        $controller = new HomeController($app, $config, null, $session);
         $controller->index();
     }
 }

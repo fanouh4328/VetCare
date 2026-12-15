@@ -1,0 +1,158 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Espace client — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin: 0 0 1.75rem;
+    }
+    main .stat-card {
+        background: #fdfaf6;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+    }
+    main .stat-card .nombre {
+        font-size: 1.9rem;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.1;
+    }
+    main .stat-card .libelle {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Espace client', 'url': null}
+    ]} %}
+
+    <h1>Espace client</h1>
+
+    {% if utilisateur %}
+        <p>Bonjour {{ utilisateur.prenom }} {{ utilisateur.nom }}.</p>
+    {% endif %}
+
+    {% if client is null %}
+        <p>
+            Votre compte n'est pas encore relié à une fiche client.
+            Ajoutez votre fiche client avec la même adresse e-mail pour voir vos animaux.
+        </p>
+
+        <div class="page-actions">
+            <a class="btn btn-primary" href="{{ base_url }}client/clients/create">Ajouter un client</a>
+        </div>
+    {% else %}
+        <p class="muted">
+            Client : {{ client.prenom }} {{ client.nom }}
+            {% if client.email %}· {{ client.email }}{% endif %}
+        </p>
+
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="nombre">{{ animaux|length }}</div>
+                <div class="libelle">Mes animaux</div>
+            </div>
+            <div class="stat-card">
+                <div class="nombre">{{ rdvAujourdhui }}</div>
+                <div class="libelle">Rendez-vous aujourd'hui</div>
+            </div>
+            <div class="stat-card">
+                <div class="nombre">{{ enAttente }}</div>
+                <div class="libelle">En attente</div>
+            </div>
+            <div class="stat-card">
+                <div class="nombre">{{ confirmes }}</div>
+                <div class="libelle">Confirmés</div>
+            </div>
+            <div class="stat-card">
+                <div class="nombre">{{ rendezVous|length }}</div>
+                <div class="libelle">Rendez-vous à venir</div>
+            </div>
+        </div>
+
+        <h2>Mes prochains rendez-vous</h2>
+
+        {% if rendezVous is empty %}
+            <p>Aucun rendez-vous à venir.</p>
+        {% else %}
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Animal</th>
+                        <th>Motif</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rdv in rendezVous %}
+                        <tr>
+                            <td>{{ rdv.date_consultation|date('d/m/Y H:i') }}</td>
+                            <td>{{ rdv.animal_nom }}</td>
+                            <td>{{ rdv.motif ?: '—' }}</td>
+                            <td>{{ statuts[rdv.statut]|default(rdv.statut) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        {% endif %}
+
+        <h2>Mes animaux</h2>
+
+        {% if animaux is empty %}
+            <p>Aucun animal enregistré pour l'instant.</p>
+        {% else %}
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Espèce</th>
+                        <th>Race</th>
+                        <th>Sexe</th>
+                        <th>Naissance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for animal in animaux %}
+                        <tr>
+                            <td>{{ animal.nom }}</td>
+                            <td>{{ animal.espece }}</td>
+                            <td>{{ animal.race ?: '—' }}</td>
+                            <td>{{ animal.sexe ?: '—' }}</td>
+                            <td>
+                                {% if animal.date_naissance %}
+                                    {{ animal.date_naissance|date('d/m/Y') }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        {% endif %}
+
+        <div class="page-actions">
+            <a class="btn btn-primary" href="{{ base_url }}client/animaux/create">Ajouter un animal</a>
+            <a class="btn" href="{{ base_url }}client/rendez-vous">Prendre un rendez-vous</a>
+            <a class="btn" href="{{ base_url }}client/clients/create">Ajouter un client</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

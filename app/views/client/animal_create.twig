@@ -1,0 +1,69 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un animal — Espace client — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Espace client', 'url': base_url ~ 'client/accueil'},
+        {'libelle': 'Ajouter un animal', 'url': null}
+    ]} %}
+
+    <h1>Ajouter un animal</h1>
+
+    <p class="muted">Client : {{ client.prenom }} {{ client.nom }}</p>
+
+    {% if errors is not empty %}
+        <p class="flash flash-error">Veuillez corriger les champs indiqués.</p>
+    {% endif %}
+
+    <form method="POST" action="{{ base_url }}client/animaux">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+        <div>
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" value="{{ values.nom }}" required>
+            {% if errors.nom %}<p class="error">{{ errors.nom }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="espece">Espèce</label>
+            <input type="text" id="espece" name="espece" value="{{ values.espece }}" required>
+            {% if errors.espece %}<p class="error">{{ errors.espece }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="race">Race</label>
+            <input type="text" id="race" name="race" value="{{ values.race }}">
+            {% if errors.race %}<p class="error">{{ errors.race }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="sexe">Sexe</label>
+            <select id="sexe" name="sexe">
+                {% for option in sexes %}
+                    <option value="{{ option }}" {% if values.sexe == option %}selected{% endif %}>
+                        {{ option ?: '—' }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.sexe %}<p class="error">{{ errors.sexe }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="date_naissance">Date de naissance</label>
+            <input type="date" id="date_naissance" name="date_naissance" value="{{ values.date_naissance }}">
+            {% if errors.date_naissance %}<p class="error">{{ errors.date_naissance }}</p>{% endif %}
+        </div>
+
+        <div class="page-actions">
+            <button type="submit">Enregistrer</button>
+            <a href="{{ base_url }}client/accueil">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
