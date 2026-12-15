@@ -24,7 +24,9 @@
     </p>
 
     <div class="page-actions">
+{% if session_user.role not in ['veterinaire', 'gestionnaire'] %}
         <a class="btn btn-primary" href="{{ base_url }}proprietaires/create">Ajouter un propriétaire</a>
+        {% endif %}
         <a class="btn" href="{{ base_url }}proprietaires/export?recherche={{ recherche|url_encode }}&filtre={{ filtre|url_encode }}">
             Exporter en CSV
         </a>

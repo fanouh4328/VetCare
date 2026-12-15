@@ -15,7 +15,9 @@
     <h1>Animaux</h1>
 
     <div class="page-actions">
+{% if session_user.role not in ['veterinaire', 'gestionnaire'] %}
         <a class="btn btn-primary" href="{{ base_url }}animaux/create">Ajouter un animal</a>
+        {% endif %}
         <a class="btn" href="{{ base_url }}consultations">Voir les consultations</a>
 {% if session_user.role in ['admin', 'administrateur'] %}
         <a class="btn" href="{{ base_url }}corbeille?type=animaux">Corbeille</a>

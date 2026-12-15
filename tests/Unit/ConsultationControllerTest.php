@@ -81,6 +81,7 @@ class ConsultationControllerTest extends TestCase
                 $row = $animal->getData();
 
                 return $row['nom'] === 'Milo'
+                    && $data['values']['animal_nom'] === ''
                     && $data['errors'] === []
                     && is_string($data['csrfToken']);
             }));
@@ -100,7 +101,7 @@ class ConsultationControllerTest extends TestCase
 
         $app->method('request')->willReturn($this->requestWith([
             'csrf_token' => 'token',
-            'animal_id' => '1',
+            'animal_nom' => 'Milo',
             'date_consultation' => '2026-12-08T09:30',
             'motif' => 'Vaccination',
             'symptomes' => 'Fièvre et toux',
@@ -176,7 +177,7 @@ class ConsultationControllerTest extends TestCase
 
         $app->method('request')->willReturn($this->requestWith([
             'csrf_token' => 'token',
-            'animal_id' => '1',
+            'animal_nom' => 'Milo',
             'date_consultation' => '2026-12-08T09:30',
             'motif' => '',
         ]));
@@ -205,14 +206,14 @@ class ConsultationControllerTest extends TestCase
 
         $app->method('request')->willReturn($this->requestWith([
             'csrf_token' => 'token',
-            'animal_id' => '999',
+            'animal_nom' => 'Inconnu',
             'date_consultation' => '2026-12-08T09:30',
             'motif' => 'Contrôle',
         ]));
         $app->expects($this->once())
             ->method('render')
             ->with('consultations/create', $this->callback(static function (array $data): bool {
-                return isset($data['errors']['animal_id']);
+                return isset($data['errors']['animal_nom']);
             }));
         $app->expects($this->never())->method('redirect');
 
@@ -234,7 +235,7 @@ class ConsultationControllerTest extends TestCase
 
         $app->method('request')->willReturn($this->requestWith([
             'csrf_token' => 'mauvais-token',
-            'animal_id' => '1',
+            'animal_nom' => 'Milo',
             'date_consultation' => '2026-12-08T09:30',
             'motif' => 'Vaccination',
         ]));

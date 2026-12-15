@@ -535,7 +535,7 @@ class ConsultationController
         }
 
         $this->renderForm('consultations/create', [
-            'animal_id' => '',
+            'animal_nom' => '',
             'date_consultation' => date('Y-m-d\TH:i'),
             'motif' => '',
             'diagnostic' => '',
@@ -575,7 +575,18 @@ class ConsultationController
 
         $values = $this->valuesFromRequest($data->getData());
 
+        $animalId = $this->trouverAnimalParNom($values['animal_nom']);
+        $values['animal_id'] = $animalId === null ? '' : (string) $animalId;
+
         $errors = $this->validate($values);
+
+        if ($values['animal_nom'] === '') {
+            unset($errors['animal_id']);
+            $errors['animal_nom'] = "Écrivez le nom de l'animal.";
+        } elseif ($animalId === null) {
+            unset($errors['animal_id']);
+            $errors['animal_nom'] = "Aucun animal ne porte ce nom.";
+        }
 
         if ($errors !== []) {
             $this->renderForm('consultations/create', $values, $errors);
@@ -806,6 +817,7 @@ class ConsultationController
     {
         return [
             'animal_id' => trim((string) ($data['animal_id'] ?? '')),
+            'animal_nom' => trim((string) ($data['animal_nom'] ?? '')),
             'date_consultation' => trim((string) ($data['date_consultation'] ?? '')),
             'motif' => trim((string) ($data['motif'] ?? '')),
             'diagnostic' => trim((string) ($data['diagnostic'] ?? '')),
@@ -857,6 +869,31 @@ class ConsultationController
         }
 
         return $errors;
+    }
+
+    /**
+     * Retrouve un animal par son nom exact, sans tenir compte des majuscules.
+     * Renvoie null si le nom est vide, inconnu ou porté par plusieurs animaux.
+     */
+    private function trouverAnimalParNom(string $nom): ?int
+    {
+        if ($nom === '') {
+            return null;
+        }
+
+        $ids = $this->db->fetchAll(
+            'SELECT id FROM animaux WHERE lower(nom) = lower(?)',
+            [$nom]
+        );
+
+        if (count($ids) !== 1) {
+            return null;
+        }
+
+        $ligne = $ids[0];
+        $animal = is_array($ligne) ? $ligne : $ligne->getData();
+
+        return (int) ($animal['id'] ?? 0);
     }
 
     private function animalExists(int $animalId): bool

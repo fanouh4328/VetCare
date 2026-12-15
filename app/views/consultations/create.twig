@@ -19,16 +19,16 @@
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
         <div>
-            <label for="animal_id">Animal</label>
-            <select id="animal_id" name="animal_id" required>
-                <option value="">— Choisir un animal —</option>
-                {% for animal in animaux %}
-                    <option value="{{ animal.id }}" {% if values.animal_id == animal.id %}selected{% endif %}>
-                        {{ animal.nom }} ({{ animal.espece }}) — {{ animal.proprietaire_nom }} {{ animal.proprietaire_prenom }}
-                    </option>
-                {% endfor %}
-            </select>
-            {% if errors.animal_id %}<p class="error">{{ errors.animal_id }}</p>{% endif %}
+            <label for="animal_nom">Animal</label>
+            <input
+                type="text"
+                id="animal_nom"
+                name="animal_nom"
+                value="{{ values.animal_nom }}"
+                placeholder="Nom de l'animal"
+                required
+            >
+            {% if errors.animal_nom %}<p class="error">{{ errors.animal_nom }}</p>{% endif %}
         </div>
 
         <div>
