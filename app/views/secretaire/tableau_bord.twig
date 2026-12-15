@@ -1,0 +1,244 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Tableau de bord secrétariat — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin: 0 0 1.75rem;
+    }
+    main .stat-card {
+        background: #fdfaf6;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+    }
+    main .stat-card .nombre {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.1;
+    }
+    main .stat-card .libelle {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+    main .badge-alerte {
+        display: inline-block;
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        background: rgba(181, 56, 74, 0.2);
+        border: 1px solid #b5384a;
+        color: #a33a3a;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Tableau de bord', 'url': null}
+    ]} %}
+
+    <h1>Tableau de bord secrétariat</h1>
+
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="nombre">{{ rdvAujourdhui }}</div>
+            <div class="libelle">Rendez-vous aujourd'hui</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ enAttente }}</div>
+            <div class="libelle">Rendez-vous en attente</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ clients }}</div>
+            <div class="libelle">Clients</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ animaux }}</div>
+            <div class="libelle">Animaux</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ resteAEncaisser|number_format(0, ',', ' ') }}</div>
+            <div class="libelle">Reste à encaisser (Ar)</div>
+        </div>
+        <div class="stat-card">
+            <div class="nombre">{{ stockBas|length }}</div>
+            <div class="libelle">Médicaments en stock bas</div>
+        </div>
+    </div>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}consultations/rendez-vous">Prendre un rendez-vous</a>
+        <a class="btn" href="{{ base_url }}consultations/suivi-rendez-vous">Gérer les rendez-vous</a>
+        <a class="btn" href="{{ base_url }}secretaire/clients">Clients</a>
+        <a class="btn" href="{{ base_url }}factures/create">Nouvelle facture</a>
+        <a class="btn" href="{{ base_url }}stock/mouvements">Mouvements de stock</a>
+    </div>
+
+    <h2>Rendez-vous du jour</h2>
+
+    {% if rdvJour is empty %}
+        <p class="muted">Aucun rendez-vous prévu aujourd'hui.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Heure</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Vétérinaire</th>
+                    <th>Motif</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in rdvJour %}
+                    <tr>
+                        <td>{{ c.date_consultation|date('H:i') }}</td>
+                        <td>{{ c.animal_nom }} ({{ c.animal_espece }})</td>
+                        <td>{{ c.proprietaire_nom }} {{ c.proprietaire_prenom }}</td>
+                        <td>
+                            {% if c.veterinaire_nom %}
+                                {{ c.veterinaire_nom }} {{ c.veterinaire_prenom }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ c.motif ?: '—' }}</td>
+                        <td>{{ statuts[c.statut]|default(c.statut) }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}consultations/{{ c.id }}">Détails</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <h2>Factures à encaisser</h2>
+
+    {% if facturesAEncaisser is empty %}
+        <p class="muted">Aucune facture en attente de paiement.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Date</th>
+                    <th>Propriétaire</th>
+                    <th>Total</th>
+                    <th>Payé</th>
+                    <th>Reste à payer</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in facturesAEncaisser %}
+                    <tr>
+                        <td>{{ f.numero }}</td>
+                        <td>{{ f.date_facture|date('d/m/Y') }}</td>
+                        <td>{{ f.proprietaire_nom ?: '—' }} {{ f.proprietaire_prenom ?: '' }}</td>
+                        <td>{{ f.total|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ f.montant_paye|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ f.reste_a_payer|number_format(2, ',', ' ') }} Ar</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}factures/{{ f.id }}">Encaisser</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <h2>Rappels à venir</h2>
+
+    {% if rappels is empty %}
+        <p class="muted">Aucun rappel programmé.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date de rappel</th>
+                    <th>Animal</th>
+                    <th>Propriétaire</th>
+                    <th>Téléphone</th>
+                    <th>Remarque</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rappels %}
+                    <tr>
+                        <td>{{ r.rappel_date|date('d/m/Y') }}</td>
+                        <td>{{ r.animal_nom }} ({{ r.animal_espece }})</td>
+                        <td>{{ r.proprietaire_nom }} {{ r.proprietaire_prenom }}</td>
+                        <td>{{ r.proprietaire_telephone ?: '—' }}</td>
+                        <td>{{ r.remarque ?: '—' }}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}consultations/{{ r.id }}">Détails</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
+    <h2>Alertes de stock bas</h2>
+
+    {% if stockBas is empty %}
+        <p class="muted">Aucun médicament sous le seuil d'alerte.</p>
+    {% else %}
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Médicament</th>
+                    <th>Quantité</th>
+                    <th>Seuil d'alerte</th>
+                    <th>État</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in stockBas %}
+                    <tr>
+                        <td>{{ m.nom }}</td>
+                        <td>{{ m.quantite }}</td>
+                        <td>{{ m.seuil_alerte }}</td>
+                        <td><span class="badge-alerte">⚠ Stock bas</span></td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}medicaments/{{ m.id }}">Voir</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

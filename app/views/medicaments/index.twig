@@ -40,14 +40,36 @@
     <h1>Stock de médicaments</h1>
 
     <div class="page-actions">
-        <a class="btn btn-primary" href="{{ base_url }}medicaments/create">Ajouter un médicament</a>
-        <a class="btn" href="{{ base_url }}corbeille?type=medicaments">Corbeille</a>
+        {% if peutGererStock %}
+            <a class="btn btn-primary" href="{{ base_url }}medicaments/create">Ajouter un médicament</a>
+            <a class="btn" href="{{ base_url }}stock/mouvements">Mouvements de stock</a>
+        {% endif %}
+        {% if session_user.role in ['admin', 'administrateur'] %}
+            <a class="btn" href="{{ base_url }}corbeille?type=medicaments">Corbeille</a>
+        {% endif %}
         {% if alerteBas %}
             <a class="btn" href="{{ base_url }}medicaments">Voir tout le stock</a>
         {% else %}
             <a class="btn" href="{{ base_url }}medicaments?alerte=bas">⚠ Voir le stock bas</a>
         {% endif %}
     </div>
+
+    {% if not peutGererStock %}
+        <p class="muted">La liste et les alertes sont visibles par le vétérinaire. L'ajout au stock est réservé au secrétariat.</p>
+    {% endif %}
+
+    {% if peutGererStock and aAjouter is not empty %}
+        <h2>Médicaments prescrits à ajouter au stock</h2>
+        <p class="muted">Ces médicaments ont été prescrits par le vétérinaire mais ne sont pas encore dans la liste.</p>
+        <ul>
+            {% for item in aAjouter %}
+                <li>
+                    {{ item.medicament_nom }} —
+                    <a href="{{ base_url }}medicaments/create?nom={{ item.medicament_nom|url_encode }}">Ajouter à la liste</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
 
     <form class="search-form" method="GET" action="{{ base_url }}medicaments">
         <input
@@ -113,12 +135,15 @@
                         </td>
                         <td>
                             <div class="row-actions">
-                                <a href="{{ base_url }}medicaments/{{ medicament.id }}/edit">Modifier</a>
+                                <a href="{{ base_url }}medicaments/{{ medicament.id }}">Voir</a>
+                                {% if peutGererStock %}
+                                    <a href="{{ base_url }}medicaments/{{ medicament.id }}/edit">Modifier</a>
 
-                                <form method="POST" action="{{ base_url }}medicaments/{{ medicament.id }}/delete">
-                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
-                                    <button type="submit" class="danger">Supprimer</button>
-                                </form>
+                                    <form method="POST" action="{{ base_url }}medicaments/{{ medicament.id }}/delete">
+                                        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                        <button type="submit" class="danger">Supprimer</button>
+                                    </form>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>

@@ -398,13 +398,40 @@
         </div>
 
         <a class="item active" href="{{ base_url }}" title="{{ L.t(lg, 'accueil') }}"><span class="ic">⌂</span> <span class="lbl">{{ L.t(lg, 'accueil') }}</span></a>
-        <a class="item" href="{{ base_url }}proprietaires" title="{{ L.t(lg, 'proprietaires') }}"><span class="ic">👤</span> <span class="lbl">{{ L.t(lg, 'proprietaires') }}</span></a>
-        <a class="item" href="{{ base_url }}animaux" title="{{ L.t(lg, 'animaux') }}"><span class="ic">🐾</span> <span class="lbl">{{ L.t(lg, 'animaux') }}</span></a>
-        <a class="item" href="{{ base_url }}consultations" title="{{ L.t(lg, 'consultations') }}"><span class="ic">📋</span> <span class="lbl">{{ L.t(lg, 'consultations') }}</span></a>
-        <a class="item" href="{{ base_url }}medicaments" title="{{ L.t(lg, 'medicaments') }}"><span class="ic">💊</span> <span class="lbl">{{ L.t(lg, 'medicaments') }}</span></a>
-
-        {% if session_user and session_user.role in ['admin', 'administrateur'] %}
+        {% if session_user and session_user.role == 'secretaire' %}
+            <a class="item" href="{{ base_url }}secretaire/tableau-bord" title="Tableau de bord"><span class="ic">📊</span> <span class="lbl">Tableau de bord</span></a>
+            <a class="item" href="{{ base_url }}consultations/suivi-rendez-vous" title="Rendez-vous"><span class="ic">📅</span> <span class="lbl">Rendez-vous</span></a>
+            <a class="item" href="{{ base_url }}secretaire/clients" title="Clients"><span class="ic">👤</span> <span class="lbl">Clients</span></a>
+            <a class="item" href="{{ base_url }}animaux" title="{{ L.t(lg, 'animaux') }}"><span class="ic">🐾</span> <span class="lbl">{{ L.t(lg, 'animaux') }}</span></a>
+            <a class="item" href="{{ base_url }}factures" title="Factures"><span class="ic">🧾</span> <span class="lbl">Factures</span></a>
+            <a class="item" href="{{ base_url }}paiements" title="Paiements"><span class="ic">💳</span> <span class="lbl">Paiements</span></a>
+            <a class="item" href="{{ base_url }}medicaments" title="{{ L.t(lg, 'medicaments') }}"><span class="ic">💊</span> <span class="lbl">{{ L.t(lg, 'medicaments') }}</span></a>
+            <a class="item" href="{{ base_url }}stock/mouvements" title="Stock"><span class="ic">📦</span> <span class="lbl">Stock</span></a>
+        {% elseif session_user and session_user.role in ['veterinaire', 'gestionnaire'] %}
+            <a class="item" href="{{ base_url }}veterinaire/tableau-bord" title="Tableau de bord"><span class="ic">📊</span> <span class="lbl">Tableau de bord</span></a>
+            <a class="item" href="{{ base_url }}veterinaire/planning" title="Planning"><span class="ic">📅</span> <span class="lbl">Planning</span></a>
+            <a class="item" href="{{ base_url }}consultations/suivi-rendez-vous" title="Rendez-vous"><span class="ic">🗓</span> <span class="lbl">Rendez-vous</span></a>
+            <a class="item" href="{{ base_url }}consultations" title="{{ L.t(lg, 'consultations') }}"><span class="ic">📋</span> <span class="lbl">{{ L.t(lg, 'consultations') }}</span></a>
+            <a class="item" href="{{ base_url }}animaux" title="{{ L.t(lg, 'animaux') }}"><span class="ic">🐾</span> <span class="lbl">{{ L.t(lg, 'animaux') }}</span></a>
+            <a class="item" href="{{ base_url }}proprietaires" title="{{ L.t(lg, 'proprietaires') }}"><span class="ic">👤</span> <span class="lbl">{{ L.t(lg, 'proprietaires') }}</span></a>
+            <a class="item" href="{{ base_url }}medicaments" title="{{ L.t(lg, 'medicaments') }}"><span class="ic">💊</span> <span class="lbl">{{ L.t(lg, 'medicaments') }}</span></a>
+        {% elseif session_user and session_user.role in ['admin', 'administrateur'] %}
+            <a class="item" href="{{ base_url }}admin/tableau-bord" title="Tableau de bord"><span class="ic">📊</span> <span class="lbl">Tableau de bord</span></a>
             <a class="item" href="{{ base_url }}admin/comptes" title="{{ L.t(lg, 'administration') }}"><span class="ic">🛡</span> <span class="lbl">{{ L.t(lg, 'administration') }}</span></a>
+            <a class="item" href="{{ base_url }}admin/journal" title="Journal"><span class="ic">📜</span> <span class="lbl">Journal</span></a>
+            <a class="item" href="{{ base_url }}corbeille" title="Corbeille"><span class="ic">🗑</span> <span class="lbl">Corbeille</span></a>
+            <a class="item" href="{{ base_url }}consultations" title="{{ L.t(lg, 'consultations') }}"><span class="ic">📋</span> <span class="lbl">{{ L.t(lg, 'consultations') }}</span></a>
+            <a class="item" href="{{ base_url }}animaux" title="{{ L.t(lg, 'animaux') }}"><span class="ic">🐾</span> <span class="lbl">{{ L.t(lg, 'animaux') }}</span></a>
+            <a class="item" href="{{ base_url }}secretaire/clients" title="Clients"><span class="ic">👤</span> <span class="lbl">Clients</span></a>
+            <a class="item" href="{{ base_url }}factures" title="Factures"><span class="ic">🧾</span> <span class="lbl">Factures</span></a>
+            <a class="item" href="{{ base_url }}paiements" title="Paiements"><span class="ic">💳</span> <span class="lbl">Paiements</span></a>
+            <a class="item" href="{{ base_url }}medicaments" title="{{ L.t(lg, 'medicaments') }}"><span class="ic">💊</span> <span class="lbl">{{ L.t(lg, 'medicaments') }}</span></a>
+            <a class="item" href="{{ base_url }}stock/mouvements" title="Stock"><span class="ic">📦</span> <span class="lbl">Stock</span></a>
+        {% else %}
+            <a class="item" href="{{ base_url }}proprietaires" title="{{ L.t(lg, 'proprietaires') }}"><span class="ic">👤</span> <span class="lbl">{{ L.t(lg, 'proprietaires') }}</span></a>
+            <a class="item" href="{{ base_url }}animaux" title="{{ L.t(lg, 'animaux') }}"><span class="ic">🐾</span> <span class="lbl">{{ L.t(lg, 'animaux') }}</span></a>
+            <a class="item" href="{{ base_url }}consultations" title="{{ L.t(lg, 'consultations') }}"><span class="ic">📋</span> <span class="lbl">{{ L.t(lg, 'consultations') }}</span></a>
+            <a class="item" href="{{ base_url }}medicaments" title="{{ L.t(lg, 'medicaments') }}"><span class="ic">💊</span> <span class="lbl">{{ L.t(lg, 'medicaments') }}</span></a>
         {% endif %}
 
         {% if session_user %}
@@ -422,9 +449,23 @@
 
     <div class="content">
         <div class="topbar">
-            <form method="GET" action="{{ base_url }}proprietaires">
-                <input type="search" name="recherche" placeholder="{{ L.t(lg, 'recherche') }}" aria-label="{{ L.t(lg, 'recherche') }}">
-            </form>
+            {% if session_user and session_user.role == 'secretaire' %}
+                <form method="GET" action="{{ base_url }}secretaire/clients">
+                    <input type="search" name="q" placeholder="{{ L.t(lg, 'recherche') }}" aria-label="{{ L.t(lg, 'recherche') }}">
+                </form>
+            {% elseif session_user and session_user.role in ['veterinaire', 'gestionnaire'] %}
+                <form method="GET" action="{{ base_url }}animaux">
+                    <input type="search" name="q" placeholder="Rechercher un animal…" aria-label="Rechercher un animal">
+                </form>
+            {% elseif session_user and session_user.role in ['admin', 'administrateur'] %}
+                <form method="GET" action="{{ base_url }}admin/comptes">
+                    <input type="search" name="recherche" placeholder="Rechercher un compte…" aria-label="Rechercher un compte">
+                </form>
+            {% else %}
+                <form method="GET" action="{{ base_url }}proprietaires">
+                    <input type="search" name="recherche" placeholder="{{ L.t(lg, 'recherche') }}" aria-label="{{ L.t(lg, 'recherche') }}">
+                </form>
+            {% endif %}
             {% if session_user %}
                 <span class="who">{{ session_user.prenom }} {{ session_user.nom }}</span>
                 <span class="avatar" aria-hidden="true">
@@ -439,38 +480,211 @@
 
         <div class="board">
             <div class="modules">
-                <a class="card c1" href="{{ base_url }}proprietaires">
-                    <span class="icon">👤</span>
-                    <span class="txt">
-                        <h2>{{ L.t(lg, 'proprietaires') }}</h2>
-                        <p>{{ L.t(lg, 'desc_proprietaires') }}</p>
-                    </span>
-                    <span class="arrow" aria-hidden="true">→</span>
-                </a>
-                <a class="card c2" href="{{ base_url }}animaux">
-                    <span class="icon">🐾</span>
-                    <span class="txt">
-                        <h2>{{ L.t(lg, 'animaux') }}</h2>
-                        <p>{{ L.t(lg, 'desc_animaux') }}</p>
-                    </span>
-                    <span class="arrow" aria-hidden="true">→</span>
-                </a>
-                <a class="card c3" href="{{ base_url }}consultations">
-                    <span class="icon">📋</span>
-                    <span class="txt">
-                        <h2>{{ L.t(lg, 'consultations') }}</h2>
-                        <p>{{ L.t(lg, 'desc_consultations') }}</p>
-                    </span>
-                    <span class="arrow" aria-hidden="true">→</span>
-                </a>
-                <a class="card c4" href="{{ base_url }}medicaments">
-                    <span class="icon">💊</span>
-                    <span class="txt">
-                        <h2>{{ L.t(lg, 'medicaments') }}</h2>
-                        <p>{{ L.t(lg, 'desc_medicaments') }}</p>
-                    </span>
-                    <span class="arrow" aria-hidden="true">→</span>
-                </a>
+                {% if session_user and session_user.role == 'secretaire' %}
+                    <a class="card c1" href="{{ base_url }}secretaire/tableau-bord">
+                        <span class="icon">📊</span>
+                        <span class="txt">
+                            <h2>Tableau de bord</h2>
+                            <p>Rendez-vous du jour, factures à encaisser et alertes.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}consultations/suivi-rendez-vous">
+                        <span class="icon">📅</span>
+                        <span class="txt">
+                            <h2>Rendez-vous</h2>
+                            <p>Prendre, confirmer ou annuler un rendez-vous.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}secretaire/clients">
+                        <span class="icon">👤</span>
+                        <span class="txt">
+                            <h2>Clients</h2>
+                            <p>Fiches clients et animaux rattachés.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c4" href="{{ base_url }}factures">
+                        <span class="icon">🧾</span>
+                        <span class="txt">
+                            <h2>Factures</h2>
+                            <p>Facturation, paiements et export CSV.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c1" href="{{ base_url }}paiements">
+                        <span class="icon">💳</span>
+                        <span class="txt">
+                            <h2>Paiements</h2>
+                            <p>Historique des encaissements : espèces, mobile money, carte.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}medicaments">
+                        <span class="icon">💊</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'medicaments') }}</h2>
+                            <p>Liste des médicaments, alertes et ajout au stock.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                {% elseif session_user and session_user.role in ['veterinaire', 'gestionnaire'] %}
+                    <a class="card c1" href="{{ base_url }}veterinaire/tableau-bord">
+                        <span class="icon">📊</span>
+                        <span class="txt">
+                            <h2>Tableau de bord</h2>
+                            <p>Rendez-vous, consultations en cours et rappels.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}veterinaire/planning">
+                        <span class="icon">📅</span>
+                        <span class="txt">
+                            <h2>Planning</h2>
+                            <p>Agenda des rendez-vous sur 7 jours.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}consultations">
+                        <span class="icon">📋</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'consultations') }}</h2>
+                            <p>{{ L.t(lg, 'desc_consultations') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c4" href="{{ base_url }}animaux">
+                        <span class="icon">🐾</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'animaux') }}</h2>
+                            <p>{{ L.t(lg, 'desc_animaux') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}proprietaires">
+                        <span class="icon">👤</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'proprietaires') }}</h2>
+                            <p>{{ L.t(lg, 'desc_proprietaires') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}medicaments">
+                        <span class="icon">💊</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'medicaments') }}</h2>
+                            <p>{{ L.t(lg, 'desc_medicaments') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                {% elseif session_user and session_user.role in ['admin', 'administrateur'] %}
+                    <a class="card c1" href="{{ base_url }}admin/tableau-bord">
+                        <span class="icon">📊</span>
+                        <span class="txt">
+                            <h2>Tableau de bord</h2>
+                            <p>Vue générale de l'activité et de la clinique.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}admin/comptes">
+                        <span class="icon">🛡</span>
+                        <span class="txt">
+                            <h2>Administration</h2>
+                            <p>Comptes utilisateurs et rôles.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}admin/journal">
+                        <span class="icon">📜</span>
+                        <span class="txt">
+                            <h2>Journal</h2>
+                            <p>Actions sensibles enregistrées.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c4" href="{{ base_url }}corbeille">
+                        <span class="icon">🗑</span>
+                        <span class="txt">
+                            <h2>Corbeille</h2>
+                            <p>Éléments supprimés et restauration.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}medicaments">
+                        <span class="icon">💊</span>
+                        <span class="txt">
+                            <h2>Médicaments</h2>
+                            <p>Stock, seuils d'alerte et mouvements.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}consultations">
+                        <span class="icon">📋</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'consultations') }}</h2>
+                            <p>Consultations, prescriptions et comptes rendus PDF.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c4" href="{{ base_url }}animaux">
+                        <span class="icon">🐾</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'animaux') }}</h2>
+                            <p>Animaux et propriétaires de la clinique.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c1" href="{{ base_url }}factures">
+                        <span class="icon">🧾</span>
+                        <span class="txt">
+                            <h2>Factures</h2>
+                            <p>Facturation et export CSV.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}paiements">
+                        <span class="icon">💳</span>
+                        <span class="txt">
+                            <h2>Paiements</h2>
+                            <p>Historique par mode de paiement.</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                {% else %}
+                    <a class="card c1" href="{{ base_url }}proprietaires">
+                        <span class="icon">👤</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'proprietaires') }}</h2>
+                            <p>{{ L.t(lg, 'desc_proprietaires') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c2" href="{{ base_url }}animaux">
+                        <span class="icon">🐾</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'animaux') }}</h2>
+                            <p>{{ L.t(lg, 'desc_animaux') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c3" href="{{ base_url }}consultations">
+                        <span class="icon">📋</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'consultations') }}</h2>
+                            <p>{{ L.t(lg, 'desc_consultations') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="card c4" href="{{ base_url }}medicaments">
+                        <span class="icon">💊</span>
+                        <span class="txt">
+                            <h2>{{ L.t(lg, 'medicaments') }}</h2>
+                            <p>{{ L.t(lg, 'desc_medicaments') }}</p>
+                        </span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </a>
+                {% endif %}
                 <div class="account">
                     <span class="icon"><img src="{% if session_user.photo %}{{ base_url }}uploads/{{ session_user.photo }}{% else %}{{ base_url }}img/koto.png{% endif %}" alt="Photo de profil"></span>
                     <span class="txt">
@@ -478,7 +692,13 @@
                         {% if session_user %}<p class="role">{{ session_user.role }}</p>{% endif %}
                     </span>
                     <a class="btn" href="{{ base_url }}profil">{{ L.t(lg, 'profil') }}</a>
-                    <a class="btn ghost" href="{{ base_url }}consultations">{{ L.t(lg, 'mes_consultations') }}</a>
+                    {% if session_user and session_user.role == 'secretaire' %}
+                        <a class="btn ghost" href="{{ base_url }}consultations/suivi-rendez-vous">Rendez-vous</a>
+                    {% elseif session_user and session_user.role in ['admin', 'administrateur'] %}
+                        <a class="btn ghost" href="{{ base_url }}admin/comptes">{{ L.t(lg, 'administration') }}</a>
+                    {% else %}
+                        <a class="btn ghost" href="{{ base_url }}consultations">{{ L.t(lg, 'mes_consultations') }}</a>
+                    {% endif %}
                 </div>
             </div>
 
@@ -486,49 +706,77 @@
                 <img src="{{ base_url }}img/3.png" alt="Chien et chat suivis par VetCare">
             </div>
         </div>
+        {% if not (session_user and session_user.role in ['admin', 'administrateur']) %}
         <p class="home-section-title">{{ L.t(lg, 'chiffres') }}</p>
         <div class="home-grid">
-            <a class="home-card" href="{{ base_url }}proprietaires">
-                <div class="icon">👤</div>
-                <h2>{{ stats.proprietaires }}</h2>
-                <p>{{ L.t(lg, 'stat_proprietaires') }}</p>
-            </a>
-            <a class="home-card" href="{{ base_url }}animaux">
-                <div class="icon">🐾</div>
-                <h2>{{ stats.animaux }}</h2>
-                <p>{{ L.t(lg, 'stat_animaux') }}</p>
-            </a>
-            <a class="home-card" href="{{ base_url }}consultations">
-                <div class="icon">📋</div>
-                <h2>{{ stats.consultations }}</h2>
-                <p>{{ L.t(lg, 'stat_consultations') }}</p>
-            </a>
+            {% if session_user and session_user.role == 'secretaire' %}
+                <a class="home-card" href="{{ base_url }}secretaire/clients">
+                    <div class="icon">👤</div>
+                    <h2>{{ stats.proprietaires }}</h2>
+                    <p>client(s) enregistré(s)</p>
+                </a>
+                <a class="home-card" href="{{ base_url }}animaux">
+                    <div class="icon">🐾</div>
+                    <h2>{{ stats.animaux }}</h2>
+                    <p>{{ L.t(lg, 'stat_animaux') }}</p>
+                </a>
+            {% elseif session_user and session_user.role in ['veterinaire', 'gestionnaire'] %}
+                <a class="home-card" href="{{ base_url }}animaux">
+                    <div class="icon">🐾</div>
+                    <h2>{{ stats.animaux }}</h2>
+                    <p>{{ L.t(lg, 'stat_animaux') }}</p>
+                </a>
+                <a class="home-card" href="{{ base_url }}consultations">
+                    <div class="icon">📋</div>
+                    <h2>{{ stats.consultations }}</h2>
+                    <p>{{ L.t(lg, 'stat_consultations') }}</p>
+                </a>
+            {% else %}
+                <a class="home-card" href="{{ base_url }}proprietaires">
+                    <div class="icon">👤</div>
+                    <h2>{{ stats.proprietaires }}</h2>
+                    <p>{{ L.t(lg, 'stat_proprietaires') }}</p>
+                </a>
+                <a class="home-card" href="{{ base_url }}animaux">
+                    <div class="icon">🐾</div>
+                    <h2>{{ stats.animaux }}</h2>
+                    <p>{{ L.t(lg, 'stat_animaux') }}</p>
+                </a>
+                <a class="home-card" href="{{ base_url }}consultations">
+                    <div class="icon">📋</div>
+                    <h2>{{ stats.consultations }}</h2>
+                    <p>{{ L.t(lg, 'stat_consultations') }}</p>
+                </a>
+            {% endif %}
         </div>
 
-        <p class="home-section-title">{{ L.t(lg, 'dernieres') }}</p>
-        {% if dernieresConsultations is empty %}
-            <p class="home-empty">{{ L.t(lg, 'aucune') }}</p>
-        {% else %}
-            <table class="home-table">
-                <thead>
-                    <tr>
-                        <th>{{ L.t(lg, 'date') }}</th>
-                        <th>{{ L.t(lg, 'animal') }}</th>
-                        <th>{{ L.t(lg, 'proprietaire') }}</th>
-                        <th>{{ L.t(lg, 'motif') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for consultation in dernieresConsultations %}
+        {% if not (session_user and session_user.role == 'secretaire') %}
+            <p class="home-section-title">{{ L.t(lg, 'dernieres') }}</p>
+            {% if dernieresConsultations is empty %}
+                <p class="home-empty">{{ L.t(lg, 'aucune') }}</p>
+            {% else %}
+                <table class="home-table">
+                    <thead>
                         <tr>
-                            <td>{{ consultation.date_consultation|date('d/m/Y H:i') }}</td>
-                            <td><a href="{{ base_url }}animaux/{{ consultation.animal_id }}">{{ consultation.animal_nom }}</a></td>
-                            <td>{{ consultation.proprietaire_nom }} {{ consultation.proprietaire_prenom }}</td>
-                            <td>{{ consultation.motif }}</td>
+                            <th>{{ L.t(lg, 'date') }}</th>
+                            <th>{{ L.t(lg, 'animal') }}</th>
+                            <th>{{ L.t(lg, 'proprietaire') }}</th>
+                            <th>{{ L.t(lg, 'motif') }}</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for consultation in dernieresConsultations %}
+                            <tr>
+                                <td>{{ consultation.date_consultation|date('d/m/Y H:i') }}</td>
+                                <td><a href="{{ base_url }}animaux/{{ consultation.animal_id }}">{{ consultation.animal_nom }}</a></td>
+                                <td>{{ consultation.proprietaire_nom }} {{ consultation.proprietaire_prenom }}</td>
+                                <td>{{ consultation.motif }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        {% endif %}
         {% endif %}
     </div>
 </div>

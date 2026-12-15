@@ -1,0 +1,83 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Planning vétérinaire — VetCare{% endblock %}
+
+{% block head %}
+{% include 'vetcare/_ui.twig' %}
+<style nonce="{{ csp_nonce }}">
+    main .jour-planning { margin-bottom: 1.75rem; }
+    main .jour-planning h2 { margin-top: 0; }
+    main .planning-nav { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Tableau de bord', 'url': base_url ~ 'veterinaire/tableau-bord'},
+        {'libelle': 'Planning', 'url': null}
+    ]} %}
+
+    <h1>Planning</h1>
+
+    <p class="muted">Du {{ debut|date('d/m/Y') }} au {{ fin|date('d/m/Y') }}</p>
+
+    <div class="planning-nav">
+        <a class="btn" href="{{ base_url }}veterinaire/planning?debut={{ debutPrecedent }}">Semaine précédente</a>
+        <a class="btn" href="{{ base_url }}veterinaire/planning?debut={{ debut|date('Y-m-d') }}">Aujourd'hui</a>
+        <a class="btn" href="{{ base_url }}veterinaire/planning?debut={{ debutSuivant }}">Semaine suivante</a>
+    </div>
+
+    {% if groupes is empty %}
+        <p>Aucun rendez-vous sur cette période.</p>
+    {% else %}
+        {% for jour, lignes in groupes %}
+            <div class="jour-planning">
+                <h2>{{ jour|date('d/m/Y') }}</h2>
+                <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Heure</th>
+                            <th>Animal</th>
+                            <th>Propriétaire</th>
+                            <th>Vétérinaire</th>
+                            <th>Motif</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in lignes %}
+                            <tr>
+                                <td>{{ c.date_consultation|date('H:i') }}</td>
+                                <td>{{ c.animal_nom }} ({{ c.animal_espece }})</td>
+                                <td>{{ c.proprietaire_nom }} {{ c.proprietaire_prenom }}</td>
+                                <td>
+                                    {% if c.veterinaire_nom %}
+                                        {{ c.veterinaire_nom }} {{ c.veterinaire_prenom }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>{{ c.motif ?: '—' }}</td>
+                                <td>{{ statuts[c.statut]|default(c.statut) }}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <a href="{{ base_url }}consultations/{{ c.id }}">Détails</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <a class="back-link" href="{{ base_url }}veterinaire/tableau-bord">Retour au tableau de bord</a>
+</div>
+{% endblock %}

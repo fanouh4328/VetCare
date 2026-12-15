@@ -508,7 +508,8 @@ class AnimalController
     private function consultationsFor(int $animalId): array
     {
         return $this->db->fetchAll(
-            'SELECT c.id, c.date_consultation, c.motif, c.diagnostic, c.traitement,'
+            'SELECT c.id, c.date_consultation, c.motif, c.symptomes, c.diagnostic, c.traitement,'
+            . ' c.remarque, c.rappel_date, c.statut,'
             . ' u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom'
             . ' FROM consultations c'
             . ' LEFT JOIN utilisateurs u ON u.id = c.utilisateur_id'

@@ -75,6 +75,26 @@ class RendezVousControllerTest extends TestCase
         $this->assertSame('Rendez-vous', $donnees['motif']);
         $this->assertSame(1, (int) $donnees['animal_id']);
         $this->assertSame(1, (int) $donnees['utilisateur_id']);
+        $this->assertSame('en_attente', $donnees['statut']);
+    }
+
+    public function testIndexFreesTheHourOfACancelledAppointment(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $jour = $this->jour;
+        $this->addConsultation($db, 1, 1, $jour . ' 09:30:00', 'Rendez-vous', 'annule');
+
+        $app = $this->createApp(['date' => $jour]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('consultations/rendez_vous', $this->callback(static function (array $data): bool {
+                return $data['creneauxLibres'] === 18
+                    && $data['creneaux'][3] === ['heure' => '09:30', 'libre' => true];
+            }));
+
+        $controller = new RendezVousController($app, $db, $this->mockSession(null));
+        $controller->index();
     }
 
     public function testReserverRefusesAnHourAlreadyTaken(): void

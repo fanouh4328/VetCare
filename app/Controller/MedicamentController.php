@@ -58,8 +58,22 @@ class MedicamentController
 
         $sql .= ' ORDER BY nom ASC, id ASC';
 
+        // Médicaments prescrits par le vétérinaire mais absents du stock :
+        // le secrétariat les ajoute à la liste des médicaments.
+        $aAjouter = $this->db->fetchAll(
+            'SELECT DISTINCT p.medicament_nom FROM prescriptions p'
+            . ' WHERE p.medicament_id IS NULL'
+            . ' AND NOT EXISTS ('
+            . '   SELECT 1 FROM medicaments m'
+            . '   WHERE m.deleted_at IS NULL AND LOWER(m.nom) = LOWER(p.medicament_nom)'
+            . ' )'
+            . ' ORDER BY p.medicament_nom ASC'
+        );
+
         $this->app->render('medicaments/index', [
             'medicaments' => $this->db->fetchAll($sql, $params),
+            'aAjouter' => $aAjouter,
+            'peutGererStock' => $this->peutGererStock(),
             'search' => $search,
             'alerteBas' => $alerteBas,
             'csrfToken' => $this->newCsrfToken(),
@@ -72,8 +86,16 @@ class MedicamentController
      */
     public function create(): void
     {
+        if (!$this->peutGererStock()) {
+            $this->app->halt(403, 'Action réservée au secrétariat.');
+            return;
+        }
+
+        $query = $this->app->request()->query->getData();
+        $nom = trim((string) ($query['nom'] ?? ''));
+
         $this->renderForm('medicaments/create', [
-            'nom' => '',
+            'nom' => $nom,
             'description' => '',
             'quantite' => '0',
             'seuil_alerte' => '0',
@@ -86,6 +108,11 @@ class MedicamentController
      */
     public function store(): void
     {
+        if (!$this->peutGererStock()) {
+            $this->app->halt(403, 'Action réservée au secrétariat.');
+            return;
+        }
+
         $data = $this->app->request()->data;
 
         if (!$this->csrfIsValid($data->csrf_token ?? null)) {
@@ -141,6 +168,11 @@ class MedicamentController
      */
     public function edit($id): void
     {
+        if (!$this->peutGererStock()) {
+            $this->app->halt(403, 'Action réservée au secrétariat.');
+            return;
+        }
+
         $medicament = $this->trouverActif((int) $id);
 
         if ($medicament === null) {
@@ -158,6 +190,11 @@ class MedicamentController
      */
     public function update($id): void
     {
+        if (!$this->peutGererStock()) {
+            $this->app->halt(403, 'Action réservée au secrétariat.');
+            return;
+        }
+
         $medicamentId = (int) $id;
         $data = $this->app->request()->data;
 
@@ -220,6 +257,11 @@ class MedicamentController
      */
     public function destroy($id): void
     {
+        if (!$this->peutGererStock()) {
+            $this->app->halt(403, 'Action réservée au secrétariat.');
+            return;
+        }
+
         $medicamentId = (int) $id;
         $data = $this->app->request()->data;
 
@@ -360,6 +402,11 @@ class MedicamentController
      */
     public function ajouterMouvement($id): void
     {
+        if (!$this->peutGererStock()) {
+            $this->app->halt(403, 'Action réservée au secrétariat.');
+            return;
+        }
+
         $medicamentId = (int) $id;
         $data = $this->app->request()->data;
 
@@ -485,6 +532,7 @@ class MedicamentController
                 [$medicamentId]
             ),
             'error' => $error,
+            'peutGererStock' => $this->peutGererStock(),
             'csrfToken' => $this->newCsrfToken(),
             'flash' => $this->consumeFlash(),
         ]);
@@ -656,5 +704,29 @@ class MedicamentController
         }
 
         return in_array($utilisateur['role'], ['admin', 'administrateur'], true);
+    }
+
+    private function roleUtilisateur(): string
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur) || !isset($utilisateur['role'])) {
+            return '';
+        }
+
+        return strtolower(trim((string) $utilisateur['role']));
+    }
+
+    /**
+     * Le secrétariat (et l'administrateur) gère le stock de médicaments.
+     * Le vétérinaire consulte la liste mais n'ajoute pas de stock.
+     */
+    private function peutGererStock(): bool
+    {
+        return in_array(
+            $this->roleUtilisateur(),
+            ['secretaire', 'gestionnaire', 'admin', 'administrateur'],
+            true
+        );
     }
 }

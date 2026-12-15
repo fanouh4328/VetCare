@@ -80,10 +80,14 @@ trait VetCareDatabase
                 utilisateur_id INTEGER NOT NULL,
                 date_consultation TEXT NOT NULL,
                 motif TEXT NOT NULL,
+                symptomes TEXT,
                 diagnostic TEXT,
                 traitement TEXT,
                 notes TEXT,
+                remarque TEXT,
+                rappel_date TEXT,
                 prix REAL NOT NULL DEFAULT 0,
+                statut TEXT NOT NULL DEFAULT \'en_attente\',
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -125,6 +129,36 @@ trait VetCareDatabase
         );
 
         $db->exec(
+            'CREATE TABLE rendez_vous (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                animal_id INTEGER NOT NULL,
+                proprietaire_id INTEGER NOT NULL,
+                veterinaire_id INTEGER,
+                date_rdv TEXT NOT NULL,
+                statut TEXT NOT NULL DEFAULT \'demande\',
+                motif TEXT,
+                notes TEXT,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE prescriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                consultation_id INTEGER NOT NULL,
+                medicament_id INTEGER,
+                medicament_nom TEXT NOT NULL,
+                dosage TEXT NOT NULL,
+                frequence TEXT NOT NULL,
+                duree TEXT NOT NULL,
+                quantite INTEGER NOT NULL DEFAULT 1,
+                valide INTEGER NOT NULL DEFAULT 0,
+                utilisateur_id INTEGER,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
             'CREATE TABLE factures (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 numero TEXT NOT NULL UNIQUE,
@@ -133,6 +167,7 @@ trait VetCareDatabase
                 date_facture TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 total REAL NOT NULL DEFAULT 0,
                 statut TEXT NOT NULL DEFAULT \'brouillon\',
+                mode_paiement TEXT NOT NULL DEFAULT \'especes\',
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -145,6 +180,18 @@ trait VetCareDatabase
                 quantite INTEGER NOT NULL DEFAULT 1,
                 prix_unitaire REAL NOT NULL DEFAULT 0,
                 total REAL NOT NULL DEFAULT 0,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+
+        $db->exec(
+            'CREATE TABLE paiements (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                facture_id INTEGER NOT NULL,
+                montant REAL NOT NULL DEFAULT 0,
+                date_paiement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                mode_paiement TEXT NOT NULL DEFAULT \'especes\',
+                utilisateur_id INTEGER,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -245,12 +292,13 @@ trait VetCareDatabase
         int $animalId = 1,
         int $utilisateurId = 1,
         string $date = '2026-12-01 09:00:00',
-        string $motif = 'Vaccination'
+        string $motif = 'Vaccination',
+        string $statut = 'en_attente'
     ): void {
         $db->runQuery(
-            'INSERT INTO consultations (animal_id, utilisateur_id, date_consultation, motif)
-             VALUES (?, ?, ?, ?)',
-            [$animalId, $utilisateurId, $date, $motif]
+            'INSERT INTO consultations (animal_id, utilisateur_id, date_consultation, motif, statut)
+             VALUES (?, ?, ?, ?, ?)',
+            [$animalId, $utilisateurId, $date, $motif, $statut]
         );
     }
 }

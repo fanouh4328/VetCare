@@ -9,7 +9,8 @@ INSERT INTO utilisateurs
 (nom, prenom, email, mot_de_passe, role)
 VALUES
 ('Rakoto', 'Jean', 'jean.veto@vetcare.test', '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2', 'veterinaire'),
-('Rabe', 'Marie', 'marie.admin@vetcare.test', '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2', 'admin');
+('Rabe', 'Marie', 'marie.admin@vetcare.test', '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2', 'admin'),
+('Secretaire', 'Demo', 'secretaire@vetcare.test', '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2', 'secretaire');
 
 -- 2. PROPRIETAIRES
 

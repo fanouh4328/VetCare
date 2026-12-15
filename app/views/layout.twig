@@ -257,19 +257,35 @@
                 <a class="onglet" href="{{ base_url }}" data-cible="{{ base_url|trim('/', 'right') }}">{{ t.accueil }}</a>
 
                 {% if session_user %}
-                    {% if session_user.role in ['veterinaire', 'gestionnaire', 'admin', 'administrateur'] %}
-                        <a class="onglet" href="{{ base_url }}proprietaires" data-cible="{{ base_url }}proprietaires">{{ t.proprietaires }}</a>
+                    {% if session_user.role == 'secretaire' %}
+                        <a class="onglet" href="{{ base_url }}secretaire/tableau-bord" data-cible="{{ base_url }}secretaire/tableau-bord">{{ t.tableau }}</a>
+                        <a class="onglet" href="{{ base_url }}consultations/suivi-rendez-vous" data-cible="{{ base_url }}consultations/suivi-rendez-vous">Rendez-vous</a>
+                        <a class="onglet" href="{{ base_url }}secretaire/clients" data-cible="{{ base_url }}secretaire/clients">Clients</a>
                         <a class="onglet" href="{{ base_url }}animaux" data-cible="{{ base_url }}animaux">{{ t.animaux }}</a>
-                        <a class="onglet" href="{{ base_url }}consultations" data-cible="{{ base_url }}consultations">{{ t.consultations }}</a>
+                        <a class="onglet" href="{{ base_url }}factures" data-cible="{{ base_url }}factures">Factures</a>
+                        <a class="onglet" href="{{ base_url }}paiements" data-cible="{{ base_url }}paiements">Paiements</a>
                         <a class="onglet" href="{{ base_url }}medicaments" data-cible="{{ base_url }}medicaments">{{ t.medicaments }}</a>
-                        <a class="onglet" href="{{ base_url }}corbeille" data-cible="{{ base_url }}corbeille">{{ t.corbeille }}</a>
-                    {% endif %}
-
-                    {% if session_user.role in ['admin', 'administrateur'] %}
-                        <span class="onglet-sep" aria-hidden="true"></span>
+                        <a class="onglet" href="{{ base_url }}stock/mouvements" data-cible="{{ base_url }}stock/mouvements">Stock</a>
+                    {% elseif session_user.role in ['veterinaire', 'gestionnaire'] %}
+                        <a class="onglet" href="{{ base_url }}veterinaire/tableau-bord" data-cible="{{ base_url }}veterinaire/tableau-bord">{{ t.tableau }}</a>
+                        <a class="onglet" href="{{ base_url }}veterinaire/planning" data-cible="{{ base_url }}veterinaire/planning">Planning</a>
+                        <a class="onglet" href="{{ base_url }}consultations/suivi-rendez-vous" data-cible="{{ base_url }}consultations/suivi-rendez-vous">Rendez-vous</a>
+                        <a class="onglet" href="{{ base_url }}consultations" data-cible="{{ base_url }}consultations">{{ t.consultations }}</a>
+                        <a class="onglet" href="{{ base_url }}animaux" data-cible="{{ base_url }}animaux">{{ t.animaux }}</a>
+                        <a class="onglet" href="{{ base_url }}proprietaires" data-cible="{{ base_url }}proprietaires">{{ t.proprietaires }}</a>
+                        <a class="onglet" href="{{ base_url }}medicaments" data-cible="{{ base_url }}medicaments">{{ t.medicaments }}</a>
+                    {% elseif session_user.role in ['admin', 'administrateur'] %}
                         <a class="onglet" href="{{ base_url }}admin/tableau-bord" data-cible="{{ base_url }}admin/tableau-bord">{{ t.tableau }}</a>
                         <a class="onglet" href="{{ base_url }}admin/comptes" data-cible="{{ base_url }}admin/comptes">{{ t.administration }}</a>
                         <a class="onglet" href="{{ base_url }}admin/journal" data-cible="{{ base_url }}admin/journal">{{ t.journal }}</a>
+                        <a class="onglet" href="{{ base_url }}corbeille" data-cible="{{ base_url }}corbeille">{{ t.corbeille }}</a>
+                        <a class="onglet" href="{{ base_url }}consultations" data-cible="{{ base_url }}consultations">{{ t.consultations }}</a>
+                        <a class="onglet" href="{{ base_url }}animaux" data-cible="{{ base_url }}animaux">{{ t.animaux }}</a>
+                        <a class="onglet" href="{{ base_url }}secretaire/clients" data-cible="{{ base_url }}secretaire/clients">Clients</a>
+                        <a class="onglet" href="{{ base_url }}factures" data-cible="{{ base_url }}factures">Factures</a>
+                        <a class="onglet" href="{{ base_url }}paiements" data-cible="{{ base_url }}paiements">Paiements</a>
+                        <a class="onglet" href="{{ base_url }}medicaments" data-cible="{{ base_url }}medicaments">{{ t.medicaments }}</a>
+                        <a class="onglet" href="{{ base_url }}stock/mouvements" data-cible="{{ base_url }}stock/mouvements">Stock</a>
                     {% endif %}
                 {% endif %}
             </nav>

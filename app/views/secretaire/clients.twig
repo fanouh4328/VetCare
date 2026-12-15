@@ -1,0 +1,141 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients — Secrétariat — VetCare{% endblock %}
+
+{% block head %}
+    {% include 'vetcare/_ui.twig' %}
+    <style nonce="{{ csp_nonce }}">
+        main .badge-fidele,
+        main .badge-paye,
+        main .badge-impaye {
+            display: inline-block;
+            margin-left: 0.35rem;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+        main .badge-fidele {
+            background: rgba(139, 90, 60, 0.16);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+        main .badge-paye {
+            background: rgba(47, 125, 79, 0.16);
+            border: 1px solid #2f7d4f;
+            color: #2f6b46;
+        }
+        main .badge-impaye {
+            background: rgba(181, 56, 74, 0.16);
+            border: 1px solid #b5384a;
+            color: #a33a3a;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Tableau de bord', 'url': base_url ~ 'secretaire/tableau-bord'},
+        {'libelle': 'Clients', 'url': null}
+    ]} %}
+
+    <h1>Clients</h1>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{{ base_url }}proprietaires/create">Ajouter un propriétaire</a>
+        <a class="btn" href="{{ base_url }}animaux/create">Ajouter un animal</a>
+        <a class="btn" href="{{ base_url }}consultations/rendez-vous">Prendre un rendez-vous</a>
+        <a class="btn" href="{{ base_url }}paiements">Historique des paiements</a>
+    </div>
+
+    <form class="search-form" method="GET" action="{{ base_url }}secretaire/clients">
+        <label for="q">Rechercher un client (nom, téléphone, email)</label>
+        <input type="search" id="q" name="q" value="{{ recherche }}" placeholder="Nom, téléphone ou email">
+        <label for="statut">Situation de paiement</label>
+        <select id="statut" name="statut">
+            <option value="tous" {% if statut == 'tous' %}selected{% endif %}>Tous les clients</option>
+            <option value="paye" {% if statut == 'paye' %}selected{% endif %}>Clients à jour</option>
+            <option value="impaye" {% if statut == 'impaye' %}selected{% endif %}>Clients avec impayés</option>
+        </select>
+        <button type="submit">Rechercher</button>
+        {% if recherche or statut != 'tous' %}
+            <a href="{{ base_url }}secretaire/clients">Réinitialiser</a>
+        {% endif %}
+    </form>
+
+    {% if clients is empty %}
+        {% if recherche or statut != 'tous' %}
+            <p>Aucun client trouvé pour cette recherche.</p>
+        {% else %}
+            <p>Aucun client enregistré.</p>
+        {% endif %}
+    {% else %}
+        <p class="result-count">{{ clients|length }} client{% if clients|length > 1 %}s{% endif %}</p>
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>Téléphone</th>
+                    <th>Email</th>
+                    <th>Animaux</th>
+                    <th>Visites</th>
+                    <th>Factures</th>
+                    <th>Payé</th>
+                    <th>Reste</th>
+                    <th>Situation</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                    {% set reste = client.reste_a_payer|default(0) %}
+                    <tr>
+                        <td>
+                            {{ client.nom }}
+                            {% if client.nb_visites >= 3 or client.nb_factures >= 3 %}
+                                <span class="badge-fidele">Client fidèle</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ client.prenom }}</td>
+                        <td>{{ client.telephone ?: '—' }}</td>
+                        <td>{{ client.email ?: '—' }}</td>
+                        <td>
+                            {% if client.nb_animaux > 0 %}
+                                {{ client.nb_animaux }} — {{ client.animaux_noms }}
+                            {% else %}
+                                <span class="muted">Aucun animal</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ client.nb_visites }}</td>
+                        <td>{{ client.nb_factures }}</td>
+                        <td>{{ client.total_paye|default(0)|number_format(2, ',', ' ') }} Ar</td>
+                        <td>{{ reste|number_format(2, ',', ' ') }} Ar</td>
+                        <td>
+                            {% if client.nb_factures == 0 %}
+                                <span class="muted">Aucune facture</span>
+                            {% elseif reste > 0.001 %}
+                                <span class="badge-impaye">Impayé</span>
+                            {% else %}
+                                <span class="badge-paye">À jour</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a href="{{ base_url }}proprietaires/{{ client.id }}">Détails</a>
+                                <a href="{{ base_url }}proprietaires/{{ client.id }}/edit">Modifier</a>
+                                <a href="{{ base_url }}paiements?proprietaire_id={{ client.id }}">Historique</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

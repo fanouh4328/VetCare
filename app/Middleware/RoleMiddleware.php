@@ -40,9 +40,28 @@ class RoleMiddleware
         }
 
         // Le rôle est valide mais insuffisant : on refuse explicitement.
-        $this->app->halt(403, 'Accès non autorisé.');
+        $this->refuserAcces();
 
         return false;
+    }
+
+    /**
+     * Rôle enregistré en session, sans correspondance (ex. « veterinaire »).
+     */
+    protected function roleBrut(): string
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        if (!is_array($utilisateur)) {
+            return '';
+        }
+
+        return strtolower(trim((string) ($utilisateur['role'] ?? '')));
+    }
+
+    protected function refuserAcces(): void
+    {
+        $this->app->halt(403, 'Accès non autorisé.');
     }
 
     private function normalizeRole(string $role): string

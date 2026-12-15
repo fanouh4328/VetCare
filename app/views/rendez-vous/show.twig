@@ -1,0 +1,76 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Rendez-vous — VetCare{% endblock %}
+
+{% block head %}{% include 'vetcare/_ui.twig' %}{% endblock %}
+
+{% block body %}
+<div class="card">
+    {% include 'vetcare/_flash.twig' %}
+    {% include 'vetcare/_ariane.twig' with {'fil': [
+        {'libelle': 'Accueil', 'url': base_url},
+        {'libelle': 'Rendez-vous', 'url': base_url ~ 'rendez-vous'},
+        {'libelle': 'Détail', 'url': null}
+    ]} %}
+
+    <h1>Rendez-vous</h1>
+
+    <dl>
+        <dt>Date</dt>
+        <dd>{{ rdv.date_rdv|date('d/m/Y H:i') }}</dd>
+
+        <dt>Animal</dt>
+        <dd>{{ rdv.animal_nom }} ({{ rdv.animal_espece }})</dd>
+
+        <dt>Propriétaire</dt>
+        <dd>{{ rdv.proprietaire_nom }} {{ rdv.proprietaire_prenom }}</dd>
+
+        <dt>Vétérinaire</dt>
+        <dd>
+            {% if rdv.veterinaire_nom %}
+                {{ rdv.veterinaire_nom }} {{ rdv.veterinaire_prenom }}
+            {% else %}
+                —
+            {% endif %}
+        </dd>
+
+        <dt>Statut</dt>
+        <dd>{{ rdv.statut }}</dd>
+
+        <dt>Motif</dt>
+        <dd>{{ rdv.motif ?: '—' }}</dd>
+
+        <dt>Notes</dt>
+        <dd>{{ rdv.notes ?: '—' }}</dd>
+    </dl>
+
+    <div class="page-actions">
+        <a href="{{ base_url }}rendez-vous/{{ rdv.id }}/edit">Modifier</a>
+
+        <form method="POST" action="{{ base_url }}rendez-vous/{{ rdv.id }}/statut" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <input type="hidden" name="statut" value="confirme">
+            <button type="submit">Confirmer</button>
+        </form>
+
+        <form method="POST" action="{{ base_url }}rendez-vous/{{ rdv.id }}/statut" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <input type="hidden" name="statut" value="termine">
+            <button type="submit">Terminer</button>
+        </form>
+
+        <form method="POST" action="{{ base_url }}rendez-vous/{{ rdv.id }}/statut" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <input type="hidden" name="statut" value="annule">
+            <button type="submit">Annuler</button>
+        </form>
+
+        <form method="POST" action="{{ base_url }}rendez-vous/{{ rdv.id }}/delete" data-confirm="Supprimer ce rendez-vous ?" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <button type="submit" class="danger">Supprimer</button>
+        </form>
+    </div>
+
+    <a class="back-link" href="{{ base_url }}rendez-vous">Retour à la liste</a>
+</div>
+{% endblock %}

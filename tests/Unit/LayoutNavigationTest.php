@@ -37,4 +37,23 @@ class LayoutNavigationTest extends TestCase
         $this->assertStringContainsString("est-actif", $layout);
         $this->assertStringContainsString('aria-current', $layout);
     }
+
+    public function testNavigationIsSpecificToVeterinaireAndSecretaire(): void
+    {
+        $layout = $this->layout();
+
+        $this->assertStringContainsString('secretaire/clients', $layout);
+        $this->assertStringContainsString('stock/mouvements', $layout);
+        $this->assertStringContainsString('veterinaire/planning', $layout);
+
+        $welcome = file_get_contents(dirname(__DIR__, 2) . '/app/views/welcome.twig');
+        $this->assertNotFalse($welcome);
+        $this->assertStringContainsString("session_user.role == 'secretaire'", $welcome);
+        $this->assertStringContainsString("session_user.role in ['veterinaire', 'gestionnaire']", $welcome);
+        $this->assertStringContainsString('admin/journal', $layout);
+        $this->assertStringContainsString('medicaments', $layout);
+        $this->assertStringContainsString('admin/comptes', $welcome);
+        $this->assertStringContainsString('corbeille', $welcome);
+        $this->assertStringContainsString('medicaments', $welcome);
+    }
 }

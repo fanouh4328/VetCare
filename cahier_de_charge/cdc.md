@@ -1,588 +1,676 @@
-# CAHIER DES CHARGES
-## Application web de gestion d'une clinique vétérinaire — VetCare
+# CAHIER DES CHARGES — VETCARE
+## Application web de gestion d’une clinique vétérinaire
 
-**Établissement :** ITUniversity  
-**Année :** 2026  
-**Période :** Décembre 2026  
-**Organisation :** Travail en binôme
-
-**Membres du binôme :**
-- RAJAONARIVELO Mihantsa — ETU4252
-- RAKOTOARISOA Fanouellah — ETU4328
-
-**Nom du projet :** VetCare  
-**Domaine :** Gestion d'une clinique vétérinaire
-
----
-
-# 1. Contexte et objectifs
+# 1. Présentation générale du projet
 
 ## 1.1. Contexte
 
-Une clinique vétérinaire doit gérer quotidiennement les informations relatives à ses clients, aux animaux qu'ils possèdent et aux consultations réalisées par les vétérinaires.
+La gestion d’une clinique vétérinaire nécessite le suivi de plusieurs activités : la gestion des propriétaires et de leurs animaux, la prise de rendez-vous, les consultations, les traitements, les médicaments, les stocks ainsi que la facturation.
 
-La gestion manuelle de ces informations peut entraîner des pertes de données, des difficultés de recherche et un suivi insuffisant de l'historique médical des animaux.
+Lorsque ces informations sont gérées manuellement ou dans plusieurs outils différents, leur suivi peut devenir compliqué et entraîner des erreurs ou des pertes de temps.
 
-Pour répondre à ces besoins, notre binôme propose de développer **VetCare**, une application web destinée à faciliter la gestion administrative et le suivi des activités d'une clinique vétérinaire.
+Le projet VetCare consiste à développer une application web permettant de centraliser et de faciliter la gestion des activités d’une clinique vétérinaire.
+
+L’application propose deux espaces complémentaires :
+- Un espace public destiné aux visiteurs et aux propriétaires d’animaux.
+- Un espace professionnel réservé au personnel de la clinique.
 
 ## 1.2. Objectif général
 
-Développer une application web permettant de centraliser et de gérer les informations de la clinique vétérinaire, notamment les propriétaires, les animaux et les consultations.
+L’objectif principal de VetCare est de moderniser et de simplifier la gestion d’une clinique vétérinaire grâce à une application web centralisée, accessible et sécurisée.
 
 ## 1.3. Objectifs spécifiques
 
-L'application devra permettre de :
+L’application doit permettre de :
+- Présenter la clinique, ses services et son équipe vétérinaire.
+- Permettre aux visiteurs de prendre un rendez-vous en ligne.
+- Permettre aux propriétaires de consulter les informations de leur rendez-vous.
+- Gérer les propriétaires et leurs animaux.
+- Organiser les rendez-vous selon les disponibilités des vétérinaires.
+- Enregistrer et suivre les consultations vétérinaires.
+- Gérer les traitements, les prescriptions et les médicaments.
+- Suivre les mouvements et les quantités de stock.
+- Établir les factures et enregistrer les paiements.
+- Fournir des tableaux de bord adaptés aux différents utilisateurs.
+- Garantir la sécurité et la confidentialité des données.
 
-- Gérer les comptes utilisateurs et leurs droits d'accès.
-- Enregistrer et gérer les propriétaires des animaux.
-- Enregistrer et gérer les animaux.
-- Associer chaque animal à son propriétaire.
-- Enregistrer les consultations vétérinaires.
-- Consulter l'historique médical des animaux.
-- Rechercher, trier et filtrer les informations.
-- Visualiser les principales activités de la clinique à travers un tableau de bord.
-- Sécuriser l'accès aux informations.
+# 2. Organisation du projet
 
----
+## 2.1. Organisation générale
 
-# 2. Organisation et technologies
+Le projet VetCare est réalisé dans le cadre d'un travail en binôme.
 
-## 2.1. Organisation du travail
+Les deux membres participent à la conception, au développement, à l'intégration, aux tests et à la documentation de l'application.
 
-Le projet est réalisé en binôme. Les deux membres participent à la recherche, à la conception, au développement, aux tests et à la démonstration.
+Le développement suit une approche progressive afin de garantir la cohérence entre les différents modules.
 
-Chaque membre doit être capable d'expliquer le fonctionnement général de l'application, y compris les parties développées par son binôme.
+Les principales étapes sont :
+- Analyse des besoins d'une clinique vétérinaire.
+- Définition des fonctionnalités attendues.
+- Conception de la structure de l'application et de la base de données.
+- Développement de l'interface publique et de l'espace professionnel.
+- Intégration des différents modules.
+- Réalisation des tests fonctionnels et techniques.
+- Correction des erreurs et amélioration de l'application.
+- Préparation de la documentation et de la démonstration finale.
 
-Le code source est partagé à travers un dépôt Git afin de faciliter la collaboration et le suivi des modifications.
+Le code source est géré à l'aide de Git et partagé sur GitHub afin d'assurer le suivi des modifications et de faciliter la collaboration.
 
-## 2.2. Technologies utilisées
+## 2.2. Organisation de l'application
 
-| Technologie | Utilisation |
-|---|---|
-| PHP 8 | Développement côté serveur |
-| FlightPHP | Gestion des routes et du fonctionnement de l'application |
-| SQLite | Stockage des données |
-| Twig | Création des interfaces |
-| Composer | Gestion des dépendances PHP |
-| PHPUnit | Tests automatisés |
-| PHPStan | Analyse statique du code |
-| Git / GitHub | Gestion des versions et collaboration |
+VetCare est une application web unique composée de deux espaces :
 
-## 2.3. Justification des choix techniques
+**Espace public :**
+- Accessible sans authentification.
+- Destiné aux visiteurs et aux propriétaires d'animaux.
+- Permet de découvrir la clinique et d'effectuer certaines démarches en ligne.
 
-PHP permet de développer la logique métier côté serveur. FlightPHP fournit une structure légère pour gérer les routes et les contrôleurs. SQLite est adapté au stockage des données d'une petite application, sans nécessiter un serveur de base de données séparé.
+**Espace professionnel :**
+- Accessible après authentification.
+- Réservé au personnel autorisé.
+- Propose des fonctionnalités selon le rôle de chaque utilisateur.
 
-Twig permet de séparer les vues de la logique applicative. Composer facilite la gestion des bibliothèques utilisées. PHPUnit et PHPStan contribuent respectivement à vérifier le comportement et la qualité du code.
+# 3. Acteurs et rôles de l'application
 
----
+L'application distingue quatre catégories d'acteurs.
 
-# 3. Acteurs et gestion des rôles
+## 3.1. Visiteur
 
-L'application prévoit quatre rôles.
+Le visiteur est une personne qui consulte le site public sans disposer d'un compte professionnel.
 
-| Rôle | Description |
-|---|---|
-| Visiteur | Personne qui n'est pas encore connectée. |
-| Utilisateur | Employé autorisé à consulter et à saisir certaines informations. |
-| Gestionnaire | Responsable de la gestion quotidienne de la clinique. |
-| Administrateur | Responsable des comptes utilisateurs et des droits d'accès. |
+Il peut :
+- Consulter la page d'accueil.
+- Découvrir la présentation de la clinique.
+- Consulter les services proposés.
+- Découvrir les vétérinaires et leurs spécialités.
+- Consulter les horaires de travail de chaque vétérinaire.
+- Consulter les informations de contact et la localisation de la clinique.
+- Prendre un rendez-vous en ligne.
+- Consulter l'état de son rendez-vous à l'aide d'une référence et de son numéro de téléphone.
+- Annuler un rendez-vous selon les conditions définies.
 
-## 3.1. Matrice prévisionnelle des droits
+## 3.2. Vétérinaire
 
-| Fonctionnalités | Visiteur | Utilisateur | Gestionnaire | Administrateur |
-|---|---:|---:|---:|---:|
-| Consulter la page de connexion | Oui | Oui | Oui | Oui |
-| Se connecter | Oui | Oui | Oui | Oui |
-| Consulter les propriétaires | Non | Oui | Oui | Oui |
-| Ajouter un propriétaire | Non | Selon autorisation | Oui | Oui |
-| Modifier un propriétaire | Non | Selon autorisation | Oui | Oui |
-| Supprimer un propriétaire | Non | Non | Oui | Oui |
-| Consulter les animaux | Non | Oui | Oui | Oui |
-| Ajouter un animal | Non | Selon autorisation | Oui | Oui |
-| Modifier un animal | Non | Selon autorisation | Oui | Oui |
-| Supprimer un animal | Non | Non | Oui | Oui |
-| Consulter les consultations | Non | Oui | Oui | Oui |
-| Enregistrer une consultation | Non | Selon autorisation | Oui | Oui |
-| Gérer les comptes utilisateurs | Non | Non | Non | Oui |
-| Gérer les rôles | Non | Non | Non | Oui |
-| Consulter le tableau de bord | Non | Selon autorisation | Oui | Oui |
+Le vétérinaire est responsable du suivi médical des animaux.
 
-**Remarque :** cette matrice constitue une proposition fonctionnelle. Les droits définitifs devront être vérifiés et appliqués dans les routes et les contrôleurs côté serveur.
+Il peut :
+- Consulter son tableau de bord personnel.
+- Consulter son planning de rendez-vous.
+- Visualiser les rendez-vous du jour et à venir.
+- Consulter les informations des propriétaires et des animaux.
+- Signaler l'arrivée d'un animal.
+- Consulter l'historique médical d'un animal.
+- Effectuer une consultation.
+- Enregistrer les symptômes observés.
+- Établir un diagnostic.
+- Définir un traitement.
+- Ajouter des prescriptions.
+- Enregistrer les observations médicales.
+- Terminer une consultation.
+- Modifier le statut du rendez-vous en « Terminé » lorsque la consultation est achevée.
+- Signaler l'absence d'un patient.
 
----
+Le vétérinaire peut également consulter ses informations professionnelles et ses horaires de travail.
 
-# 4. Fonctionnalités attendues
+## 3.3. Secrétaire
 
-## 4.1. Authentification
+Le secrétaire assure l'organisation administrative et l'accueil des clients.
 
-L'application doit permettre aux utilisateurs de :
+Il peut :
+- Consulter son tableau de bord.
+- Gérer les propriétaires.
+- Gérer les animaux.
+- Consulter et organiser les rendez-vous.
+- Enregistrer l'arrivée des patients.
+- Confirmer ou annuler les rendez-vous selon les règles de gestion.
+- Consulter les informations des consultations.
+- Gérer les médicaments et les produits disponibles.
+- Suivre les entrées et les sorties de stock.
+- Établir les factures.
+- Ajouter plusieurs lignes à une facture.
+- Enregistrer les paiements.
+- Consulter les factures et les reçus.
+- Imprimer les factures et les reçus.
 
-- Créer un compte selon les autorisations définies.
-- Se connecter avec une adresse e-mail et un mot de passe.
-- Se déconnecter.
-- Modifier leur mot de passe.
-- Accéder uniquement aux fonctionnalités autorisées.
+Le secrétaire ne peut pas modifier librement un diagnostic ou un traitement médical sans validation du vétérinaire concerné.
 
-Les mots de passe ne doivent jamais être enregistrés en clair. L'application utilise des fonctions de hachage adaptées, comme `password_hash()` et de vérification comme `password_verify()` en PHP.
+## 3.4. Administrateur
 
-La gestion des sessions permet de conserver l'identité de l'utilisateur connecté.
+L'administrateur assure la gestion générale et la supervision de l'application.
 
-**Source :** documentation PHP et recommandations OWASP sur le stockage des mots de passe.
+Il peut :
+- Accéder à son tableau de bord.
+- Créer et gérer les comptes du personnel.
+- Modifier les informations des utilisateurs.
+- Attribuer les rôles et les permissions.
+- Superviser les activités de la clinique.
+- Consulter les statistiques générales.
+- Consulter l'historique des opérations.
+- Gérer les paramètres généraux de l'application.
+- Superviser les différents modules.
 
-## 4.2. Autorisation
+# 4. Description des fonctionnalités
 
-Chaque utilisateur dispose d'un rôle déterminant les fonctionnalités auxquelles il peut accéder.
+## 4.1. Accueil et présentation de la clinique
 
-Les vérifications d'autorisation doivent être réalisées côté serveur, et pas uniquement en masquant les boutons dans l'interface.
+La partie publique doit proposer une interface claire et accessible.
 
-L'application doit empêcher un utilisateur non autorisé d'accéder directement à une page ou d'exécuter une action protégée.
+Elle comprend :
+- Une page d'accueil présentant VetCare.
+- Une présentation de la clinique.
+- Une section consacrée aux services vétérinaires.
+- Une section présentant les vétérinaires.
+- Les spécialités de chaque vétérinaire.
+- Les jours et horaires de disponibilité.
+- Une section de contact.
+- Les coordonnées et la localisation de la clinique.
+- Un bouton permettant d'accéder à l'espace professionnel.
+- Un bouton permettant de prendre un rendez-vous.
 
-## 4.3. Gestion des propriétaires
+## 4.2. Prise de rendez-vous en ligne
 
-La gestion des propriétaires constitue une fonctionnalité principale de l'application.
+Le visiteur doit pouvoir prendre un rendez-vous sans créer de compte professionnel.
 
-Elle doit permettre de :
+Le formulaire de réservation doit contenir :
 
-- Afficher la liste des propriétaires.
-- Ajouter un nouveau propriétaire.
-- Consulter les informations détaillées d'un propriétaire.
-- Modifier ses informations.
-- Supprimer un propriétaire selon les règles de gestion.
-- Consulter les animaux associés à un propriétaire.
-
-Informations principales :
-
-- Identifiant.
+**Informations du propriétaire :**
 - Nom.
 - Prénom.
-- Téléphone.
+- Numéro de téléphone.
 - Adresse.
-- Adresse e-mail, si disponible.
-- Date de création de l'enregistrement.
+- Adresse e-mail facultative.
 
-## 4.4. Gestion des animaux
+**Informations de l'animal :**
+- Nom.
+- Espèce.
+- Race.
+- Sexe.
+- Date de naissance ou âge.
+- Motif du rendez-vous.
 
-L'application doit permettre de gérer les animaux enregistrés dans la clinique.
+**Informations du rendez-vous :**
+- Vétérinaire souhaité.
+- Date souhaitée.
+- Heure disponible.
 
-Fonctionnalités :
+Le visiteur doit pouvoir choisir un vétérinaire précis ou sélectionner une option permettant de laisser la clinique choisir le vétérinaire disponible, si cette option est proposée.
 
-- Afficher la liste des animaux.
+Le système doit :
+- Vérifier les disponibilités du vétérinaire sélectionné.
+- Respecter les horaires de travail de chaque vétérinaire.
+- Empêcher la réservation de deux rendez-vous sur le même créneau.
+- Générer une référence unique pour chaque demande de rendez-vous.
+- Enregistrer la demande dans la base de données.
+- Informer le visiteur de la réception de sa demande.
+
+Une demande reçue ne signifie pas automatiquement que le rendez-vous est confirmé.
+
+Le statut du rendez-vous doit permettre de distinguer une demande en attente d'un rendez-vous confirmé.
+
+## 4.3. Consultation et annulation d'un rendez-vous
+
+Le propriétaire doit pouvoir consulter son rendez-vous en renseignant :
+- Sa référence de réservation.
+- Son numéro de téléphone.
+
+Le système doit afficher les informations essentielles du rendez-vous et son statut.
+
+Concernant l'annulation :
+- Le propriétaire peut annuler son rendez-vous en ligne lorsqu'il reste au moins 24 heures avant l'heure prévue.
+- Si le délai est inférieur à 24 heures, il doit contacter directement la clinique.
+- L'annulation doit être enregistrée dans le système.
+
+## 4.4. Gestion des propriétaires
+
+Le module de gestion des propriétaires permet de :
+- Ajouter un propriétaire.
+- Consulter la liste des propriétaires.
+- Modifier les informations d'un propriétaire.
+- Consulter les détails d'un propriétaire.
+- Rechercher un propriétaire.
+- Filtrer et trier les résultats.
+- Consulter les animaux associés à un propriétaire.
+- Consulter l'historique de ses rendez-vous.
+
+## 4.5. Gestion des animaux
+
+Le module de gestion des animaux permet de :
 - Ajouter un animal.
-- Consulter sa fiche détaillée.
-- Modifier ses informations.
-- Supprimer un animal selon les règles de gestion.
-- Associer un animal à un propriétaire.
-- Consulter son historique de consultations.
-- Afficher son image, si disponible.
+- Consulter la liste des animaux.
+- Modifier les informations d'un animal.
+- Consulter les détails d'un animal.
+- Ajouter une image de l'animal.
+- Associer chaque animal à son propriétaire.
+- Consulter son historique médical.
+- Consulter ses consultations et ses traitements.
 
-Informations principales :
+Chaque animal doit posséder un identifiant unique généré automatiquement.
 
+Les informations principales comprennent :
 - Identifiant.
 - Nom.
 - Espèce.
 - Race.
 - Sexe.
 - Date de naissance.
-- Date de création.
+- Image.
 - Propriétaire associé.
-- Image de l'animal, si disponible.
 
-## 4.5. Gestion des consultations
+## 4.6. Gestion des rendez-vous
 
-L'application doit permettre d'enregistrer et de suivre les consultations vétérinaires.
+Le module de gestion des rendez-vous permet de :
+- Consulter la liste des rendez-vous.
+- Enregistrer un nouveau rendez-vous.
+- Modifier un rendez-vous.
+- Consulter les détails d'un rendez-vous.
+- Confirmer une demande.
+- Annuler un rendez-vous.
+- Identifier les patients arrivés.
+- Signaler les absences.
+- Consulter les rendez-vous par date.
+- Filtrer les rendez-vous par vétérinaire ou par statut.
 
-Fonctionnalités :
+Les statuts possibles sont :
+- En attente.
+- Confirmé.
+- En cours.
+- Terminé.
+- Annulé.
+- Absent.
 
-- Afficher la liste des consultations.
-- Enregistrer une nouvelle consultation.
-- Consulter les détails d'une consultation.
-- Modifier les informations d'une consultation.
-- Associer une consultation à un animal.
-- Associer une consultation au vétérinaire responsable.
-- Consulter l'historique médical d'un animal.
+## 4.7. Gestion des consultations
 
-Informations principales :
+Le module de consultation permet au vétérinaire de suivre les soins médicaux effectués sur les animaux.
 
-- Identifiant.
-- Animal concerné.
-- Vétérinaire responsable.
-- Date de consultation.
-- Motif.
-- Diagnostic.
-- Traitement.
-- Notes complémentaires.
+Une consultation doit contenir :
+- L'animal concerné.
+- Le vétérinaire responsable.
+- La date de consultation.
+- Le motif.
+- Les symptômes.
+- Le diagnostic.
+- Le traitement.
+- Les prescriptions.
+- Les observations médicales.
 
-## 4.6. Navigation
+Le système doit permettre :
+- La création d'une consultation.
+- La modification des informations médicales autorisées.
+- La consultation des détails.
+- Le suivi des consultations précédentes.
+- La consultation de l'historique médical de chaque animal.
 
-L'application doit proposer une navigation simple et cohérente.
+Une consultation terminée doit être conservée dans l'historique de l'animal.
 
-Les principales pages sont :
+## 4.8. Gestion des médicaments et des stocks
 
-- Connexion.
-- Tableau de bord.
-- Liste des propriétaires.
-- Détail d'un propriétaire.
-- Formulaire d'ajout et de modification d'un propriétaire.
-- Liste des animaux.
-- Fiche détaillée d'un animal.
-- Formulaire d'ajout et de modification d'un animal.
-- Liste des consultations.
-- Formulaire de consultation.
-- Profil utilisateur.
+Le module de gestion des médicaments permet de :
+- Ajouter un médicament.
+- Consulter la liste des médicaments.
+- Modifier les informations d'un médicament.
+- Consulter les détails.
+- Enregistrer les entrées de stock.
+- Enregistrer les sorties de stock.
+- Suivre les quantités disponibles.
+- Identifier les produits dont le stock est faible.
+- Consulter l'historique des mouvements de stock.
 
-Chaque page doit disposer d'une adresse propre. Une page inexistante doit afficher un message adapté plutôt qu'une erreur technique.
+Chaque médicament peut contenir :
+- Nom.
+- Description.
+- Prix.
+- Quantité disponible.
+- Seuil minimal de stock.
+- Date de péremption, si nécessaire.
 
-## 4.7. Listes, recherche, tri et filtres
+Les mouvements de stock doivent être enregistrés afin de conserver une trace des entrées et des sorties.
 
-Les listes doivent être faciles à consulter et à exploiter.
+La diminution du stock doit se produire lorsque le médicament ou le produit est réellement délivré ou vendu, et non simplement lorsqu'il est prescrit.
 
-Fonctionnalités attendues :
+## 4.9. Gestion de la facturation
 
-- Pagination des résultats.
-- Recherche par nom ou par identifiant.
-- Tri par ordre alphabétique ou par date.
-- Filtrage par espèce.
-- Filtrage par propriétaire.
-- Filtrage des consultations par date ou par animal.
+Le module de facturation permet d'établir les factures liées aux prestations de la clinique.
 
-La pagination permet d'éviter d'afficher toutes les données simultanément.
+Une facture peut contenir plusieurs lignes :
+- Consultation.
+- Médicaments.
+- Produits et accessoires.
+- Autres prestations.
+- Articles libres, comme un sachet ou un produit ponctuel.
 
-## 4.8. Fiches détaillées
+Chaque ligne doit contenir une désignation, une quantité, un prix unitaire et un montant total.
 
-Chaque élément important doit posséder une fiche détaillée.
+Le système doit :
+- Générer une facture.
+- Associer la facture à un propriétaire.
+- Associer la facture à une consultation, si nécessaire.
+- Calculer automatiquement les montants.
+- Enregistrer les paiements.
+- Permettre les paiements partiels.
+- Afficher le montant total, le montant payé et le reste à payer.
+- Imprimer la facture.
+- Générer un reçu de paiement.
 
-Exemples :
+Les statuts de paiement sont :
+- Non payé.
+- Partiellement payé.
+- Payé.
 
-- Fiche propriétaire avec ses coordonnées et ses animaux.
-- Fiche animal avec ses informations et son historique médical.
-- Fiche consultation avec son diagnostic et son traitement.
+Les factures et les paiements doivent être conservés dans l'historique.
 
-Si l'identifiant demandé n'existe pas, l'application doit afficher une page ou un message indiquant que l'élément est introuvable.
+## 4.10. Tableaux de bord
 
-## 4.9. Formulaires
+Chaque utilisateur professionnel doit disposer d'un tableau de bord adapté à son rôle.
 
-Les formulaires doivent permettre la création et la modification des informations.
+**Tableau de bord du vétérinaire :**
+- Rendez-vous du jour.
+- Rendez-vous à venir.
+- Consultations en cours.
+- Consultations terminées.
+- Planning personnel.
 
-Ils doivent comporter :
+**Tableau de bord du secrétaire :**
+- Nombre de rendez-vous du jour.
+- Demandes en attente.
+- Patients arrivés.
+- Factures non payées.
+- Paiements enregistrés.
+- Alertes de stock.
 
-- Des champs clairement identifiés.
-- Des champs obligatoires.
-- Une validation des données.
-- Des messages d'erreur compréhensibles.
-- Une protection contre les soumissions non autorisées.
-- Une protection contre les doubles soumissions lorsque cela est nécessaire.
-
-La validation doit être effectuée côté serveur, même si une validation côté navigateur est également proposée.
-
-## 4.10. Suppression
-
-L'application doit demander une confirmation avant toute suppression.
-
-Deux méthodes sont envisagées :
-
-- **Suppression logique :** l'enregistrement est conservé dans la base de données, mais marqué comme supprimé.
-- **Suppression définitive :** l'enregistrement est réellement supprimé.
-
-Les suppressions doivent respecter les relations entre propriétaires, animaux et consultations afin d'éviter la perte involontaire de données liées.
-
-La suppression logique et la corbeille pourront être développées dans le niveau avancé.
-
-## 4.11. Tableau de bord
-
-Le tableau de bord doit présenter une vue générale de l'activité de la clinique.
-
-Indicateurs envisagés :
-
+**Tableau de bord de l'administrateur :**
 - Nombre total de propriétaires.
 - Nombre total d'animaux.
 - Nombre de consultations.
-- Nombre de consultations récentes.
-- Répartition des animaux par espèce.
-- Évolution du nombre de consultations.
+- Nombre de rendez-vous.
+- Statistiques financières.
+- Activité générale de la clinique.
+- Gestion des utilisateurs.
 
-Un graphique pourra représenter la répartition des animaux ou l'évolution des consultations.
+## 4.11. Recherche, tri et pagination
 
-## 4.12. Profil et paramètres
+Pour faciliter la consultation des informations, les principales listes doivent proposer :
+- Une fonction de recherche.
+- Un système de tri.
+- Des filtres adaptés aux données.
+- Une pagination pour les longues listes.
 
-Chaque utilisateur doit pouvoir consulter et modifier certaines informations de son profil.
+Ces fonctionnalités concernent notamment les propriétaires, les animaux, les rendez-vous, les consultations, les médicaments et les factures.
 
-Fonctionnalités envisagées :
+## 4.12. Gestion des archives et de la corbeille
 
-- Consulter son profil.
-- Modifier son nom.
-- Modifier son adresse e-mail.
-- Modifier son mot de passe.
-- Consulter son rôle.
+L'application doit permettre de conserver l'historique des données importantes.
 
-Toute modification sensible, notamment celle du mot de passe, doit nécessiter les vérifications appropriées.
+Les éléments supprimés ou archivés doivent pouvoir être consultés selon les permissions accordées.
 
-## 4.13. Retours à l'utilisateur
+La suppression définitive doit être limitée aux utilisateurs autorisés.
 
-L'application doit informer l'utilisateur du résultat de ses actions.
+Les données médicales, les factures, les paiements et les mouvements de stock doivent conserver une trace cohérente de leur historique.
 
-Exemples :
+# 5. Règles de gestion
 
-- « Propriétaire ajouté avec succès. »
-- « Animal modifié avec succès. »
-- « Consultation enregistrée. »
-- « Une erreur est survenue. »
-- « Aucun résultat trouvé. »
-- « Vous n'avez pas l'autorisation d'effectuer cette action. »
+Les règles suivantes doivent être respectées par l'application :
+1. Chaque utilisateur professionnel doit posséder un compte personnel.
+2. Chaque utilisateur doit accéder uniquement aux fonctionnalités autorisées par son rôle.
+3. Un visiteur peut prendre un rendez-vous sans posséder de compte professionnel.
+4. Chaque rendez-vous doit être associé à un propriétaire et à un animal.
+5. Chaque animal doit être associé à un propriétaire.
+6. Chaque animal doit posséder un identifiant unique.
+7. Un vétérinaire ne peut recevoir deux rendez-vous sur un même créneau.
+8. Les rendez-vous doivent respecter les horaires de disponibilité des vétérinaires.
+9. Une demande de rendez-vous doit être distinguée d'un rendez-vous confirmé.
+10. Un rendez-vous ne peut être considéré comme terminé que lorsque la consultation est achevée.
+11. Une consultation doit être associée à un animal et à un vétérinaire.
+12. Les informations médicales doivent être protégées contre les modifications non autorisées.
+13. Une prescription ne doit pas entraîner automatiquement une sortie de stock.
+14. Toute entrée ou sortie de stock doit être enregistrée.
+15. Une facture peut contenir plusieurs lignes.
+16. Le système doit prendre en charge les paiements partiels.
+17. Les montants restants à payer doivent être calculés automatiquement.
+18. Les factures et les paiements doivent être conservés dans l'historique.
+19. L'annulation en ligne d'un rendez-vous par le propriétaire est autorisée uniquement lorsqu'il reste au moins 24 heures avant l'heure prévue.
+20. Les opérations sensibles doivent être réservées aux utilisateurs disposant des permissions nécessaires.
 
-Les pages doivent également prévoir les états de chargement, les listes vides et les erreurs.
+# 6. Conception de la base de données
 
----
+La base de données doit permettre de gérer les différentes informations de la clinique et leurs relations.
 
-# 5. Modèle de données
+Les principales entités sont :
 
-## 5.1. Entités principales
-
-Le système repose sur les entités suivantes :
-
-| Entité | Rôle |
+| Entité | Description |
 |---|---|
-| Utilisateur | Stocker les informations des personnes qui utilisent l'application. |
-| Propriétaire | Stocker les coordonnées des clients de la clinique. |
-| Animal | Stocker les informations relatives aux animaux. |
-| Consultation | Enregistrer les consultations vétérinaires. |
+| Utilisateurs | Comptes du personnel et rôles |
+| Propriétaires | Informations des clients |
+| Animaux | Informations des animaux suivis |
+| Rendez-vous | Réservations et planification |
+| Consultations | Informations médicales |
+| Prescriptions | Traitements prescrits |
+| Médicaments | Informations des médicaments |
+| Stocks | Quantités disponibles |
+| Mouvements de stock | Entrées et sorties |
+| Factures | Documents de facturation |
+| Lignes de facture | Détails des prestations facturées |
+| Paiements | Historique des règlements |
+| Horaires vétérinaires | Disponibilités des vétérinaires |
+| Archives | Conservation des éléments archivés |
 
-## 5.2. Relations entre les entités
-
-Les relations principales sont :
-
+Les principales relations sont :
 - Un propriétaire peut posséder plusieurs animaux.
-- Un animal appartient à un propriétaire.
+- Un animal peut avoir plusieurs rendez-vous.
 - Un animal peut avoir plusieurs consultations.
-- Une consultation concerne un seul animal.
-- Un utilisateur peut être responsable de plusieurs consultations.
-- Une consultation est enregistrée par un utilisateur.
+- Un vétérinaire peut gérer plusieurs rendez-vous.
+- Un vétérinaire peut effectuer plusieurs consultations.
+- Une consultation peut contenir plusieurs prescriptions.
+- Une facture peut contenir plusieurs lignes.
+- Une facture peut recevoir plusieurs paiements.
+- Un médicament peut être associé à plusieurs mouvements de stock.
 
-Représentation simplifiée :
+Les relations doivent être définies à l'aide de clés primaires et de clés étrangères afin de garantir la cohérence des données.
 
-```text
-UTILISATEUR
-    |
-    | 1
-    |
-    | N
-CONSULTATION
-    |
-    | N
-    |
-    | 1
-ANIMAL
-    |
-    | N
-    |
-    | 1
-PROPRIETAIRE
-```
+# 7. Technologies utilisées
 
-## 5.3. Attributs principaux
-
-| Entité | Attributs principaux |
+| Technologie | Utilisation |
 |---|---|
-| Utilisateur | id, nom, email, password, role, date_creation |
-| Propriétaire | id, nom, prenom, telephone, adresse, email, date_creation |
-| Animal | id, proprietaire_id, nom, espece, race, sexe, date_naissance, date_creation |
-| Consultation | id, animal_id, utilisateur_id, date_consultation, motif, diagnostic, traitement, notes |
+| PHP | Langage de programmation côté serveur |
+| FlightPHP | Micro-framework pour la gestion des routes |
+| SQLite | Système de gestion de base de données |
+| Twig | Moteur de templates pour les interfaces |
+| HTML5 | Structure des pages web |
+| CSS3 | Mise en forme et design |
+| JavaScript | Interactions côté client |
+| Composer | Gestion des dépendances PHP |
+| Git | Gestion des versions |
+| GitHub | Hébergement et partage du code source |
 
-## 5.4. Contraintes
+## 7.1. Architecture technique
 
-- Chaque entité possède un identifiant unique.
-- L'adresse e-mail d'un utilisateur doit être unique.
-- Un animal doit être associé à un propriétaire existant.
-- Une consultation doit concerner un animal existant.
-- Une consultation doit être associée à un utilisateur existant.
-- Les champs obligatoires doivent être renseignés.
-- Les relations entre les tables doivent être protégées par des clés étrangères.
+L'application adopte une architecture organisée en plusieurs couches :
+- Modèles : gestion des données et interactions avec la base de données.
+- Contrôleurs : traitement des requêtes et gestion de la logique applicative.
+- Vues : affichage des interfaces à l'aide de Twig.
+- Routes : définition des chemins d'accès aux différentes fonctionnalités.
+- Base de données : stockage des informations.
 
-Les contraintes de clés étrangères permettent de préserver la cohérence des relations entre les données.
+Cette organisation facilite la maintenance, l'évolution et la compréhension du projet.
 
-**Source :** documentation officielle SQLite sur les clés étrangères.
+# 8. Sécurité et confidentialité
 
----
+La sécurité constitue un élément essentiel de VetCare, car l'application contient des informations personnelles et médicales.
 
-# 6. Design de l'interface
+Les mesures suivantes doivent être mises en place :
+- Authentification des utilisateurs professionnels.
+- Stockage sécurisé des mots de passe à l'aide d'un algorithme de hachage adapté, comme bcrypt ou Argon2.
+- Gestion des sessions.
+- Vérification des permissions côté serveur.
+- Protection contre les injections SQL grâce aux requêtes préparées.
+- Validation des données reçues depuis les formulaires.
+- Protection contre les attaques XSS.
+- Protection contre les attaques CSRF.
+- Limitation de l'accès aux informations sensibles.
+- Contrôle des fichiers envoyés par les utilisateurs.
+- Conservation de l'historique des opérations importantes.
 
-## 6.1. Compréhension des utilisateurs
+L'authentification permet d'identifier un utilisateur, tandis que l'autorisation détermine les fonctionnalités auxquelles il peut accéder.
 
-Les principaux utilisateurs de VetCare sont :
+# 9. Interface utilisateur et ergonomie
 
-- Le personnel administratif.
-- Les secrétaires.
-- Les vétérinaires.
-- Le gestionnaire de la clinique.
-- L'administrateur.
+L'interface doit être simple, moderne et facile à utiliser.
 
-L'interface doit être compréhensible même pour un utilisateur qui ne possède pas de connaissances techniques particulières.
+Les principales exigences sont :
+- Une navigation claire.
+- Une organisation cohérente des menus.
+- Des formulaires faciles à remplir.
+- Des tableaux lisibles.
+- Des boutons d'action compréhensibles.
+- Des messages de confirmation et d'erreur.
+- Une présentation adaptée aux différents rôles.
+- Une interface responsive permettant une utilisation sur ordinateur, tablette et téléphone.
 
-## 6.2. Organisation de l'information
+L'identité visuelle doit refléter le domaine vétérinaire et inspirer confiance aux visiteurs et aux professionnels.
 
-L'application doit proposer un menu principal donnant accès aux fonctionnalités autorisées.
+# 10. Tests et validation
 
-Les rubriques principales sont :
+L'application doit être testée afin de vérifier son bon fonctionnement.
 
-- Tableau de bord.
-- Propriétaires.
-- Animaux.
-- Consultations.
-- Profil.
-- Administration, selon le rôle.
+Les tests concernent notamment :
 
-## 6.3. Identité visuelle
+## 10.1. Tests fonctionnels
+- Création et modification d'un propriétaire.
+- Ajout et modification d'un animal.
+- Prise de rendez-vous.
+- Vérification des disponibilités.
+- Consultation et annulation d'un rendez-vous.
+- Création d'une consultation.
+- Enregistrement d'une prescription.
+- Gestion des médicaments.
+- Mise à jour du stock.
+- Création d'une facture.
+- Enregistrement d'un paiement.
 
-L'identité visuelle doit rappeler l'univers vétérinaire et inspirer confiance.
+## 10.2. Tests de sécurité
+- Vérification de l'authentification.
+- Vérification des permissions selon les rôles.
+- Vérification de l'accès aux pages protégées.
+- Vérification de la validation des données.
+- Vérification de la protection des informations sensibles.
 
-La charte graphique doit définir :
+## 10.3. Tests techniques
+- Vérification des routes.
+- Vérification des interactions avec la base de données.
+- Vérification de l'affichage des pages.
+- Vérification des fonctionnalités de recherche, tri et pagination.
+- Vérification de la cohérence entre les différents modules.
 
-- Les couleurs principales.
-- Les couleurs secondaires.
-- Les typographies.
-- Les boutons.
-- Les icônes.
-- Les composants réutilisables.
+# 11. Niveaux de réalisation du projet
 
-## 6.4. Accessibilité et lisibilité
+Pour organiser progressivement le développement, les fonctionnalités sont réparties en trois niveaux.
 
-L'interface doit être lisible et utilisable sur différents écrans.
-
-Le contraste des textes doit respecter les recommandations WCAG 2.2 : un rapport de contraste d'au moins 4,5:1 pour le texte courant et de 3:1 pour le grand texte, dans les cas prévus par le critère.
-
-Les informations ne doivent pas être transmises uniquement par la couleur.
-
-**Source :** W3C, Web Content Accessibility Guidelines (WCAG) 2.2.
-
-## 6.5. Cohérence des composants
-
-Les composants suivants doivent conserver une apparence cohérente :
-
-- Boutons.
-- Champs de formulaire.
-- Tableaux.
-- Cartes.
-- Messages.
-- Fenêtres de confirmation.
-- Menus de navigation.
-
-## 6.6. Prototypage et tests
-
-Des maquettes doivent être réalisées avant la finalisation de l'interface.
-
-Les tests doivent permettre de vérifier que les utilisateurs comprennent facilement comment :
-
-- Ajouter un propriétaire.
-- Enregistrer un animal.
-- Effectuer une recherche.
-- Enregistrer une consultation.
-- Consulter l'historique d'un animal.
-
----
-
-# 7. Niveaux de réalisation
-
-Le projet est organisé en trois niveaux.
-
-## Niveau 1 — Socle
-
-Objectif : disposer d'une application fonctionnelle avec les fonctionnalités essentielles.
-
+**Niveau 1 : Fonctionnalités fondamentales**
 - Authentification.
-- Déconnexion.
+- Gestion des utilisateurs.
 - Gestion des rôles.
-- Protection des routes.
-- Gestion des propriétaires : liste, détail, ajout, modification et suppression.
-- Gestion des animaux : liste, détail, ajout, modification et suppression.
-- Gestion des consultations : liste, création et consultation.
+- Gestion des propriétaires.
+- Gestion des animaux.
+- Gestion des consultations.
+- Navigation générale de l'application.
 
-## Niveau 2 — Complet
+**Niveau 2 : Fonctionnalités de gestion avancées**
+- Gestion des rendez-vous.
+- Gestion des médicaments.
+- Gestion des stocks.
+- Gestion de la facturation.
+- Gestion des paiements.
+- Recherche, tri et pagination.
+- Archives et corbeille.
+- Préférences utilisateur.
 
-Objectif : améliorer la gestion et l'exploitation des informations.
+**Niveau 3 : Améliorations et fonctionnalités complémentaires**
+- Présentation publique avancée de la clinique.
+- Réservation de rendez-vous sans compte professionnel.
+- Consultation publique des rendez-vous.
+- Gestion détaillée des horaires des vétérinaires.
+- Tableaux de bord avancés.
+- Statistiques générales.
+- Amélioration du suivi des activités.
+- Optimisation de l'interface et de l'expérience utilisateur.
 
-- Recherche des propriétaires.
-- Recherche des animaux.
-- Tri et filtres.
-- Pagination.
-- Formulaires complets avec validation.
-- Tableau de bord.
-- Profil utilisateur.
-- Amélioration de la navigation.
-- Amélioration du design.
+# 12. Livrables attendus
 
-## Niveau 3 — Avancé
+À la fin du projet, les livrables prévus sont :
+- Le code source complet de l'application VetCare.
+- La base de données et sa structure.
+- Les scripts de création et de migration de la base de données.
+- Les interfaces publiques et professionnelles.
+- Les fonctionnalités de gestion développées.
+- Les comptes de test nécessaires à la démonstration.
+- La documentation technique.
+- Le cahier des charges.
+- Le guide d'utilisation.
+- Le dépôt GitHub contenant le projet.
 
-Objectif : renforcer la sécurité et améliorer le suivi des opérations.
+# 13. Scénarios de démonstration
 
-- Réinitialisation du mot de passe par e-mail.
-- Suppression logique.
-- Corbeille.
-- Restauration des données supprimées.
-- Journal des actions des utilisateurs.
-- Historique des modifications.
-- Amélioration des mécanismes de sécurité.
+Pour vérifier le fonctionnement général de l'application, plusieurs scénarios peuvent être présentés.
 
----
+## Scénario 1 : Visiteur
 
-# 8. Livrables attendus
+1. Accéder à la page d'accueil.
+2. Consulter les services de la clinique.
+3. Découvrir les vétérinaires et leurs disponibilités.
+4. Choisir un vétérinaire.
+5. Remplir le formulaire de rendez-vous.
+6. Recevoir une référence de réservation.
+7. Consulter l'état du rendez-vous.
+8. Annuler le rendez-vous si les conditions sont respectées.
 
-À la fin du projet, le binôme devra fournir :
+## Scénario 2 : Vétérinaire
 
-| Livrable | Description |
-|---|---|
-| Dépôt Git | Code source versionné et partagé. |
-| README | Présentation, installation et utilisation du projet. |
-| Script SQL / migrations | Structure de la base de données. |
-| Données de démonstration | Données permettant de tester l'application. |
-| Maquettes | Présentation visuelle des principales interfaces. |
-| Application fonctionnelle | Application web répondant aux besoins définis. |
-| Tests | Vérification des fonctionnalités et des droits d'accès. |
-| Note de recherche | Réponses aux pistes de recherche avec les sources consultées. |
-| Documentation | Explication des choix techniques et du fonctionnement général. |
+1. Se connecter à l'espace professionnel.
+2. Consulter son tableau de bord.
+3. Afficher son planning.
+4. Consulter les informations d'un animal.
+5. Enregistrer une consultation.
+6. Ajouter un diagnostic et un traitement.
+7. Ajouter une prescription.
+8. Terminer la consultation.
 
----
+## Scénario 3 : Secrétaire
 
-# 9. Scénario de démonstration
+1. Se connecter à l'espace professionnel.
+2. Consulter les rendez-vous.
+3. Enregistrer l'arrivée d'un patient.
+4. Consulter les informations du propriétaire et de l'animal.
+5. Vérifier les médicaments disponibles.
+6. Établir une facture.
+7. Enregistrer un paiement.
+8. Imprimer la facture ou le reçu.
 
-La démonstration finale devra présenter un parcours représentatif de l'utilisation de VetCare.
+## Scénario 4 : Administrateur
 
-1. Présenter la page de connexion.
-2. Se connecter avec un compte autorisé.
-3. Présenter le tableau de bord.
-4. Créer un nouveau propriétaire.
-5. Ajouter un animal et l'associer au propriétaire.
-6. Consulter la fiche détaillée de l'animal.
-7. Enregistrer une consultation vétérinaire.
-8. Consulter l'historique médical de l'animal.
-9. Effectuer une recherche ou un filtrage.
-10. Tenter une action interdite avec un compte ayant des droits limités.
-11. Effectuer une suppression après confirmation.
-12. Présenter les messages de succès et d'erreur.
-13. Se déconnecter.
+1. Se connecter à l'espace professionnel.
+2. Consulter le tableau de bord général.
+3. Créer un compte professionnel.
+4. Attribuer un rôle.
+5. Consulter les statistiques.
+6. Superviser les activités de la clinique.
 
----
+# 14. Contraintes du projet
 
-# 10. Points à préciser et limites
+Le développement de VetCare doit respecter plusieurs contraintes :
+- Utilisation des technologies définies pour le projet.
+- Organisation du code selon une architecture claire.
+- Respect des règles de sécurité.
+- Cohérence des données enregistrées.
+- Respect des permissions des utilisateurs.
+- Facilité d'utilisation de l'application.
+- Compatibilité avec les navigateurs web modernes.
+- Possibilité de faire évoluer l'application.
 
-Certains éléments nécessitent encore une décision du binôme :
+# 15. Conclusion
 
-- La possibilité pour un visiteur de créer librement un compte ou uniquement sur invitation.
-- Les droits exacts de l'utilisateur concernant la création et la modification des consultations.
-- La possibilité de modifier une consultation déjà enregistrée.
-- Les règles de suppression d'un propriétaire ayant des animaux associés.
-- Le choix entre suppression logique et suppression définitive.
-- La gestion des images des animaux : format, taille et stockage.
-- La possibilité d'envoyer des notifications ou des rappels de consultation.
-- La gestion éventuelle des paiements et des factures.
-- La possibilité de sauvegarder et de restaurer la base de données.
+VetCare est une application web destinée à améliorer l'organisation et la gestion d'une clinique vétérinaire.
 
-Ces éléments seront étudiés et décidés en fonction du temps disponible et des besoins réels de la clinique.
+Grâce à ses deux espaces complémentaires, l'application permet aux visiteurs de découvrir les services de la clinique et de prendre des rendez-vous en ligne, tout en offrant aux professionnels un environnement centralisé pour gérer les activités quotidiennes.
 
----
+La gestion des propriétaires, des animaux, des rendez-vous, des consultations, des médicaments, des stocks et de la facturation permet de réunir les principales opérations de la clinique dans un seul système.
 
-# 11. Conclusion
-
-VetCare a pour objectif de faciliter la gestion quotidienne d'une clinique vétérinaire en centralisant les informations relatives aux propriétaires, aux animaux et aux consultations.
-
-Grâce à une gestion des rôles, une interface organisée et une base de données structurée, l'application vise à améliorer l'accès aux informations, la sécurité et le suivi médical des animaux.
-
-Le projet sera réalisé progressivement en trois niveaux, afin de garantir d'abord le fonctionnement des fonctionnalités essentielles, puis d'intégrer les améliorations et les fonctionnalités avancées.
+L'application vise ainsi à améliorer le suivi des animaux, à faciliter le travail du personnel et à offrir un meilleur service aux propriétaires.
