@@ -25,7 +25,10 @@ VALUES
  'veterinaire', 'utilisateurs/jean.png'),
 ('Rabe', 'Marie', 'marie.admin@vetcare.test',
  '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2',
- 'admin', NULL);
+ 'admin', NULL),
+('Secretaire', 'Demo', 'secretaire@vetcare.test',
+ '$2y$10$jUBpVXh6faxqD/zHn9HRUeSpdSm/vpqiWR9QILu9424yLhJRj7Fk2',
+ 'secretaire', NULL);
 
 -- Proprietaires
 INSERT INTO proprietaires

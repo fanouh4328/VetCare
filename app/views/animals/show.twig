@@ -67,7 +67,9 @@
 
     {% if consultations is empty %}
         <p>Aucune consultation enregistrée pour cet animal.</p>
-        <p><a href="{{ base_url }}consultations/new">Ajouter une consultation</a></p>
+        {% if not (session_user and session_user.role == 'secretaire') %}
+            <p><a href="{{ base_url }}consultations/new">Ajouter une consultation</a></p>
+        {% endif %}
     {% else %}
         <table>
             <thead>
@@ -75,6 +77,7 @@
                     <th>Date</th>
                     <th>Motif</th>
                     <th>Diagnostic</th>
+                    <th>Remarque / rappel</th>
                     <th>Vétérinaire</th>
                     <th>Actions</th>
                 </tr>
@@ -92,6 +95,12 @@
                         </td>
                         <td>{{ consultation.motif }}</td>
                         <td>{{ consultation.diagnostic ?: '—' }}</td>
+                        <td>
+                            {{ consultation.remarque ?: '—' }}
+                            {% if consultation.rappel_date %}
+                                <br><strong>Rappel : {{ consultation.rappel_date|date('d/m/Y') }}</strong>
+                            {% endif %}
+                        </td>
                         <td>
                             {% if consultation.utilisateur_nom %}
                                 {{ consultation.utilisateur_nom }} {{ consultation.utilisateur_prenom }}

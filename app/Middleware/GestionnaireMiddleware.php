@@ -9,6 +9,6 @@ class GestionnaireMiddleware extends RoleMiddleware
     /** @param array<string, mixed> $params */
     public function before(array $params): bool
     {
-        return $this->authorize(['gestionnaire', 'administrateur']);
+        return $this->authorize(['veterinaire', 'secretaire', 'gestionnaire', 'administrateur']);
     }
 }

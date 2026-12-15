@@ -6,6 +6,8 @@ namespace Tests\Unit;
 
 use App\Middleware\GestionnaireMiddleware;
 use App\Middleware\AdministrateurMiddleware;
+use App\Middleware\SecretaireMiddleware;
+use App\Middleware\VeterinaireMiddleware;
 use flight\Engine;
 use flight\Session;
 use PHPUnit\Framework\TestCase;
@@ -62,14 +64,94 @@ class RoleAccessMiddlewareTest extends TestCase
         $this->assertFalse($middleware->before([]));
     }
 
+    public function testSecretaireAllowsSecretaire(): void
+    {
+        $middleware = $this->createMiddleware(
+            SecretaireMiddleware::class,
+            'secretaire'
+        );
+
+        $this->assertTrue($middleware->before([]));
+    }
+
+    public function testSecretaireAllowsGestionnaire(): void
+    {
+        $middleware = $this->createMiddleware(
+            SecretaireMiddleware::class,
+            'gestionnaire'
+        );
+
+        $this->assertTrue($middleware->before([]));
+    }
+
+    public function testSecretaireAllowsAdministrateur(): void
+    {
+        $middleware = $this->createMiddleware(
+            SecretaireMiddleware::class,
+            'admin'
+        );
+
+        $this->assertTrue($middleware->before([]));
+    }
+
+    public function testVeterinaireAllowsAdministrateur(): void
+    {
+        $middleware = $this->createMiddleware(
+            VeterinaireMiddleware::class,
+            'admin'
+        );
+
+        $this->assertTrue($middleware->before([]));
+    }
+
+    public function testSecretaireRejectsVeterinaire(): void
+    {
+        $middleware = $this->createMiddleware(
+            SecretaireMiddleware::class,
+            'veterinaire'
+        );
+
+        $this->assertFalse($middleware->before([]));
+    }
+
+    public function testSecretaireRejectsUtilisateur(): void
+    {
+        $middleware = $this->createMiddleware(
+            SecretaireMiddleware::class,
+            'utilisateur'
+        );
+
+        $this->assertFalse($middleware->before([]));
+    }
+
+    public function testVeterinaireAllowsVeterinaire(): void
+    {
+        $middleware = $this->createMiddleware(
+            VeterinaireMiddleware::class,
+            'veterinaire'
+        );
+
+        $this->assertTrue($middleware->before([]));
+    }
+
+    public function testVeterinaireRejectsSecretaire(): void
+    {
+        $middleware = $this->createMiddleware(
+            VeterinaireMiddleware::class,
+            'secretaire'
+        );
+
+        $this->assertFalse($middleware->before([]));
+    }
+
     /**
-     * @param class-string<GestionnaireMiddleware|AdministrateurMiddleware> $class
-     * @return GestionnaireMiddleware|AdministrateurMiddleware
+     * @param class-string<GestionnaireMiddleware|AdministrateurMiddleware|SecretaireMiddleware|VeterinaireMiddleware> $class
+     * @return GestionnaireMiddleware|AdministrateurMiddleware|SecretaireMiddleware|VeterinaireMiddleware
      */
     private function createMiddleware(
         string $class,
         string $role
-    ): GestionnaireMiddleware|AdministrateurMiddleware
+    ): GestionnaireMiddleware|AdministrateurMiddleware|SecretaireMiddleware|VeterinaireMiddleware
     {
         $app = $this->createMock(Engine::class);
         $session = new Session(['test_mode' => true]);

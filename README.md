@@ -121,9 +121,12 @@ Pour arrêter le serveur, revenir dans le terminal et appuyer sur `Ctrl + C`.
 
 ## Comptes de test
 
+Page de connexion : http://localhost:8000/login
+
 | Rôle | Email | Mot de passe |
 |---|---|---|
-| Vétérinaire (gestionnaire) | `jean.veto@vetcare.test` | `password123` |
+| Vétérinaire | `jean.veto@vetcare.test` | `password123` |
+| Secrétaire | `secretaire@vetcare.test` | `password123` |
 | Administrateur | `marie.admin@vetcare.test` | `password123` |
 
 ## Vérifications

@@ -83,6 +83,7 @@ class MedicamentControllerTest extends TestCase
         $db = $this->createVetCareDatabase();
 
         $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWithQuery([]));
         $app->expects($this->once())
             ->method('render')
             ->with('medicaments/create', $this->callback(static function (array $data): bool {
@@ -186,6 +187,45 @@ class MedicamentControllerTest extends TestCase
 
         $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments');
         $this->assertSame(0, $count);
+    }
+
+    public function testStoreRefusesTheVeterinarian(): void
+    {
+        $db = $this->createVetCareDatabase();
+
+        $app = $this->createApp();
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, $this->anything());
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new MedicamentController($app, $db, $this->mockSession('veterinaire'));
+        $controller->store();
+
+        $count = (int) $db->fetchField('SELECT COUNT(*) FROM medicaments');
+        $this->assertSame(0, $count);
+    }
+
+    public function testIndexListsPrescribedMedicinesMissingFromTheStock(): void
+    {
+        $db = $this->createVetCareDatabase();
+        $db->runQuery(
+            'INSERT INTO prescriptions (consultation_id, medicament_id, medicament_nom, dosage, frequence, duree, quantite)'
+            . " VALUES (1, NULL, 'Ivermectine', '1 ml', '1 fois', '3 jours', 1)"
+        );
+
+        $app = $this->createApp();
+        $app->method('request')->willReturn($this->requestWithQuery([]));
+        $app->expects($this->once())
+            ->method('render')
+            ->with('medicaments/index', $this->callback(static function (array $data): bool {
+                return isset($data['aAjouter'][0])
+                    && $data['aAjouter'][0]->getData()['medicament_nom'] === 'Ivermectine'
+                    && $data['peutGererStock'] === true;
+            }));
+
+        $controller = new MedicamentController($app, $db, $this->mockSession('secretaire'));
+        $controller->index();
     }
 
     public function testStoreRejectsAnInvalidCsrfToken(): void
@@ -603,7 +643,7 @@ class MedicamentControllerTest extends TestCase
     /**
      * @return Session&MockObject
      */
-    private function mockSession(string $role = 'veterinaire'): Session
+    private function mockSession(string $role = 'secretaire'): Session
     {
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()

@@ -23,11 +23,16 @@ use App\Controller\PreferencesController;
 use App\Controller\PostController;
 use App\Controller\ProfilController;
 use App\Controller\ProprietaireController;
+use App\Controller\RendezVousController;
+use App\Controller\SecretaireController;
 use App\Controller\VerificationEmailController;
+use App\Controller\VeterinaireController;
 use App\Middleware\AdministrateurMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GestionnaireMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\SecretaireMiddleware;
+use App\Middleware\VeterinaireMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
@@ -96,37 +101,72 @@ $router->group('', function (Router $router) use ($config, $app) {
                 $router->post('/animaux/@id:[0-9]+/restaurer', [AnimalController::class, 'restaurer']);
                 $router->post('/animaux/@id:[0-9]+', [AnimalController::class, 'update']);
 
-                // Consultations : liste, détail, ajout, modification, suppression
+                // Consultations : liste, détail, suivi des rendez-vous, statut et export PDF
                 $router->get('/consultations', [ConsultationController::class, 'index']);
+                $router->get('/consultations/@id:[0-9]+', [ConsultationController::class, 'show']);
+                $router->get('/consultations/suivi-rendez-vous', [ConsultationController::class, 'suiviRendezVous']);
+                $router->post('/consultations/@id:[0-9]+/statut', [ConsultationController::class, 'changerStatut']);
+                $router->post('/consultations/@id:[0-9]+/prescriptions', [ConsultationController::class, 'ajouterPrescription']);
+                $router->get('/consultations/@id:[0-9]+/export-pdf', [ConsultationController::class, 'exportPdf']);
+                $router->post('/consultations/@id:[0-9]+/facturer', [FactureController::class, 'createFromConsultation']);
+
+                // Lecture d'une facture (le vétérinaire consulte la facture qu'il a créée)
+                $router->get('/factures/@id:[0-9]+', [FactureController::class, 'show']);
+
+                // Rendez-vous (créneaux) : prise de rendez-vous
+                $router->get('/consultations/rendez-vous', [RendezVousController::class, 'index']);
+                $router->post('/consultations/rendez-vous', [RendezVousController::class, 'reserver']);
+
+                // Tableau de bord et planning du vétérinaire (et de l'accueil secrétariat)
+                $router->get('/veterinaire/tableau-bord', [VeterinaireController::class, 'index']);
+                $router->get('/veterinaire/planning', [VeterinaireController::class, 'planning']);
+
+                // Stock de médicaments : liste et détail (tout le personnel soignant)
+                $router->get('/medicaments', [MedicamentController::class, 'index']);
+                $router->get('/medicaments/@id:[0-9]+', [MedicamentController::class, 'show']);
+                $router->post('/medicaments/@id:[0-9]+/restaurer', [MedicamentController::class, 'restaurer']);
+
+            }, [GestionnaireMiddleware::class]);
+
+            // Consultations : création, modification, suppression et prescriptions (vétérinaire)
+            $router->group('', function (Router $router) {
                 $router->get('/consultations/new', [ConsultationController::class, 'create']);
                 $router->post('/consultations', [ConsultationController::class, 'store']);
-                $router->get('/consultations/@id:[0-9]+', [ConsultationController::class, 'show']);
                 $router->get('/consultations/@id:[0-9]+/edit', [ConsultationController::class, 'edit']);
                 $router->post('/consultations/@id:[0-9]+/delete', [ConsultationController::class, 'destroy']);
-                $router->post('/consultations/@id:[0-9]+/facturer', [FactureController::class, 'createFromConsultation']);
+                $router->post('/consultations/@id:[0-9]+/prescriptions/valider', [ConsultationController::class, 'validerPrescription']);
                 $router->post('/consultations/@id:[0-9]+', [ConsultationController::class, 'update']);
+            }, [VeterinaireMiddleware::class]);
 
-                // Factures : liste, détail, création, statut, suppression
+            // Facturation et paiements : secrétaire et administrateur
+            $router->group('', function (Router $router) {
                 $router->get('/factures', [FactureController::class, 'index']);
                 $router->get('/factures/create', [FactureController::class, 'create']);
                 $router->post('/factures', [FactureController::class, 'store']);
-                $router->get('/factures/@id:[0-9]+', [FactureController::class, 'show']);
+                $router->get('/factures/@id:[0-9]+/edit', [FactureController::class, 'edit']);
                 $router->get('/factures/@id:[0-9]+/export', [FactureController::class, 'exportCsv']);
                 $router->post('/factures/@id:[0-9]+/statut', [FactureController::class, 'updateStatut']);
+                $router->post('/factures/@id:[0-9]+/paiements', [FactureController::class, 'ajouterPaiement']);
                 $router->post('/factures/@id:[0-9]+/delete', [FactureController::class, 'destroy']);
+                $router->post('/factures/@id:[0-9]+', [FactureController::class, 'update']);
+                $router->get('/paiements', [FactureController::class, 'paiements']);
+            }, [SecretaireMiddleware::class]);
 
-                // Stock de médicaments : liste, ajout, détail, modification, suppression, mouvements
-                $router->get('/medicaments', [MedicamentController::class, 'index']);
-                $router->post('/medicaments/@id:[0-9]+/restaurer', [MedicamentController::class, 'restaurer']);
+            // Espace secrétariat : tableau de bord, clients, stock et médicaments
+            $router->group('', function (Router $router) {
+                $router->get('/secretaire/tableau-bord', [SecretaireController::class, 'tableauBord']);
+                $router->get('/secretaire/clients', [SecretaireController::class, 'clients']);
+                $router->get('/stock/mouvements', [SecretaireController::class, 'mouvementsStock']);
+                $router->post('/stock/mouvements', [SecretaireController::class, 'enregistrerMouvement']);
+
+                // Gestion des médicaments et du stock : secrétariat et administrateur
                 $router->get('/medicaments/create', [MedicamentController::class, 'create']);
                 $router->post('/medicaments', [MedicamentController::class, 'store']);
-                $router->get('/medicaments/@id:[0-9]+', [MedicamentController::class, 'show']);
                 $router->get('/medicaments/@id:[0-9]+/edit', [MedicamentController::class, 'edit']);
                 $router->post('/medicaments/@id:[0-9]+/delete', [MedicamentController::class, 'destroy']);
                 $router->post('/medicaments/@id:[0-9]+/mouvements', [MedicamentController::class, 'ajouterMouvement']);
                 $router->post('/medicaments/@id:[0-9]+', [MedicamentController::class, 'update']);
-
-            }, [GestionnaireMiddleware::class]);
+            }, [SecretaireMiddleware::class]);
 
             // Suppressions définitives et partie Administration : administrateur
             $router->group('', function (Router $router) {
